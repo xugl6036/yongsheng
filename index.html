@@ -119,11 +119,9 @@
             transition: all 0.2s;
         }
 
-        /* ==================================================== */
         /* 二级菜单选中状态：与一级菜单同色系，但背景稍浅/半透明 */
-        /* ==================================================== */
         .sub-menu li a.active-sub {
-            background-color: rgba(0, 209, 125, 0.7); /* 绿色，70%不透明度 */
+            background-color: rgba(0, 209, 125, 0.7); 
             color: #fff;
             font-weight: 500;
         }
@@ -204,7 +202,7 @@
         </div>
 
         <ul class="menu-list" id="menuList">
-            <!-- 工作台 -->
+            <!-- 工作台 (默认展开并选中了数据看板) -->
             <li class="menu-item open">
                 <div class="menu-title">
                     <i class="fa-solid fa-desktop icon-left"></i>
@@ -241,7 +239,7 @@
                     <i class="fa-solid fa-chevron-down icon-right"></i>
                 </div>
                 <ul class="sub-menu">
-                    <li><a href="#" data-title="桩企规范" data-url="about:blank">桩企规范</a></li>
+                    <li><a href="#" data-title="桩企规范" data-url="./oem-norm.html">桩企规范</a></li>
                     <li><a href="#" data-title="故障灯语" data-url="about:blank">故障灯语</a></li>
                     <li><a href="#" data-title="共享文档" data-url="about:blank">共享文档</a></li>
                 </ul>
@@ -286,7 +284,7 @@
         const subLinks = document.querySelectorAll('.sub-menu a');
         const iframe = document.getElementById('contentIframe');
 
-        // 1. 一级菜单手风琴逻辑（互斥展开）
+        // 1. 一级菜单手风琴逻辑（互斥展开）- 只有展开/收起功能，无联动
         menuItems.forEach(item => {
             const title = item.querySelector('.menu-title');
             title.addEventListener('click', () => {
@@ -297,14 +295,9 @@
                     otherItem.classList.remove('open');
                 });
 
-                // 如果之前是关闭的，则打开，并自动点击第一个二级菜单
+                // 如果之前是关闭的，则打开它
                 if (!isOpen) {
                     item.classList.add('open');
-                    
-                    const firstSubLink = item.querySelector('.sub-menu a');
-                    if (firstSubLink && !firstSubLink.classList.contains('active-sub')) {
-                        firstSubLink.click();
-                    }
                 }
             });
         });
@@ -314,15 +307,19 @@
             link.addEventListener('click', function(e) {
                 e.preventDefault(); 
 
+                // 切换高亮样式
                 subLinks.forEach(l => l.classList.remove('active-sub'));
                 this.classList.add('active-sub');
 
+                // 获取绑定的数据
                 const titleText = this.getAttribute('data-title');
                 const url = this.getAttribute('data-url');
                 const parentMenuName = this.closest('.menu-item').querySelector('.menu-title span').innerText;
 
+                // 更新面包屑
                 document.getElementById('breadcrumb').innerHTML = `${parentMenuName} <span>/</span> ${titleText}`;
 
+                // 替换右侧 iframe 的内容
                 iframe.src = url;
             });
         });

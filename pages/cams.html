@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CMAS · 照片收集工具</title>
+    <!-- 引入依赖库 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <style>
+        :root {
+            --primary: #0057b3;
+            --primary-hover: #004494;
+            --primary-light: #eef4ff;
+            --bg: #f4f6f9;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+
+        /* 全局禁用文字选中，防止误选光标 */
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0; 
+            user-select: none; 
+            -webkit-user-select: none;
+        }
+        /* 允许输入框选中文字 */
+        input {
+            user-select: text !important;
+            -webkit-user-select: text !important;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            padding: 16px;
+            min-height: 100vh;
+        }
+
+        .app-container { max-width: 1600px; margin: 0 auto; }
+
+        /* 顶部工具栏 */
+        .header-bar {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 24px; padding: 12px 24px; 
+            background: white; border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+            gap: 16px;
+        }
+
+        /* 左侧：品牌导航 */
+        .header-left { flex: 1; display: flex; justify-content: flex-start; }
+        .nav-tabs {
+            display: flex; gap: 4px; background: #f1f5f9; padding: 4px;
+            border-radius: 10px;
+        }
+        .nav-tab {
+            padding: 8px 20px; border: none; background: transparent;
+            border-radius: 8px; font-size: 14px; font-weight: 500;
+            color: var(--text-muted); cursor: pointer; transition: 0.2s;
+        }
+        .nav-tab:hover { color: var(--text-main); }
+        .nav-tab.active { background: white; color: var(--primary); font-weight: 600; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+
+        /* 右侧：输入框、状态、按钮 */
+        .header-right { flex: 1; display: flex; justify-content: flex-end; align-items: center; gap: 16px; }
+
+        .input-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* 极简输入框 */
+        .minimal-input {
+            border: none;
+            border-bottom: 2px solid #cbd5e1;
+            background: transparent;
+            outline: none;
+            font-size: 15px;
+            padding: 6px 4px;
+            width: 180px;
+            color: var(--text-main);
+            font-weight: 500;
+            transition: 0.2s;
+        }
+        .minimal-input::placeholder { color: #94a3b8; font-weight: 400; }
+        .minimal-input:focus { border-bottom-color: var(--primary); }
+
+        .status-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: 12px; color: var(--text-muted);
+            background: #f1f5f9; padding: 4px 10px; border-radius: 20px;
+            white-space: nowrap;
+        }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
+
+        .btn {
+            padding: 0 20px; height: 40px; border: none; border-radius: 8px;
+            font-size: 14px; font-weight: 600; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            transition: 0.2s;
+        }
+        .btn-pdf { background: var(--primary); color: white; }
+        .btn-pdf:hover { background: var(--primary-hover); }
+        .btn-zip { background: var(--success); color: white; }
+        .btn-zip:hover { background: #059669; }
+        .btn-clear { background: #f1f5f9; color: var(--text-main); border: 1px solid var(--border); }
+        .btn-clear:hover { background: #e2e8f0; border-color: #cbd5e1; }
+        .btn-clear:active { background: #fee2e2; color: var(--danger); border-color: #fca5a5; }
+
+        /* 照片墙网格 */
+        .photo-grid {
+            display: flex; flex-wrap: wrap; gap: 16px; justify-content: flex-start;
+        }
+
+        /* 照片卡片 */
+        .photo-card {
+            background: white; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            border: 1px solid var(--border); width: calc(20% - 13px);
+            min-width: 150px; display: flex; flex-direction: column; overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .photo-card:hover { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(0,0,0,0.08); }
+
+        /* 图片框 */
+        .photo-frame {
+            width: 100%; aspect-ratio: 3 / 4; background: #f8fafc;
+            display: flex; align-items: center; justify-content: center;
+            position: relative; cursor: pointer; border-bottom: 1px solid var(--border);
+            overflow: hidden; transition: 0.2s;
+        }
+        .photo-frame.drag-over { background: var(--primary-light); border: 2px dashed var(--primary); }
+        .photo-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        
+        /* 占位图样式 */
+        .placeholder {
+            display: flex; flex-direction: column; align-items: center; gap: 8px;
+            color: #94a3b8; transition: 0.2s; pointer-events: none;
+            width: 100%; height: 100%; justify-content: center;
+        }
+        .placeholder img { 
+            width: 80%; 
+            opacity: 0.6; 
+            object-fit: contain; 
+            transition: 0.2s;
+            filter: grayscale(100%);
+        }
+        .placeholder small { font-size: 12px; font-weight: 500; margin-top: 4px; }
+        .photo-frame:hover .placeholder img { opacity: 1; filter: grayscale(0%); transform: scale(1.05); }
+        .photo-frame:hover .placeholder small { color: var(--primary); }
+
+        /* 卡片标题 */
+        .card-title {
+            padding: 12px; font-size: 13px; font-weight: 600;
+            line-height: 1.5; color: var(--text-main);
+            flex-grow: 1; display: flex; flex-direction: column; justify-content: flex-start;
+        }
+        .title-row { display: flex; align-items: flex-start; gap: 6px; }
+        .title-badge {
+            background: var(--primary-light); color: var(--primary);
+            padding: 2px 6px; border-radius: 4px; font-size: 11px;
+            font-weight: 700; white-space: nowrap; margin-top: 1px;
+        }
+        .title-text { flex-grow: 1; }
+        .card-title .sub {
+            display: block; font-size: 11px; font-weight: 400;
+            color: var(--text-muted); margin-top: 6px; margin-left: 26px;
+        }
+
+        @media (max-width: 1200px) { .photo-card { width: calc(25% - 12px); } }
+        @media (max-width: 900px) { .photo-card { width: calc(33.33% - 11px); } }
+        @media (max-width: 600px) { .photo-card { width: calc(50% - 8px); } }
+
+        /* 提示与加载 */
+        .toast {
+            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+            background: #1e293b; color: white; padding: 12px 24px; border-radius: 30px;
+            font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.15); opacity: 0;
+            transition: opacity 0.3s; pointer-events: none; z-index: 9999;
+        }
+        .toast.show { opacity: 1; }
+
+        .loading-overlay {
+            position: fixed; inset: 0; background: rgba(255,255,255,0.85);
+            backdrop-filter: blur(4px); display: none; align-items: center;
+            justify-content: center; flex-direction: column; gap: 16px;
+            font-size: 16px; font-weight: 600; color: var(--primary); z-index: 10000;
+        }
+        .loading-overlay.active { display: flex; }
+        .spinner {
+            width: 40px; height: 40px; border: 4px solid var(--primary-light);
+            border-top-color: var(--primary); border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .hidden-input { display: none; }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <!-- 顶部 -->
+    <div class="header-bar">
+        <!-- 左侧：品牌导航 -->
+        <div class="header-left">
+            <div class="nav-tabs" id="navTabs">
+                <button class="nav-tab active" data-brand="faw_benteng">一汽奔腾</button>
+                <button class="nav-tab" data-brand="faw_audi">一汽奥迪</button>
+                <button class="nav-tab" data-brand="faw_volkswagen">一汽大众</button>
+                <button class="nav-tab" data-brand="faw_jetta">一汽捷达</button>
+            </div>
+        </div>
+        
+        <!-- 右侧：输入框、状态、按钮 -->
+        <div class="header-right">
+            <div class="input-group">
+                <input type="text" id="orderNumber" class="minimal-input" placeholder="输入车企单号..." />
+                <div class="status-badge">
+                    <div class="dot" id="statusDot"></div>
+                    <span id="statusText">渲染就绪</span>
+                </div>
+            </div>
+            <button class="btn btn-pdf" id="genPdfBtn">📄 生成PDF</button>
+            <button class="btn btn-zip" id="genZipBtn">📦 打包</button>
+            <button class="btn btn-clear" id="clearBtn">🗑️ 清空</button>
+        </div>
+    </div>
+
+    <!-- 照片墙 -->
+    <div class="photo-grid" id="photoGrid"></div>
+</div>
+
+<input type="file" id="globalFileInput" class="hidden-input" accept="image/*" />
+
+<div class="toast" id="toast"></div>
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="spinner"></div>
+    <div id="loadingText">正在处理，请稍候...</div>
+</div>
+
+<script>
+    // 品牌配置
+    const BRAND_CONFIG = {
+        faw_benteng: {
+            name: '一汽奔腾',
+            items: [
+                { id: 'sn', title: '1、充电墙盒编号（SN码）-外包箱', sub: '拍摄完整，数字清晰' },
+                { id: 'qr', title: '2、控制单元标签（墙盒二维码）', sub: '拍摄完整，数字清晰' },
+                { id: 'test', title: '3、充电模拟测试（墙盒绿灯）', sub: '充电桩亮灯状态，开关盒及安装位置可见' },
+                { id: 'person', title: '4、人桩合照（客户与墙盒）', sub: '充电桩亮灯状态' },
+                { id: 'breaker', title: '5、保护开关', sub: '火零地接线、线号、有电危险标识、线缆标识牌、开关参数、开关盒整体和接地、进出线杯梳可见' },
+                { id: 'volt1', title: '6-1、电压测试图（3张）', sub: '火地、火零、零地、测试仪上的数值标准且清晰可见', group: 'voltage' },
+                { id: 'volt2', title: '6-2、电压测试图（3张）', sub: '火地、火零、零地、测试仪上的数值标准且清晰可见', group: 'voltage' },
+                { id: 'volt3', title: '6-3、电压测试图（3张）', sub: '火地、火零、零地、测试仪上的数值标准且清晰可见', group: 'voltage' },
+                { id: 'power', title: '7、取电点', sub: '火零地接线、线号、有电危险标识、线缆标识牌、开关参数、出线杯梳可见' },
+                { id: 'cable_start', title: '8-1、电缆 起点 米标', sub: '数字清晰，以保护开关和取电点为背景，断头断尾' },
+                { id: 'cable_end', title: '8-2、电缆 终点 米标', sub: '数字清晰，以保护开关和取电点为背景，断头断尾' },
+                { id: 'cable_mark', title: '9、电缆标识', sub: '品牌、型号可见，背景为相应安装现场' },
+                { id: 'pipe_mark', title: '10、管材标识', sub: '品牌、型号可见，背景为相应安装现场' },
+                { id: 'route1', title: '11-1、线路走向', sub: '标识清楚大体线路走向' },
+                { id: 'route2', title: '11-2、线路走向', sub: '标识清楚大体线路走向' },
+                { id: 'route3', title: '11-3、线路走向', sub: '标识清楚大体线路走向' },
+                { id: 'insul1', title: '12、接线后线缆绝缘测量值', sub: '电缆绝缘电阻值照片(零地、零火、火地三张)', group: 'insulation' },
+                { id: 'insul2', title: '12、接线后线缆绝缘测量值', sub: '电缆绝缘电阻值照片(零地、零火、火地三张)', group: 'insulation' },
+                { id: 'insul3', title: '12、接线后线缆绝缘测量值', sub: '电缆绝缘电阻值照片(零地、零火、火地三张)', group: 'insulation' },
+                { id: 'vin', title: '13、车架号', sub: '车辆前挡风玻璃处/行驶证' },
+                { id: 'app', title: '14、网络联接（APP绑定）', sub: '' }
+            ]
+        },
+        faw_audi: {
+            name: '一汽奥迪',
+            items: [
+                { id: 'sn', title: '1、充电墙盒编号（SN码）-外包箱', sub: '拍摄完整，数字清晰' },
+                { id: 'qr', title: '2、控制单元标签（墙盒二维码）', sub: '拍摄完整，数字清晰' },
+                { id: 'test', title: '3、充电模拟测试（墙盒绿灯）', sub: '充电桩亮灯状态，开关盒及安装位置可见' },
+                { id: 'person', title: '4、人桩合照（客户与墙盒）', sub: '充电桩亮灯状态' },
+                { id: 'parking', title: '5、安装完成车位照（可见售后小贴士）', sub: '充电桩亮灯状态，车位号可见' },
+                { id: 'breaker', title: '6、保护开关', sub: '火零地接线、线号、有电危险标识、线缆标识牌、开关参数、开关盒整体和接地、进出线杯梳可见' },
+                { id: 'breaker_cross', title: '6-1保护开关-十字孔照片', sub: '' },
+                { id: 'breaker_side', title: '6-2、漏保开关-侧边码', sub: '' },
+                { id: 'volt1', title: '6-3、电压测试图（3张）', sub: '火地、火零、零地、测试仪上的数值标准且清晰可见', group: 'voltage' },
+                { id: 'volt2', title: '6-3、电压测试图（3张）', sub: '火地、火零、零地、测试仪上的数值标准且清晰可见', group: 'voltage' },
+                { id: 'volt3', title: '6-3、电压测试图（3张）', sub: '火地、火零、零地、测试仪上的数值标准且清晰可见', group: 'voltage' },
+                { id: 'power', title: '7、取电点', sub: '火零地接线、线号、有电危险标识、线缆标识牌、开关参数、出线杯梳可见' },
+                { id: 'cable_start', title: '8-1、电缆 起点 米标', sub: '数字清晰，以保护开关和取电点为背景，断头断尾' },
+                { id: 'cable_end', title: '8-2、电缆 终点 米标', sub: '数字清晰，以保护开关和取电点为背景，断头断尾' },
+                { id: 'cable_mark', title: '9、电缆标识', sub: '品牌、型号可见，背景为相应安装现场' },
+                { id: 'pipe_mark', title: '10、管材标识', sub: '品牌、型号可见，背景为相应安装现场' },
+                { id: 'route1', title: '11-1、线路走向', sub: '标识清楚大体线路走向' },
+                { id: 'route2', title: '11-2、线路走向', sub: '标识清楚大体线路走向' },
+                { id: 'route3', title: '11-3、线路走向', sub: '标识清楚大体线路走向' },
+                { id: 'insul1', title: '12、接线后线缆绝缘测量值', sub: '电缆绝缘电阻值照片(零地、零火、火地三张)', group: 'insulation' },
+                { id: 'insul2', title: '12、接线后线缆绝缘测量值', sub: '电缆绝缘电阻值照片(零地、零火、火地三张)', group: 'insulation' },
+                { id: 'insul3', title: '12、接线后线缆绝缘测量值', sub: '电缆绝缘电阻值照片(零地、零火、火地三张)', group: 'insulation' },
+                { id: 'signal', title: '13、现场信号', sub: '现场信号测量截图(三次测量)' },
+                { id: 'vin', title: '14、车架号', sub: '车辆前挡风玻璃处/行驶证' },
+                { id: 'review', title: '15、好评截图', sub: '' },
+                { id: 'app', title: '16、网络联接（APP绑定）', sub: '已联网状态' }
+            ]
+        },
+        faw_volkswagen: {
+            name: '一汽大众',
+            items: [
+                { id: 'sn', title: '1、充电墙盒编号（SN码）-外包箱', sub: '拍摄完整，数字清晰' },
+                { id: 'qr', title: '2、控制单元标签（墙盒二维码）', sub: '拍摄完整，数字清晰' },
+                { id: 'test', title: '3、充电模拟测试（墙盒绿灯）', sub: '充电桩亮灯状态，开关盒及安装位置可见' },
+                { id: 'person', title: '4、人桩合照（客户与墙盒）', sub: '充电桩亮灯状态' },
+                { id: 'parking', title: '5、安装完成车位照（可见售后小贴士）', sub: '充电桩亮灯状态，车位号可见' },
+                { id: 'breaker', title: '6-1、保护开关', sub: '火零地接线、线号、有电危险标识、线缆标识牌、开关参数、开关盒整体和接地、进出线杯梳可见' },
+                { id: 'volt1', title: '6-2、电压测试图（3张）', sub: '火地、火零、零地、测试仪上的数值标准且清晰可见', group: 'voltage' },
+                { id: 'volt2', title: '6-2、电压测试图（3张）', sub: '火地、火零、零地、测试仪上的数值标准且清晰可见', group: 'voltage' },
+                { id: 'volt3', title: '6-2、电压测试图（3张）', sub: '火地、火零、零地、测试仪上的数值标准且清晰可见', group: 'voltage' },
+                { id: 'power', title: '7、取电点', sub: '火零地接线、线号、有电危险标识、线缆标识牌、开关参数、出线杯梳可见' },
+                { id: 'cable_start', title: '8-1、电缆 起点 米标', sub: '数字清晰，以保护开关和取电点为背景，断头断尾' },
+                { id: 'cable_end', title: '8-2、电缆 终点 米标', sub: '数字清晰，以保护开关和取电点为背景，断头断尾' },
+                { id: 'cable_mark', title: '9、电缆标识', sub: '品牌、型号可见，背景为相应安装现场' },
+                { id: 'route1', title: '10、线路走向', sub: '标识清楚大体线路走向' },
+                { id: 'route2', title: '10、线路走向', sub: '标识清楚大体线路走向' },
+                { id: 'route3', title: '10、线路走向', sub: '标识清楚大体线路走向' },
+                { id: 'insul1', title: '11、接线后线缆绝缘测量值', sub: '电缆绝缘电阻值照片(零地、零火、火地三张)', group: 'insulation' },
+                { id: 'insul2', title: '11、接线后线缆绝缘测量值', sub: '电缆绝缘电阻值照片(零地、零火、火地三张)', group: 'insulation' },
+                { id: 'insul3', title: '11、接线后线缆绝缘测量值', sub: '电缆绝缘电阻值照片(零地、零火、火地三张)', group: 'insulation' },
+                { id: 'vin', title: '12、车架号', sub: '车辆前挡风玻璃处/行驶证' },
+                { id: 'review', title: '13、好评截图', sub: '' },
+                { id: 'app', title: '14、网络联接（APP绑定）', sub: '已联网状态' }
+            ]
+        },
+        faw_jetta: {
+            name: '一汽捷达',
+            items: [
+                { id: 'sn', title: '1、充电墙盒编号（SN码）-外包箱', sub: '拍摄完整，数字清晰' },
+                { id: 'qr', title: '2、控制单元标签（墙盒二维码）', sub: '拍摄完整，数字清晰' },
+                { id: 'test', title: '3、充电模拟测试（墙盒绿灯）', sub: '充电桩亮灯状态，开关盒及安装位置可见' },
+                { id: 'person', title: '4、人桩合照（师傅与墙盒）', sub: '充电桩亮灯状态' },
+                { id: 'parking', title: '5、安装完成车位照（可见售后小贴士）', sub: '充电桩亮灯状态，车位号可见' },
+                { id: 'breaker', title: '6-1、保护开关', sub: '火零地接线、线号、有电危险标识、线缆标识牌、开关参数、开关盒整体和接地、进出线杯梳可见' },
+                { id: 'volt1', title: '6-2、电压测试图（3张）', sub: '火地、火零、零地、测试仪上的数值标准且清晰可见', group: 'voltage' },
+                { id: 'volt2', title: '6-2、电压测试图（3张）', sub: '火地、火零、零地、测试仪上的数值标准且清晰可见', group: 'voltage' },
+                { id: 'volt3', title: '6-2、电压测试图（3张）', sub: '火地、火零、零地、测试仪上的数值标准且清晰可见', group: 'voltage' },
+                { id: 'power', title: '7、取电点', sub: '火零地接线、线号、有电危险标识、线缆标识牌、开关参数、出线杯梳可见' },
+                { id: 'cable_start', title: '8-1、电缆 起点 米标', sub: '数字清晰，以保护开关和取电点为背景，断头断尾' },
+                { id: 'cable_end', title: '8-2、电缆 终点 米标', sub: '数字清晰，以保护开关和取电点为背景，断头断尾' },
+                { id: 'cable_mark', title: '9、电缆标识', sub: '品牌、型号可见，背景为相应安装现场' },
+                { id: 'route1', title: '10、线路走向', sub: '标识清楚大体线路走向' },
+                { id: 'route2', title: '10、线路走向', sub: '标识清楚大体线路走向' },
+                { id: 'route3', title: '10、线路走向', sub: '标识清楚大体线路走向' },
+                { id: 'insul1', title: '11、接线后线缆绝缘测量值', sub: '电缆绝缘电阻值照片(零地、零火、火地三张)', group: 'insulation' },
+                { id: 'insul2', title: '11、接线后线缆绝缘测量值', sub: '电缆绝缘电阻值照片(零地、零火、火地三张)', group: 'insulation' },
+                { id: 'insul3', title: '11、接线后线缆绝缘测量值', sub: '电缆绝缘电阻值照片(零地、零火、火地三张)', group: 'insulation' },
+                { id: 'vin', title: '12、车架号', sub: '车辆前挡风玻璃处/行驶证' },
+                { id: 'review', title: '13、好评截图', sub: '' },
+                { id: 'app', title: '14、网络联接（APP绑定）', sub: '已联网状态' }
+            ]
+        }
+    };
+
+    // 状态管理
+    let currentBrand = 'faw_benteng';
+    let currentUploadItemId = null;
+    let store = {};
+
+    // 占位图（稳定精简的 SVG）
+    const PLACEHOLDER_SVG = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:40%; color:#cbd5e1;">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+        </svg>
+    `;
+
+    // DOM 元素
+    const photoGrid = document.getElementById('photoGrid');
+    const navTabs = document.getElementById('navTabs');
+    const orderNumberInput = document.getElementById('orderNumber');
+    const toast = document.getElementById('toast');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const loadingText = document.getElementById('loadingText');
+    const globalFileInput = document.getElementById('globalFileInput');
+
+    // 初始化 store
+    Object.keys(BRAND_CONFIG).forEach(brand => {
+        store[brand] = {};
+        BRAND_CONFIG[brand].items.forEach(item => {
+            store[brand][item.id] = null;
+        });
+    });
+
+    // 工具函数
+    function showToast(msg, duration = 2000) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toast._timer);
+        toast._timer = setTimeout(() => toast.classList.remove('show'), duration);
+    }
+
+    function readFileAsDataURL(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = e => resolve(e.target.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+        });
+    }
+
+    // 渲染照片墙
+    function renderGrid() {
+        const brand = BRAND_CONFIG[currentBrand];
+        const items = brand.items;
+        const brandStore = store[currentBrand];
+
+        photoGrid.innerHTML = '';
+
+        items.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'photo-card';
+            card.dataset.itemId = item.id;
+
+            const frame = document.createElement('div');
+            frame.className = 'photo-frame';
+            frame.dataset.itemId = item.id;
+
+            const imgData = brandStore[item.id];
+            if (imgData) {
+                const img = document.createElement('img');
+                img.src = imgData.dataUrl;
+                img.alt = item.title;
+                frame.appendChild(img);
+            } else {
+                const placeholder = document.createElement('div');
+                placeholder.className = 'placeholder';
+                // 直接使用稳定的 SVG 字符串
+                placeholder.innerHTML = `${PLACEHOLDER_SVG}<small>点击 / 拖拽 / 粘贴</small>`;
+                frame.appendChild(placeholder);
+            }
+
+            // 卡片下方标题（标签靠左）
+            const titleDiv = document.createElement('div');
+            titleDiv.className = 'card-title';
+            
+            const titleMatch = item.title.match(/^([0-9\-—]+\s*[、\.]?\s*)(.*)$/);
+            let badgeText = '';
+            let mainText = item.title;
+            if (titleMatch) {
+                badgeText = titleMatch[1].trim();
+                mainText = titleMatch[2].trim();
+            }
+
+            titleDiv.innerHTML = `
+                <div class="title-row">
+                    ${badgeText ? `<span class="title-badge">${badgeText}</span>` : ''}
+                    <span class="title-text">${mainText}</span>
+                </div>
+                ${item.sub ? `<span class="sub">${item.sub}</span>` : ''}
+            `;
+
+            card.append(frame, titleDiv);
+
+            // 点击上传
+            frame.addEventListener('click', () => {
+                currentUploadItemId = item.id;
+                globalFileInput.click();
+            });
+
+            // 拖拽上传
+            frame.addEventListener('dragover', (e) => { e.preventDefault(); frame.classList.add('drag-over'); });
+            frame.addEventListener('dragleave', () => frame.classList.remove('drag-over'));
+            frame.addEventListener('drop', async (e) => {
+                e.preventDefault(); frame.classList.remove('drag-over');
+                const file = e.dataTransfer.files[0];
+                if (file && file.type.startsWith('image/')) await handleFileForItem(file, item.id);
+            });
+
+            // 粘贴上传
+            frame.addEventListener('paste', async (e) => {
+                const items = e.clipboardData?.items;
+                if (!items) return;
+                for (let i = 0; i < items.length; i++) {
+                    if (items[i].type.startsWith('image/')) {
+                        e.preventDefault();
+                        const file = items[i].getAsFile();
+                        await handleFileForItem(file, item.id);
+                        break;
+                    }
+                }
+            });
+            
+            // 右键删除
+            frame.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+                if (brandStore[item.id]) {
+                    if (confirm('确定要删除这张照片吗？')) {
+                        brandStore[item.id] = null;
+                        renderGrid();
+                        showToast('已删除图片');
+                    }
+                }
+            });
+
+            frame.setAttribute('tabindex', '0');
+
+            photoGrid.appendChild(card);
+        });
+    }
+
+    async function handleFileForItem(file, itemId) {
+        if (!file || !file.type.startsWith('image/')) return;
+        try {
+            const dataUrl = await readFileAsDataURL(file);
+            store[currentBrand][itemId] = { dataUrl, fileName: file.name };
+            renderGrid();
+            showToast('图片已上传，右键可删除');
+        } catch (err) {
+            showToast('读取图片失败');
+        }
+    }
+
+    globalFileInput.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (file && currentUploadItemId) await handleFileForItem(file, currentUploadItemId);
+        globalFileInput.value = '';
+    });
+
+    navTabs.addEventListener('click', (e) => {
+        const tab = e.target.closest('.nav-tab');
+        if (!tab) return;
+        const brandKey = tab.dataset.brand;
+        if (brandKey === currentBrand) return;
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        currentBrand = brandKey;
+        renderGrid();
+    });
+
+    // 清空功能
+    document.getElementById('clearBtn').addEventListener('click', () => {
+        const brand = BRAND_CONFIG[currentBrand];
+        const hasData = brand.items.some(item => store[currentBrand][item.id]);
+        
+        if (!hasData) {
+            showToast('当前品牌暂无已上传的照片');
+            return;
+        }
+
+        if (confirm(`确定要清空【${brand.name}】下的所有照片吗？\n此操作不可恢复！`)) {
+            brand.items.forEach(item => {
+                store[currentBrand][item.id] = null;
+            });
+            renderGrid();
+            showToast('已清空当前品牌的所有照片');
+        }
+    });
+
+    // 检查图片完整性
+    function checkCompleteness() {
+        const brandStore = store[currentBrand];
+        const items = BRAND_CONFIG[currentBrand].items;
+        const missing = [];
+        
+        items.forEach(item => {
+            if (!brandStore[item.id]) {
+                missing.push(item.title.split('、')[0] || '未命名');
+            }
+        });
+
+        if (missing.length > 0) {
+            const missingStr = missing.join('、');
+            return confirm(`【资料不全】\n以下项目尚未上传照片：\n${missingStr}\n\n是否仍要继续？`);
+        }
+        return true;
+    }
+
+    // 图片格式转换与压缩
+    function processImageForPDF(dataUrl) {
+        return new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                let width = img.width;
+                let height = img.height;
+                const maxDim = 2000;
+                if (width > maxDim || height > maxDim) {
+                    if (width > height) {
+                        height = Math.round((height * maxDim) / width);
+                        width = maxDim;
+                    } else {
+                        width = Math.round((width * maxDim) / height);
+                        height = maxDim;
+                    }
+                }
+                
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, width, height);
+                ctx.drawImage(img, 0, 0, width, height);
+                
+                resolve(canvas.toDataURL('image/jpeg', 0.85));
+            };
+            img.onerror = () => resolve(dataUrl);
+            img.src = dataUrl;
+        });
+    }
+
+    // ---------- 生成 PDF 逻辑 ----------
+    async function generatePDF() {
+        const orderNo = orderNumberInput.value.trim();
+        if (!orderNo) {
+            showToast('请输入车企单号后再生成');
+            orderNumberInput.focus();
+            return;
+        }
+
+        const brand = BRAND_CONFIG[currentBrand];
+        const brandStore = store[currentBrand];
+        const items = brand.items;
+        if (!items.some(item => brandStore[item.id])) {
+            showToast('暂无照片，无法生成PDF');
+            return;
+        }
+
+        if (!checkCompleteness()) return;
+
+        loadingText.textContent = '正在生成 PDF...';
+        loadingOverlay.classList.add('active');
+
+        try {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
+            const margin = 15; 
+            const contentWidth = pageWidth - margin * 2; 
+            
+            let isFirstPage = true;
+
+            // 【修复】将 subFont 提到外层，解决作用域报错
+            function textToImage(title, sub) {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                const maxW = (contentWidth - 10) * 3.78; 
+                
+                const titleFont = `bold 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+                const subFont = `12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+                
+                ctx.font = titleFont;
+                const titleLines = [];
+                let currentLine = '';
+                for (let i = 0; i < title.length; i++) {
+                    const testLine = currentLine + title[i];
+                    if (ctx.measureText(testLine).width > maxW && i > 0) {
+                        titleLines.push(currentLine);
+                        currentLine = title[i];
+                    } else {
+                        currentLine = testLine;
+                    }
+                }
+                titleLines.push(currentLine);
+
+                let subLines = [];
+                if (sub) {
+                    ctx.font = subFont;
+                    currentLine = '';
+                    for (let i = 0; i < sub.length; i++) {
+                        const testLine = currentLine + sub[i];
+                        if (ctx.measureText(testLine).width > maxW && i > 0) {
+                            subLines.push(currentLine);
+                            currentLine = sub[i];
+                        } else {
+                            currentLine = testLine;
+                        }
+                    }
+                    subLines.push(currentLine);
+                }
+
+                const titleLineHeight = 20;
+                const subLineHeight = 16;
+                canvas.width = maxW;
+                canvas.height = (titleLines.length * titleLineHeight) + (subLines.length * subLineHeight) + 10;
+                
+                const ctx2 = canvas.getContext('2d');
+                ctx2.textBaseline = 'top';
+                let currentY = 5;
+
+                ctx2.font = titleFont;
+                ctx2.fillStyle = '#000000';
+                titleLines.forEach(line => {
+                    const textWidth = ctx2.measureText(line).width;
+                    ctx2.fillText(line, (maxW - textWidth) / 2, currentY);
+                    currentY += titleLineHeight;
+                });
+
+                if (subLines.length > 0) {
+                    ctx2.font = subFont;
+                    ctx2.fillStyle = '#666666';
+                    subLines.forEach(line => {
+                        const textWidth = ctx2.measureText(line).width;
+                        ctx2.fillText(line, (maxW - textWidth) / 2, currentY);
+                        currentY += subLineHeight;
+                    });
+                }
+
+                return canvas.toDataURL('image/png');
+            }
+
+            async function addImageToPDF(originalDataUrl, x, y, maxW, maxH) {
+                const processedUrl = await processImageForPDF(originalDataUrl);
+                return new Promise((resolve) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const ratio = img.width / img.height;
+                        let w = maxW, h = w / ratio;
+                        if (h > maxH) { h = maxH; w = h * ratio; }
+                        try {
+                            doc.addImage(processedUrl, 'JPEG', x + (maxW - w) / 2, y + (maxH - h) / 2, w, h);
+                        } catch(e) {
+                            console.warn('单张图片添加失败', e);
+                        }
+                        resolve();
+                    };
+                    img.onerror = () => {
+                        console.warn('图片加载失败，跳过');
+                        resolve();
+                    };
+                    img.src = processedUrl;
+                });
+            }
+
+            async function drawSinglePage(title, sub, imgDataUrl) {
+                if (!isFirstPage) doc.addPage();
+                isFirstPage = false;
+
+                const startY = 15; 
+                
+                const headerImgData = textToImage(title, sub);
+                const headerImg = new Image();
+                await new Promise((res) => { headerImg.onload = res; headerImg.src = headerImgData; });
+                
+                const headerRatio = headerImg.height / headerImg.width;
+                const headerHeight = (contentWidth) * headerRatio;
+
+                doc.setDrawColor(0, 0, 0);
+                doc.setLineWidth(0.3);
+                doc.setFillColor(255, 255, 255);
+                
+                doc.rect(margin, startY, contentWidth, headerHeight, 'FD');
+                const imageAreaHeight = pageHeight - 15 - (startY + headerHeight);
+                doc.rect(margin, startY + headerHeight, contentWidth, imageAreaHeight, 'FD');
+
+                doc.addImage(headerImgData, 'PNG', margin, startY, contentWidth, headerHeight);
+
+                if (imgDataUrl) {
+                    await addImageToPDF(imgDataUrl, margin + 2, startY + headerHeight + 2, contentWidth - 4, imageAreaHeight - 4);
+                }
+            }
+
+            async function drawFourGridPage(title, sub, groupItemsData) {
+                if (!isFirstPage) doc.addPage();
+                isFirstPage = false;
+
+                const startY = 15;
+
+                const headerImgData = textToImage(title, sub);
+                const headerImg = new Image();
+                await new Promise((res) => { headerImg.onload = res; headerImg.src = headerImgData; });
+                const headerRatio = headerImg.height / headerImg.width;
+                const headerHeight = (contentWidth) * headerRatio;
+
+                doc.setDrawColor(0, 0, 0);
+                doc.setLineWidth(0.3);
+                doc.setFillColor(255, 255, 255);
+                
+                doc.rect(margin, startY, contentWidth, headerHeight, 'FD');
+                const imageAreaHeight = pageHeight - 15 - (startY + headerHeight);
+                doc.rect(margin, startY + headerHeight, contentWidth, imageAreaHeight, 'FD');
+
+                doc.addImage(headerImgData, 'PNG', margin, startY, contentWidth, headerHeight);
+
+                const innerMargin = 10;
+                const gridW = contentWidth - innerMargin * 2;
+                const gridH = imageAreaHeight - innerMargin * 2;
+                const cellW = gridW / 2;
+                const cellH = gridH / 2;
+                const baseX = margin + innerMargin;
+                const baseY = startY + headerHeight + innerMargin;
+
+                doc.setDrawColor(200, 200, 200);
+                doc.line(baseX + cellW, baseY, baseX + cellW, baseY + gridH);
+                doc.line(baseX, baseY + cellH, baseX + gridW, baseY + cellH);
+
+                const positions = [
+                    { x: baseX, y: baseY },
+                    { x: baseX + cellW, y: baseY },
+                    { x: baseX, y: baseY + cellH }
+                ];
+
+                for (let i = 0; i < 3; i++) {
+                    if (!groupItemsData[i]) continue;
+                    const pos = positions[i];
+                    await addImageToPDF(groupItemsData[i].dataUrl, pos.x + 2, pos.y + 2, cellW - 4, cellH - 4);
+                }
+            }
+
+            const normalItems = items.filter(item => !item.group);
+            for (const item of normalItems) {
+                const data = brandStore[item.id];
+                if (!data) continue;
+                await drawSinglePage(item.title, item.sub, data.dataUrl);
+            }
+
+            const groups = { voltage: [], insulation: [] };
+            items.forEach(item => {
+                if (item.group === 'voltage') groups.voltage.push(item);
+                if (item.group === 'insulation') groups.insulation.push(item);
+            });
+
+            for (const [groupName, groupItems] of Object.entries(groups)) {
+                const dataArr = groupItems.map(item => brandStore[item.id]).filter(d => d);
+                if (dataArr.length === 0) continue;
+                const firstItem = groupItems[0];
+                await drawFourGridPage(firstItem.title, firstItem.sub, dataArr);
+            }
+
+            doc.save(`${orderNo}_${brand.name}_照片报告.pdf`);
+            showToast('PDF 已生成并下载');
+        } catch (err) {
+            console.error(err);
+            showToast('生成失败：' + (err.message || '未知错误'));
+        } finally {
+            loadingOverlay.classList.remove('active');
+        }
+    }
+
+    // 打包 ZIP
+    async function generateZIP() {
+        const orderNo = orderNumberInput.value.trim();
+        if (!orderNo) { showToast('请输入单号'); orderNumberInput.focus(); return; }
+        const brand = BRAND_CONFIG[currentBrand];
+        const brandStore = store[currentBrand];
+        if (!brand.items.some(item => brandStore[item.id])) { showToast('暂无照片可打包'); return; }
+
+        if (!checkCompleteness()) return;
+
+        loadingText.textContent = '正在打包...';
+        loadingOverlay.classList.add('active');
+        try {
+            const zip = new JSZip();
+            const folder = zip.folder(`${orderNo}_${brand.name}_照片`);
+            let index = 1;
+            for (const item of brand.items) {
+                const data = brandStore[item.id];
+                if (!data) continue;
+                const safeTitle = item.title.replace(/[\\/:*?"<>|]/g, '_');
+                folder.file(`${String(index).padStart(2, '0')}_${safeTitle}.jpg`, await (await fetch(data.dataUrl)).blob());
+                index++;
+            }
+            saveAs(await zip.generateAsync({ type: 'blob' }), `${orderNo}_${brand.name}_照片.zip`);
+            showToast('打包完成');
+        } catch (err) { showToast('打包失败'); } finally { loadingOverlay.classList.remove('active'); }
+    }
+
+    document.getElementById('genPdfBtn').addEventListener('click', generatePDF);
+    document.getElementById('genZipBtn').addEventListener('click', generateZIP);
+
+    // 启动
+    renderGrid();
+</script>
+</body>
+</html>

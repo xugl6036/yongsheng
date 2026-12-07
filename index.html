@@ -15,11 +15,40 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
         }
 
+        /* 🔒 禁止文本复制和光标出现 */
+        * {
+            -webkit-user-select: none; /* Safari */
+            -moz-user-select: none;    /* Firefox */
+            -ms-user-select: none;     /* IE10+ */
+            user-select: none;         /* 标准语法 */
+        }
+
+        /* 禁止光标显示在可交互元素上 (但点击功能保留) */
+        .menu-title,
+        .sub-menu a,
+        .toggle-btn,
+        .breadcrumb {
+            cursor: default;   /* 消除手型/指针光标 */
+        }
+
+        /* 保证链接和按钮仍然能点击，但光标不变化 */
+        .sub-menu a,
+        .menu-title,
+        .toggle-btn {
+            cursor: default;   /* 强制默认箭头光标(但非文本光标) */
+        }
+
+        /* 确保 iframe 内不出现光标 / 不可选中 */
+        iframe {
+            pointer-events: auto;   /* 允许交互，但内部由嵌入页控制 */
+        }
+
         body {
             display: flex;
             height: 100vh;
             background-color: #f0f2f5;
             overflow: hidden;
+            cursor: default;        /* 整个页面默认箭头，非文本光标 */
         }
 
         /* ================= 左侧侧边栏 ================= */
@@ -60,7 +89,7 @@
 
         /* 一级菜单 */
         .menu-item {
-            cursor: pointer;
+            cursor: default;   /* 不使用手型 */
         }
         
         .menu-title {
@@ -71,6 +100,7 @@
             transition: background-color 0.2s;
             font-size: 15px;
             font-weight: 500;
+            cursor: default;
         }
 
         .menu-title i.icon-left {
@@ -117,6 +147,7 @@
             text-decoration: none;
             font-size: 14px;
             transition: all 0.2s;
+            cursor: default;   /* 去掉手型指针 */
         }
 
         /* 二级菜单选中状态：与一级菜单同色系，但背景稍浅/半透明 */
@@ -153,13 +184,14 @@
         .toggle-btn {
             font-size: 20px;
             color: #555;
-            cursor: pointer;
+            cursor: default;   /* 去掉手型 */
             margin-right: 20px;
         }
 
         .breadcrumb {
             color: #666;
             font-size: 14px;
+            cursor: default;
         }
         .breadcrumb span {
             margin: 0 8px;
@@ -246,6 +278,19 @@
                 </ul>
             </li>
 
+            <!-- ✨ 新增：修图坊 (位于百宝箱和新手村之间) -->
+            <li class="menu-item">
+                <div class="menu-title">
+                    <i class="fa-solid fa-palette icon-left"></i>
+                    <span>修图坊</span>
+                    <i class="fa-solid fa-chevron-down icon-right"></i>
+                </div>
+                <ul class="sub-menu">
+                    <li><a href="#" data-title="图片编辑" data-url="./pages/image-edit.html">图片编辑</a></li>
+                    <li><a href="#" data-title="工程水印" data-url="./pages/watermark.html">工程水印</a></li>
+                </ul>
+            </li>
+
             <!-- 新手村 -->
             <li class="menu-item">
                 <div class="menu-title">
@@ -326,4 +371,4 @@
         });
     </script>
 </body>
-</html>
+</html> 

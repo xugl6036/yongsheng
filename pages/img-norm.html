@@ -4,162 +4,83 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>充电桩安装·拍照要求示意图</title>
-    <!-- 引入必备库 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        html, body {
-            width: 100%;
-            height: 100%;
-            overflow: hidden; /* 防止整体滚动，内部滚动 */
-        }
-
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { width: 100%; height: 100%; overflow: hidden; }
         body {
             background-color: #f3efe9;
             font-family: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 0;   /* 全屏占满，无内边距 */
-            user-select: none;
-            -webkit-user-select: none;
-            caret-color: transparent;
+            display: flex; justify-content: center; align-items: center; padding: 0;
+            user-select: none; -webkit-user-select: none; caret-color: transparent;
             background-image: radial-gradient(circle at center, #f8f5f0 0%, #ebe5db 100%);
         }
-
         * { caret-color: transparent !important; }
-
-        /* 主容器：占满整个视口，去除圆角和边距，但保留阴影和边框的精致感 */
         .main-container {
-            display: flex;
-            width: 100vw;
-            height: 100vh;
-            max-width: 100vw;
-            max-height: 100vh;
-            background-color: #fdfdfc;
-            box-shadow: none;
-            border-radius: 0;
-            overflow: hidden;
-            position: relative;
+            display: flex; width: 100vw; height: 100vh; max-width: 100vw; max-height: 100vh;
+            background-color: #fdfdfc; overflow: hidden; position: relative;
         }
-
-        /* 加载遮罩 */
         .loading-overlay {
-            position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(253, 253, 252, 0.95);
-            backdrop-filter: blur(4px);
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            z-index: 100;
-            border-radius: 0;
-            transition: opacity 0.3s;
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(253, 253, 252, 0.95); backdrop-filter: blur(4px);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 100; transition: opacity 0.3s;
         }
-        .loading-overlay h2 {
-            font-size: 20px;
-            color: #1a1714;
-            margin-bottom: 12px;
-            letter-spacing: 2px;
+        .loading-overlay h2 { font-size: 20px; color: #1a1714; margin-bottom: 12px; letter-spacing: 2px; }
+        .loading-overlay p { color: #8f7d6a; font-size: 14px; }
+        .manual-upload-area {
+            margin-top: 24px; display: none; flex-direction: column; align-items: center; gap: 12px;
         }
-        .loading-overlay p {
-            color: #8f7d6a;
-            font-size: 14px;
+        .manual-upload-area p { font-size: 14px; color: #8f7d6a; }
+        .manual-upload-area input[type="file"] {
+            padding: 8px 14px; border: 1px dashed #c2b2a0; border-radius: 6px;
+            background: #fdfaf5; color: #4a433b; cursor: pointer; font-size: 14px;
+            font-family: inherit;
         }
+        .manual-upload-area input[type="file"]:hover { border-color: #8f7d6a; background: #fcfaf7; }
 
-        /* 左侧面板 */
         .left-panel {
-            width: 20%;
-            background: #f9f7f4;
-            border-right: 1px solid #e8e2d9;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;  /* 内部滚动 */
+            width: 20%; background: #f9f7f4; border-right: 1px solid #e8e2d9;
+            display: flex; flex-direction: column; overflow: hidden;
         }
-
         .left-header {
-            padding: 36px 20px 20px 20px;
-            flex-shrink: 0;
+            padding: 36px 20px 20px 20px; flex-shrink: 0;
             border-bottom: 1px solid rgba(232, 226, 217, 0.5);
         }
-
         .matrix-title {
-            font-size: 14px;
-            letter-spacing: 4px;
-            color: #9c8f7f;
-            text-align: center;
-            margin-bottom: 24px;
+            font-size: 14px; letter-spacing: 4px; color: #9c8f7f;
+            text-align: center; margin-bottom: 24px;
         }
-
         .search-wrapper { position: relative; display: flex; align-items: center; }
         .search-wrapper svg.search-icon { position: absolute; left: 4px; width: 16px; height: 16px; color: #b3a698; pointer-events: none; }
         .search-input {
-            width: 100%;
-            padding: 8px 32px 8px 28px;   /* 右侧留出清除图标空间 */
-            border: none;
-            border-bottom: 1px solid #dcd3c7;
-            background: transparent;
-            font-size: 15px;
-            color: #2b2723;
-            outline: none;
-            caret-color: #4a433b !important;
-            user-select: text !important;
+            width: 100%; padding: 8px 32px 8px 28px; border: none;
+            border-bottom: 1px solid #dcd3c7; background: transparent;
+            font-size: 15px; color: #2b2723; outline: none;
+            caret-color: #4a433b !important; user-select: text !important;
         }
         .search-input:focus { border-bottom-color: #8f7d6a; }
-
-        /* 清除图标按钮 (搜索框最右侧) */
         .search-clear-btn {
-            position: absolute;
-            right: 0;
-            top: 50%;
-            transform: translateY(-50%);
-            width: 28px;
-            height: 28px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: transparent;
-            border: none;
-            cursor: pointer;
-            color: #b3a698;
-            opacity: 0;
-            transition: opacity 0.2s, color 0.2s;
-            pointer-events: none;
-            font-size: 18px;
-            line-height: 1;
-            padding: 0;
-            border-radius: 50%;
+            position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+            width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+            background: transparent; border: none; cursor: pointer; color: #b3a698;
+            opacity: 0; transition: opacity 0.2s, color 0.2s; pointer-events: none;
+            font-size: 18px; line-height: 1; padding: 0; border-radius: 50%;
         }
-        .search-clear-btn:hover {
-            color: #6b5d4d;
-            background-color: rgba(0,0,0,0.03);
-        }
+        .search-clear-btn:hover { color: #6b5d4d; background-color: rgba(0,0,0,0.03); }
         .search-input:not(:placeholder-shown) + .search-clear-btn,
-        .search-input.has-value + .search-clear-btn {
-            opacity: 1;
-            pointer-events: auto;
-        }
+        .search-input.has-value + .search-clear-btn { opacity: 1; pointer-events: auto; }
 
         .matrix-scroll-area { flex: 1; overflow-y: auto; padding: 16px 20px; scrollbar-width: none; }
         .matrix-scroll-area::-webkit-scrollbar { display: none; }
-
         .matrix-grid { display: flex; flex-direction: column; gap: 12px; }
-
         .brand-item {
             position: relative; background: #ffffff; border: 1px solid #ece7df; border-radius: 8px;
             padding: 16px 10px; display: flex; justify-content: center; align-items: center;
             cursor: pointer; transition: all 0.3s; font-size: 16px; color: #4a433b; letter-spacing: 0.1em;
         }
-
         .brand-item::before {
             content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%) scaleY(0);
             width: 3px; height: 60%; background-color: #8f7d6a; transition: transform 0.3s;
@@ -171,21 +92,18 @@
         }
         .brand-item.active::before { transform: translateY(-50%) scaleY(1); }
 
-        /* 右侧面板 */
         .right-panel {
             width: 80%; background: #fdfdfc; padding: 60px; overflow-y: auto;
             display: flex; flex-direction: column; scrollbar-width: thin;
         }
         .right-panel::-webkit-scrollbar { width: 6px; }
         .right-panel::-webkit-scrollbar-thumb { background-color: #e0d7cc; border-radius: 10px; }
-
         .classic-container { margin: auto; max-width: 600px; width: 100%; }
         .classic-text { font-size: 22px; line-height: 2.2; color: #2b2723; text-align: justify; letter-spacing: 0.08em; }
         .classic-author { display: block; text-align: right; margin-top: 40px; font-size: 16px; color: #8f7d6a; }
 
         .brand-detail { width: 100%; max-width: 1000px; margin: 0 auto; animation: fadeIn 0.4s ease-out; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-
         .brand-detail-header {
             display: flex; align-items: flex-end; justify-content: space-between;
             margin-bottom: 40px; padding-bottom: 24px; position: relative; gap: 20px;
@@ -194,19 +112,15 @@
             content: ''; position: absolute; bottom: 0; left: 0; width: 100%; height: 1px;
             background: linear-gradient(90deg, #dcd3c7 0%, #f0ebe5 100%);
         }
-
         .header-left { display: flex; align-items: baseline; gap: 20px; flex-shrink: 0; }
         .brand-detail-name { font-size: 42px; font-weight: 500; color: #1a1714; letter-spacing: 0.12em; line-height: 1; }
-
         .brand-note-badge {
             font-size: 15px; color: #6b5d4d; background: #fdfaf5; border-left: 3px solid #c2b2a0;
             padding: 6px 12px; border-radius: 0 4px 4px 0; display: flex; align-items: center;
             gap: 8px; line-height: 1.4; max-width: 600px;
         }
         .brand-note-badge svg { width: 16px; height: 16px; color: #8f7d6a; flex-shrink: 0; }
-
         .header-actions { display: flex; align-items: center; gap: 16px; flex-shrink: 0; margin-left: auto; }
-
         .icon-btn {
             background: transparent; border: 1px solid transparent; padding: 8px; border-radius: 50%;
             cursor: pointer; color: #9c8f7f; transition: all 0.2s ease;
@@ -221,43 +135,27 @@
         }
         .stage-title::after { content: ''; flex: 1; height: 1px; background: #ece7df; }
 
-        .task-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+        /* 照片墙：自适应列数 */
+        .task-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 24px;
+        }
         .task-item { display: flex; flex-direction: column; align-items: center; gap: 12px; cursor: pointer; transition: transform 0.2s; }
         .task-item:hover { transform: translateY(-4px); }
-
         .task-thumb-container {
             width: 100%; aspect-ratio: 3 / 4; border-radius: 8px; border: 1px solid #e8e2d9;
             background-color: #f9f7f4; overflow: hidden; display: flex; justify-content: center; align-items: center;
             position: relative;
         }
         .task-thumb-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-        
-        /* 图片缺失占位样式 */
         .placeholder-demo {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            width: 100%;
-            height: 100%;
-            background: #f3efe9;
-            color: #b3a698;
-            font-size: 14px;
-            gap: 8px;
-            font-weight: 400;
-            letter-spacing: 1px;
-            border: 1px dashed #d8cfc4;
-            border-radius: 8px;
-            box-sizing: border-box;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            width: 100%; height: 100%; background: #f3efe9; color: #b3a698; font-size: 14px;
+            gap: 8px; font-weight: 400; letter-spacing: 1px;
+            border: 1px dashed #d8cfc4; border-radius: 8px; box-sizing: border-box;
         }
-        .placeholder-demo svg {
-            width: 32px;
-            height: 32px;
-            stroke: #c2b2a0;
-            fill: none;
-            stroke-width: 1.5;
-        }
-        
+        .placeholder-demo svg { width: 32px; height: 32px; stroke: #c2b2a0; fill: none; stroke-width: 1.5; }
         .task-name { font-size: 14px; font-weight: 500; color: #1a1714; text-align: center; }
 
         .detail-footer {
@@ -285,7 +183,6 @@
             padding: 16px 24px; font-size: 18px; color: #2b2723;
             text-align: center; border-top: 1px solid #ece7df; letter-spacing: 2px;
         }
-
         .toast-message {
             position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%);
             background: rgba(43, 39, 35, 0.95); color: #f3efe9; padding: 12px 28px;
@@ -293,29 +190,28 @@
             pointer-events: none; z-index: 9999;
         }
         .toast-message.show { opacity: 1; transform: translate(-50%, -5px); }
-
-        @media (max-width: 1024px) { .task-list { grid-template-columns: repeat(3, 1fr); } }
     </style>
 </head>
 <body>
     <div class="main-container">
-        <!-- 加载提示 -->
         <div class="loading-overlay" id="loadingOverlay">
-            <h2>正在读取数据...</h2>
-            <p>正在从 data 和 images 目录加载网络资源</p>
+            <h2 id="loadingTitle">正在读取数据...</h2>
+            <p id="loadingSubtext">尝试从 ../data/img-norm.xlsx 加载</p>
+            <div class="manual-upload-area" id="manualUploadArea">
+                <p>自动加载失败（本地 file:// 下浏览器禁止 fetch），请手动选择本地 img-norm.xlsx</p>
+                <input type="file" id="localXlsxInput" accept=".xlsx,.xls">
+            </div>
         </div>
 
         <aside class="left-panel">
             <div class="left-header">
                 <div class="matrix-title">照片回传标准示意</div>
                 <div class="search-wrapper">
-                    <!-- 搜索图标 -->
                     <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="11" cy="11" r="8"></circle>
                         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                     </svg>
                     <input type="text" id="searchInput" class="search-input" placeholder="搜索品牌..." autocomplete="off">
-                    <!-- 清除按钮（搜索框最右侧） -->
                     <button class="search-clear-btn" id="searchClearBtn" title="清空搜索">✕</button>
                 </div>
             </div>
@@ -348,7 +244,7 @@
     <div id="toast" class="toast-message"></div>
 
     <script>
-        let parsedBrands = []; 
+        let parsedBrands = [];
         let activeBrandElement = null;
         let currentBrandDetail = null;
 
@@ -361,8 +257,48 @@
         const viewerImg = document.getElementById('viewerImg');
         const viewerCaption = document.getElementById('viewerCaption');
         const loadingOverlay = document.getElementById('loadingOverlay');
+        const loadingTitle = document.getElementById('loadingTitle');
+        const loadingSubtext = document.getElementById('loadingSubtext');
+        const manualUploadArea = document.getElementById('manualUploadArea');
+        const localXlsxInput = document.getElementById('localXlsxInput');
 
-        // 更新清除按钮显隐
+        // ====== 需要「品牌-项目」拼接命名的项目集合 ======
+        const BRAND_PREFIX_ITEMS = new Set([
+            '桩码证件合照',
+            '桩码铭牌',
+            '模拟测试',
+            '远景照片-现场环境-车位与桩',
+            '近景照片-设备亮灯-桩体LOGO',
+            '客户人桩合影',
+            '师傅人桩合影',
+            'APP绑桩',
+            'APP好评',
+            '勘测确认单',
+            '竣工确认单',
+            '增项报价单',
+            '免责或告知书-现场水印',
+            '充电卡-编码清晰',
+            '绑桩码或密钥(留存)'
+        ]);
+
+        // ====== 项目名别名映射 ======
+        const ITEM_NAME_ALIAS = {
+            '远景照片': '远景照片-现场环境-车位与桩',
+            '近景照片': '近景照片-设备亮灯-桩体LOGO'
+        };
+
+        function normalizeItemName(rawItemName) {
+            const trimmed = rawItemName.trim();
+            return ITEM_NAME_ALIAS[trimmed] || trimmed;
+        }
+
+        function resolveImageSrc(itemName, brandName) {
+            if (BRAND_PREFIX_ITEMS.has(itemName)) {
+                return `../images/${brandName}-${itemName}.jpg`;
+            }
+            return `../images/${itemName}.jpg`;
+        }
+
         function updateClearButtonVisibility() {
             if (searchInput.value.trim().length > 0) {
                 searchClearBtn.style.opacity = '1';
@@ -373,7 +309,6 @@
             }
         }
 
-        // 清空搜索
         searchClearBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             searchInput.value = '';
@@ -382,13 +317,11 @@
             searchInput.focus();
         });
 
-        // 输入时更新清除按钮并过滤
         searchInput.addEventListener('input', (e) => {
             updateClearButtonVisibility();
             renderMatrix(e.target.value);
         });
 
-        // 初始化时也更新一次
         updateClearButtonVisibility();
 
         function showToast(msg) {
@@ -405,10 +338,9 @@
             viewerCaption.textContent = title;
             imageViewer.classList.add('show');
         };
-
         window.closeImageViewer = function() { imageViewer.classList.remove('show'); };
 
-        // 解析 Excel 中的内嵌图片（DISPIMG）
+        // 解析 Excel 内嵌图片（DISPIMG）
         async function extractImagesFromExcel(arrayBuffer) {
             try {
                 const zip = await JSZip.loadAsync(arrayBuffer);
@@ -417,10 +349,10 @@
                 if (mediaNodes) {
                     const promises = [];
                     mediaNodes.forEach((relativePath, file) => {
-                        if(!file.dir && (relativePath.endsWith('.png') || relativePath.endsWith('.jpg') || relativePath.endsWith('.jpeg'))){
+                        if (!file.dir && (relativePath.endsWith('.png') || relativePath.endsWith('.jpg') || relativePath.endsWith('.jpeg'))) {
                             promises.push(file.async('base64').then(base64 => {
                                 let ext = relativePath.split('.').pop();
-                                if(ext === 'jpg') ext = 'jpeg';
+                                if (ext === 'jpg') ext = 'jpeg';
                                 mediaFiles[relativePath] = `data:image/${ext};base64,${base64}`;
                             }));
                         }
@@ -440,7 +372,7 @@
                         const cNvPr = pic.getElementsByTagNameNS("*", "cNvPr")[0];
                         const blip = pic.getElementsByTagNameNS("*", "blip")[0];
                         if (cNvPr && blip) {
-                            const nameId = cNvPr.getAttribute("name"); 
+                            const nameId = cNvPr.getAttribute("name");
                             const embedId = blip.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "embed");
                             if (embedId) {
                                 const relsFile = zip.file("xl/_rels/cellimages.xml.rels");
@@ -466,83 +398,124 @@
             }
         }
 
-        // 初始化加载网络数据
-        async function initData() {
-            try {
-                // 因为在 pages/ 目录下，所以去上一级找 data 和 images
-                const excelUrl = '../data/img-norm.xlsx';
-                const response = await fetch(excelUrl);
-                if (!response.ok) throw new Error('网络请求失败，找不到文件');
-                
-                const arrayBuffer = await response.arrayBuffer();
-                const { mediaFiles, idToImagePath } = await extractImagesFromExcel(arrayBuffer);
-                
-                const workbook = XLSX.read(arrayBuffer, { type: 'array' });
-                const sheet = workbook.Sheets[workbook.SheetNames[0]];
-                const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+        // 核心 Excel 解析（远程 / 手动上传共用）
+        async function parseExcelArrayBuffer(arrayBuffer) {
+            const { mediaFiles, idToImagePath } = await extractImagesFromExcel(arrayBuffer);
+            const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+            const sheet = workbook.Sheets[workbook.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+            if (rows.length < 3) throw new Error('表格数据异常');
 
-                if (rows.length < 3) throw new Error('表格数据异常');
+            const brandRow = rows[0];
+            const noteRowIndex = rows.findIndex(r => r[0] === '特殊备注');
+            const tempBrands = [];
 
-                const brandRow = rows[0]; 
-                const noteRowIndex = rows.findIndex(r => r[0] === '特殊备注');
-                const tempBrands = [];
+            for (let col = 2; col < brandRow.length; col++) {
+                const brandName = brandRow[col]?.toString().trim();
+                if (!brandName) continue;
 
-                for (let col = 2; col < brandRow.length; col++) {
-                    const brandName = brandRow[col]?.toString().trim();
-                    if (!brandName) continue;
-
-                    let note = '';
-                    if (noteRowIndex !== -1 && rows[noteRowIndex][col]) {
-                        note = rows[noteRowIndex][col].toString().trim();
-                    }
-
-                    const stages = { '勘测': [], '安装前': [], '安装中': [], '安装后': [] };
-                    let currentStage = '';
-
-                    for (let r = 1; r < noteRowIndex; r++) {
-                        const stageCell = rows[r][0]?.toString().trim();
-                        if (stageCell) currentStage = stageCell;
-
-                        const itemName = rows[r][1]?.toString().trim();
-                        const itemVal = rows[r][col]?.toString().trim();
-
-                        if (itemVal === '1' && itemName) {
-                            let imgSrc = '';
-                            
-                            // 优先从内嵌图读取
-                            const rawCell = sheet[XLSX.utils.encode_cell({ r, c: col })];
-                            if (rawCell && rawCell.f) {
-                                const match = rawCell.f.match(/DISPIMG\("([^"]+)"/);
-                                if (match && match[1] && idToImagePath[match[1]]) {
-                                    imgSrc = mediaFiles[idToImagePath[match[1]]]; 
-                                }
-                            }
-
-                            // 如果没有内嵌图，则去 images 网络目录找同名图片
-                            if (!imgSrc) {
-                                // 注意：这里支持常见图片格式，如果不确定可以全部尝试，或者统一用 jpg
-                                imgSrc = `../images/${itemName}.jpg`; 
-                            }
-
-                            if (stages[currentStage]) {
-                                stages[currentStage].push({ name: itemName, img: imgSrc });
-                            }
-                        }
-                    }
-                    tempBrands.push({ name: brandName, stages, note });
+                let note = '';
+                if (noteRowIndex !== -1 && rows[noteRowIndex][col]) {
+                    note = rows[noteRowIndex][col].toString().trim();
                 }
 
-                parsedBrands = tempBrands;
-                renderMatrix();
-                loadingOverlay.style.opacity = '0';
-                setTimeout(() => { loadingOverlay.style.display = 'none'; }, 300);
-                
+                // 关键修复：加入「表单」阶段
+                const stages = { '勘测': [], '安装前': [], '安装中': [], '安装后': [], '表单': [] };
+                let currentStage = '';
+
+                for (let r = 1; r < noteRowIndex; r++) {
+                    const stageCell = rows[r][0]?.toString().trim();
+                    if (stageCell) currentStage = stageCell;
+
+                    const rawItemName = rows[r][1]?.toString().trim();
+                    const itemVal = rows[r][col]?.toString().trim();
+
+                    if (itemVal === '1' && rawItemName) {
+                        const itemName = normalizeItemName(rawItemName);
+
+                        let imgSrc = '';
+
+                        // 优先从内嵌图读取
+                        const rawCell = sheet[XLSX.utils.encode_cell({ r, c: col })];
+                        if (rawCell && rawCell.f) {
+                            const match = rawCell.f.match(/DISPIMG\("([^"]+)"/);
+                            if (match && match[1] && idToImagePath[match[1]]) {
+                                imgSrc = mediaFiles[idToImagePath[match[1]]];
+                            }
+                        }
+
+                        if (!imgSrc) {
+                            imgSrc = resolveImageSrc(itemName, brandName);
+                        }
+
+                        if (stages[currentStage]) {
+                            stages[currentStage].push({ name: itemName, img: imgSrc });
+                        }
+                    }
+                }
+                tempBrands.push({ name: brandName, stages, note });
+            }
+            return tempBrands;
+        }
+
+        async function tryLoadRemoteData() {
+            try {
+                const response = await fetch('../data/img-norm.xlsx');
+                if (!response.ok) throw new Error('网络请求失败，找不到文件');
+                const arrayBuffer = await response.arrayBuffer();
+                return await parseExcelArrayBuffer(arrayBuffer);
+            } catch (err) {
+                console.warn('远程数据加载失败:', err);
+                return null;
+            }
+        }
+
+        function finishLoading() {
+            renderMatrix();
+            loadingOverlay.style.opacity = '0';
+            setTimeout(() => { loadingOverlay.style.display = 'none'; }, 300);
+        }
+
+        localXlsxInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            loadingSubtext.textContent = '正在解析本地文件...';
+            manualUploadArea.style.display = 'none';
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const brands = await parseExcelArrayBuffer(arrayBuffer);
+                if (brands && brands.length > 0) {
+                    parsedBrands = brands;
+                    loadingTitle.textContent = '加载完成';
+                    loadingSubtext.textContent = '数据加载成功';
+                    finishLoading();
+                    showToast('本地文件加载成功');
+                } else {
+                    throw new Error('未解析到有效品牌数据');
+                }
             } catch (err) {
                 console.error(err);
-                loadingOverlay.innerHTML = `
-                    <h2 style="color:#c96;">数据加载失败</h2>
-                    <p>请确保正确上传了 data/img-norm.xlsx，并且开启了 GitHub Pages</p>
-                `;
+                loadingTitle.textContent = '文件解析失败';
+                loadingSubtext.textContent = '请确认文件格式与内容正确';
+                manualUploadArea.style.display = 'flex';
+                showToast('文件解析失败');
+            }
+        });
+
+        async function initData() {
+            loadingTitle.textContent = '正在读取数据...';
+            loadingSubtext.textContent = '尝试从 ../data/img-norm.xlsx 加载';
+
+            const remoteBrands = await tryLoadRemoteData();
+
+            if (remoteBrands && remoteBrands.length > 0) {
+                parsedBrands = remoteBrands;
+                loadingSubtext.textContent = '数据加载成功';
+                finishLoading();
+            } else {
+                loadingTitle.textContent = '自动加载失败';
+                loadingSubtext.textContent = '请手动选择本地 img-norm.xlsx 文件';
+                manualUploadArea.style.display = 'flex';
             }
         }
 
@@ -568,7 +541,7 @@
                     span.textContent = ch;
                     brandDiv.appendChild(span);
                 });
-                
+
                 brandDiv.addEventListener('click', (e) => {
                     e.stopPropagation();
                     if (activeBrandElement) activeBrandElement.classList.remove('active');
@@ -582,8 +555,6 @@
 
             if (!hasResult) brandMatrix.innerHTML = '<div style="font-size:14px;color:#b3a698;text-align:center;padding:20px;">未找到品牌</div>';
         }
-
-        // 注意：searchInput 的 input 监听已移到上面统一处理，这里不再重复绑定
 
         function showBrandDetail(brand) {
             currentBrandDetail = brand;
@@ -601,7 +572,6 @@
             const nameEl = document.createElement('div');
             nameEl.className = 'brand-detail-name';
             nameEl.textContent = brand.name;
-            
             headerLeft.appendChild(nameEl);
 
             if (brand.note) {
@@ -637,7 +607,8 @@
             const contentEl = document.createElement('div');
             contentEl.className = 'detail-content-wrapper';
 
-            const stages = ['勘测', '安装前', '安装中', '安装后'];
+            // 关键修复：阶段数组加入「表单」
+            const stages = ['勘测', '安装前', '安装中', '安装后', '表单'];
             let hasAnyTask = false;
 
             stages.forEach(stageName => {
@@ -659,15 +630,12 @@
                 tasks.forEach(task => {
                     const itemEl = document.createElement('div');
                     itemEl.className = 'task-item';
-                    
-                    // 构建图片或占位符
+
                     let imageHTML = '';
                     if (task.img && task.img.trim() !== '') {
-                        // 有图片，使用 img 标签，并处理加载失败显示占位
                         imageHTML = `<img src="${task.img}" class="task-thumb-img" alt="${task.name}" 
                             onerror="this.parentElement.innerHTML='<div class=\'placeholder-demo\'><svg viewBox=\'0 0 24 24\' stroke=\'currentColor\'><rect x=\'3\' y=\'3\' width=\'18\' height=\'18\' rx=\'2\' ry=\'2\'/><circle cx=\'8.5\' cy=\'8.5\' r=\'1.5\'/><polyline points=\'21 15 16 10 5 21\'/></svg><span>暂无示例图</span></div>';">`;
                     } else {
-                        // 无图片路径，直接显示占位
                         imageHTML = `<div class="placeholder-demo">
                             <svg viewBox="0 0 24 24" stroke="currentColor">
                                 <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
@@ -677,14 +645,13 @@
                             <span>暂无示例图</span>
                         </div>`;
                     }
-                    
+
                     itemEl.innerHTML = `
                         <div class="task-thumb-container">
                             ${imageHTML}
                         </div>
                         <div class="task-name">${task.name}</div>
                     `;
-                    // 只有图片存在时才绑定放大查看
                     if (task.img && task.img.trim() !== '') {
                         itemEl.onclick = () => window.openImageViewer(task.img, task.name);
                     } else {
@@ -717,8 +684,9 @@
 
             const brand = currentBrandDetail;
             let tasksHTML = '';
-            
-            ['勘测', '安装前', '安装中', '安装后'].forEach(stageName => {
+
+            // 关键修复：阶段数组加入「表单」
+            ['勘测', '安装前', '安装中', '安装后', '表单'].forEach(stageName => {
                 const tasks = brand.stages[stageName] || [];
                 if (tasks.length === 0) return;
 
@@ -728,12 +696,12 @@
                             ${stageName}
                             <span style="flex: 1; height: 1px; background: #ece7df; display: inline-block;"></span>
                         </div>
-                        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px;">
+                        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 24px;">
                             ${tasks.map(task => `
                                 <div style="display: flex; flex-direction: column; align-items: center; gap: 12px;">
                                     <div style="width: 100%; aspect-ratio: 3 / 4; border-radius: 8px; border: 1px solid #e8e2d9; background-color: #f9f7f4; overflow: hidden; display: flex; align-items: center; justify-content: center;">
-                                        ${task.img && task.img.trim() !== '' ? 
-                                            `<img src="${task.img}" style="width: 100%; height: 100%; object-fit: cover; display: block;" crossorigin="anonymous" />` : 
+                                        ${task.img && task.img.trim() !== '' ?
+                                            `<img src="${task.img}" style="width: 100%; height: 100%; object-fit: cover; display: block;" crossorigin="anonymous" />` :
                                             `<div style="display:flex;flex-direction:column;align-items:center;color:#b3a698;font-size:14px;gap:8px;"><svg viewBox="0 0 24 24" width="32" height="32" stroke="#c2b2a0" fill="none" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg><span>暂无示例图</span></div>`
                                         }
                                     </div>
@@ -815,11 +783,10 @@
             }
         }
 
-        document.addEventListener('contextmenu', (e) => { if(e.target.tagName !== 'INPUT') { e.preventDefault(); showToast('内容不可复制'); } });
-        document.addEventListener('copy', (e) => { if(e.target.tagName !== 'INPUT') { e.preventDefault(); showToast('内容不可复制'); } });
-        document.addEventListener('selectstart', (e) => { if(e.target.tagName !== 'INPUT') { e.preventDefault(); } });
+        document.addEventListener('contextmenu', (e) => { if (e.target.tagName !== 'INPUT') { e.preventDefault(); showToast('内容不可复制'); } });
+        document.addEventListener('copy', (e) => { if (e.target.tagName !== 'INPUT') { e.preventDefault(); showToast('内容不可复制'); } });
+        document.addEventListener('selectstart', (e) => { if (e.target.tagName !== 'INPUT') { e.preventDefault(); } });
 
-        // 启动加载
         initData();
     </script>
 </body>

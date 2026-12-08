@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>横向标签栏 · 滑动下划线 & 内嵌网页</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: #f5f7fa;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    /* 标签栏容器 */
+    .tabs-bar {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 24px; /* 标签之间的间距 */
+      padding: 0 24px;
+      background-color: #ffffff;
+      border-bottom: 1px solid #e9edf2;
+      flex-shrink: 0;
+      height: 56px; /* 稍微加高一点，给粗线留出空间 */
+      position: relative; /* 为底部的滑动线提供定位基准 */
+      overflow-x: auto;
+      overflow-y: hidden;
+      white-space: nowrap;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .tabs-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* 标签按钮样式 */
+    .tab-item {
+      display: inline-block;
+      padding: 0;
+      font-size: 15px;
+      font-weight: 500;
+      color: #1f2a3a;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      line-height: 56px; /* 与容器高度一致，垂直居中 */
+      height: 100%;
+      white-space: nowrap;
+      user-select: none;
+      transition: color 0.2s ease;
+      /* 移除之前的 border 下划线 */
+    }
+
+    /* 选中状态：字体变绿 */
+    .tab-item.active {
+      color: #10b981; 
+    }
+
+    /* 悬停状态：字体变绿，但不显示下划线 */
+    .tab-item:hover:not(.active) {
+      color: #10b981;
+    }
+
+    /* ========= 滑动下划线核心 CSS ========= */
+    .sliding-underline {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 4px;               /* 下划线加粗，原为 2px，现改为 4px */
+      background-color: #10b981; /* 绿色 */
+      border-radius: 2px;        /* 稍微圆角一点更好看 */
+      /* 设置滑动动画：宽度和位置改变时平滑过渡 */
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      /* 使用 transform 提升性能，初始宽度和位置由JS计算 */
+      width: 0;
+      will-change: transform, width;
+      pointer-events: none; /* 防止遮挡标签点击 */
+    }
+
+    /* 内嵌网页容器 */
+    .iframe-container {
+      flex: 1;
+      width: 100%;
+      background-color: #ffffff;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .iframe-container iframe {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #fafafa;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 标签栏，新增滑动下划线元素 -->
+    <nav class="tabs-bar" role="tablist" aria-label="导航标签">
+      <!-- 滑动绿线 -->
+      <div class="sliding-underline" id="slidingLine"></div>
+
+      <button class="tab-item active" data-tab="junsheng" role="tab" aria-selected="true">均胜售后</button>
+      <button class="tab-item" data-tab="yanwei-geely" role="tab" aria-selected="false">妍伟吉利</button>
+      <button class="tab-item" data-tab="yanwei-changan" role="tab" aria-selected="false">妍伟长安</button>
+      <button class="tab-item" data-tab="xiaopeng" role="tab" aria-selected="false">小鹏雷神h5</button>
+      <button class="tab-item" data-tab="kaimaisi" role="tab" aria-selected="false">开迈斯</button>
+    </nav>
+
+    <div class="iframe-container">
+      <iframe 
+        id="contentFrame" 
+        title="内嵌网页内容"
+        src="https://example.com" 
+        loading="lazy"
+        sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-modals"
+        referrerpolicy="no-referrer"
+      ></iframe>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      const TAB_URL_MAP = {
+        'junsheng': '../pages/transform-jssh.html',
+        'yanwei-geely': '../pages/transform-ywjl.html',
+        'yanwei-changan': '../pages/transform-ywca.html',
+        'xiaopeng': '../pages/transform-xp.html',
+        'kaimaisi': '../pages/transform-kms.html'
+      };
+
+      const tabButtons = document.querySelectorAll('.tab-item');
+      const iframe = document.getElementById('contentFrame');
+      const underline = document.getElementById('slidingLine');
+      const tabsBar = document.querySelector('.tabs-bar');
+
+      // 更新滑动下划线位置的核心函数
+      function updateUnderline(activeButton) {
+        if (!activeButton) return;
+
+        // 获取按钮相对于标签栏的位置和宽度
+        const buttonRect = activeButton.getBoundingClientRect();
+        const barRect = tabsBar.getBoundingClientRect();
+        
+        // 计算相对于 tabs-bar 的偏移量 (因为 tabs-bar 可能有水平滚动)
+        const scrollLeft = tabsBar.scrollLeft;
+        const leftOffset = buttonRect.left - barRect.left + scrollLeft;
+        const buttonWidth = buttonRect.width;
+
+        // 使用 transform 进行平移，并设置宽度
+        // 注意：line 的初始位置是 left:0，所以 translateX 即可。
+        // 减去了下划线自身高度/2的微调，或者直接对齐文字两端，可按需调整。
+        underline.style.width = `${buttonWidth}px`;
+        underline.style.transform = `translateX(${leftOffset}px)`;
+      }
+
+      // 切换标签激活状态
+      function setActiveTab(activeButton) {
+        tabButtons.forEach(btn => {
+          btn.classList.remove('active');
+          btn.setAttribute('aria-selected', 'false');
+        });
+        activeButton.classList.add('active');
+        activeButton.setAttribute('aria-selected', 'true');
+        
+        // 移动下划线
+        updateUnderline(activeButton);
+      }
+
+      // 加载对应网页
+      function loadTabContent(tabKey) {
+        const url = TAB_URL_MAP[tabKey];
+        if (url) {
+          iframe.src = url;
+        } else {
+          iframe.src = 'about:blank';
+        }
+      }
+
+      // 标签点击事件
+      function handleTabClick(event) {
+        const button = event.currentTarget;
+        const tabKey = button.dataset.tab;
+        
+        setActiveTab(button);
+        loadTabContent(tabKey);
+      }
+
+      // 绑定事件
+      tabButtons.forEach(button => {
+        button.addEventListener('click', handleTabClick);
+      });
+
+      // ========= 初始化 =========
+      // 1. 确保初始 iframe 加载正确
+      const initialActive = document.querySelector('.tab-item.active');
+      if (initialActive) {
+        const initialTabKey = initialActive.dataset.tab;
+        if (TAB_URL_MAP[initialTabKey]) {
+          iframe.src = TAB_URL_MAP[initialTabKey];
+        }
+      }
+
+      // 2. 初始化下划线位置 (等待 DOM 渲染完成后，否则获取不到准确宽度)
+      // 使用 requestAnimationFrame 确保布局完成
+      window.addEventListener('DOMContentLoaded', () => {
+        requestAnimationFrame(() => {
+          if (initialActive) {
+            // 这里为了初始不出现动画（从0滑过去），可以临时去掉 transition，或者直接调用。
+            // 为了体验更好，加一点小延迟让过渡自然，但因为是初始，我们直接定位。
+            updateUnderline(initialActive);
+          }
+        });
+      });
+
+      // 3. 窗口大小改变时，重新计算下划线位置
+      window.addEventListener('resize', () => {
+        const currentActive = document.querySelector('.tab-item.active');
+        if (currentActive) {
+          updateUnderline(currentActive);
+        }
+      });
+
+      // 4. 标签栏水平滚动时，也需要重新计算（如果标签多导致滚动，保证下划线跟随）
+      tabsBar.addEventListener('scroll', () => {
+        const currentActive = document.querySelector('.tab-item.active');
+        if (currentActive) {
+          updateUnderline(currentActive);
+        }
+      });
+
+    })();
+  </script>
+</body>
+</html>

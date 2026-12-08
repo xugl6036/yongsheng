@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CMAS · 照片收集工具</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+<style>
+:root{
+  --primary:#0057b3; --primary-hover:#004494; --primary-light:#eef4ff;
+  --bg:#f4f6f9; --text-main:#1e293b; --text-muted:#64748b;
+  --border:#e2e8f0; --success:#10b981; --danger:#ef4444;
+}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;}
+input{user-select:text !important;-webkit-user-select:text !important;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--text-main);padding:16px;min-height:100vh;
+  /* 强制 body 始终预留滚动条空间，防止整体晃动 */
+  scrollbar-gutter: stable;
+}
+.app-container{max-width:1600px;margin:0 auto;}
+
+/* 顶部工具栏 - 固定 */
+.header-bar{
+  position:sticky;top:16px;z-index:50;
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:24px;padding:12px 24px;background:white;border-radius:16px;
+  box-shadow:0 4px 20px rgba(0,0,0,0.03);gap:16px;flex-wrap:wrap;
+}
+.header-left{flex:1;display:flex;justify-content:flex-start;align-items:center;gap:16px;flex-wrap:wrap;}
+.header-right{flex:1;display:flex;justify-content:flex-end;align-items:center;gap:16px;flex-wrap:wrap;}
+
+/* 品牌下拉 */
+.brand-select-wrap{position:relative;}
+.brand-select-btn{
+  display:inline-flex;align-items:center;gap:8px;min-width:180px;
+  padding:8px 14px;background:#f1f5f9;border:1px solid var(--border);
+  border-radius:10px;font-size:14px;font-weight:600;color:var(--text-main);
+  cursor:pointer;transition:0.2s;
+}
+.brand-select-btn:hover{background:#e2e8f0;}
+.brand-select-btn .caret{transition:0.2s;color:var(--text-muted);font-size:12px;}
+.brand-select-btn.open .caret{transform:rotate(180deg);}
+.brand-dropdown{
+  position:absolute;top:calc(100% + 6px);left:0;min-width:220px;
+  background:white;border:1px solid var(--border);border-radius:12px;
+  box-shadow:0 8px 24px rgba(0,0,0,0.1);padding:6px;z-index:100;display:none;
+}
+.brand-dropdown.show{display:block;}
+.brand-option{
+  padding:9px 12px;border-radius:8px;font-size:14px;cursor:pointer;
+  color:var(--text-main);transition:0.15s;display:flex;align-items:center;gap:8px;
+}
+.brand-option:hover{background:#f1f5f9;}
+.brand-option.active{background:var(--primary-light);color:var(--primary);font-weight:600;}
+.brand-option .check{font-size:12px;color:var(--primary);visibility:hidden;}
+.brand-option.active .check{visibility:visible;}
+
+/* 分类标签 */
+.cat-tabs{display:flex;gap:4px;background:#f1f5f9;padding:4px;border-radius:10px;flex-wrap:wrap;}
+.cat-tab{
+  padding:8px 16px;border:none;background:transparent;border-radius:8px;
+  font-size:14px;font-weight:500;color:var(--text-muted);cursor:pointer;
+  transition:0.2s;display:inline-flex;align-items:center;gap:6px;
+}
+.cat-tab:hover:not(:disabled){color:var(--text-main);}
+.cat-tab.active{background:white;color:var(--primary);font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,0.05);}
+.cat-tab:disabled{opacity:0.45;cursor:not-allowed;}
+.cat-tab .dot{width:8px;height:8px;border-radius:50%;background:var(--success);display:none;}
+.cat-tab.active .dot{display:inline-block;}
+
+/* 输入框 */
+.input-group{display:flex;align-items:center;gap:12px;}
+.minimal-input{
+  border:none;border-bottom:2px solid #cbd5e1;background:transparent;outline:none;
+  font-size:15px;padding:6px 4px;width:180px;color:var(--text-main);
+  font-weight:500;transition:0.2s;
+}
+.minimal-input::placeholder{color:#94a3b8;font-weight:400;}
+.minimal-input:focus{border-bottom-color:var(--primary);}
+
+.btn{
+  padding:0 20px;height:40px;border:none;border-radius:8px;font-size:14px;
+  font-weight:600;cursor:pointer;display:inline-flex;align-items:center;
+  justify-content:center;gap:6px;transition:0.2s;
+}
+.btn-pdf{background:var(--primary);color:white;}
+.btn-pdf:hover{background:var(--primary-hover);}
+.btn-zip{background:var(--success);color:white;}
+.btn-zip:hover{background:#059669;}
+.btn-clear{background:#f1f5f9;color:var(--text-main);border:1px solid var(--border);}
+.btn-clear:hover{background:#e2e8f0;border-color:#cbd5e1;}
+.btn-clear:active{background:#fee2e2;color:var(--danger);border-color:#fca5a5;}
+
+/* 照片墙 */
+.photo-grid{
+  display:flex;flex-wrap:wrap;gap:16px;justify-content:flex-start;
+  align-content:flex-start;
+}
+.photo-card{
+  background:white;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.04);
+  border:1px solid var(--border);width:calc(20% - 13px);min-width:150px;
+  display:flex;flex-direction:column;overflow:hidden;transition:transform 0.2s,box-shadow 0.2s;
+}
+.photo-card:hover{transform:translateY(-2px);box-shadow:0 8px 16px rgba(0,0,0,0.08);}
+.photo-frame{
+  width:100%;aspect-ratio:3/4;background:#f8fafc;display:flex;align-items:center;
+  justify-content:center;position:relative;cursor:pointer;border-bottom:1px solid var(--border);
+  overflow:hidden;transition:0.2s;
+}
+.photo-frame.drag-over{background:var(--primary-light);border:2px dashed var(--primary);}
+.photo-frame img{width:100%;height:100%;object-fit:cover;display:block;}
+.placeholder{
+  display:flex;flex-direction:column;align-items:center;gap:8px;color:#94a3b8;
+  transition:0.2s;pointer-events:none;width:100%;height:100%;justify-content:center;
+}
+.placeholder svg{width:40%;opacity:0.6;transition:0.2s;}
+.placeholder small{font-size:12px;font-weight:500;margin-top:4px;}
+.photo-frame:hover .placeholder svg{opacity:1;transform:scale(1.05);}
+.photo-frame:hover .placeholder small{color:var(--primary);}
+
+.card-title{
+  padding:12px;font-size:13px;font-weight:600;line-height:1.5;color:var(--text-main);
+  flex-grow:1;display:flex;flex-direction:column;justify-content:flex-start;
+}
+.title-row{display:flex;align-items:flex-start;gap:6px;}
+.title-badge{
+  background:var(--primary-light);color:var(--primary);padding:2px 6px;
+  border-radius:4px;font-size:11px;font-weight:700;white-space:nowrap;margin-top:1px;
+}
+.title-text{flex-grow:1;}
+.card-title .sub{
+  display:block;font-size:11px;font-weight:400;color:var(--text-muted);
+  margin-top:6px;margin-left:26px;
+}
+
+@media (max-width:1200px){.photo-card{width:calc(25% - 12px);}}
+@media (max-width:900px){.photo-card{width:calc(33.33% - 11px);}}
+@media (max-width:600px){.photo-card{width:calc(50% - 8px);}}
+
+/* ===== 空状态（初始引导） ===== */
+.empty-state{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  color:var(--text-muted);gap:20px;
+  background:white;border-radius:16px;border:1px dashed var(--border);
+  width:100%;min-height:calc(100vh - 32px - 64px - 24px);
+  padding:40px 20px;text-align:center;
+  margin-top: 0;
+}
+.empty-state .guide-icon{
+  width:88px;height:88px;border-radius:50%;
+  background:var(--primary-light);color:var(--primary);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 8px 24px rgba(0,87,179,0.12);
+  margin-bottom:4px;
+}
+.empty-state .guide-icon svg{width:44px;height:44px;}
+.empty-state .guide-title{
+  font-size:20px;font-weight:700;color:var(--text-main);letter-spacing:0.3px;
+}
+.empty-state .guide-desc{
+  font-size:14px;font-weight:400;color:var(--text-muted);line-height:1.7;
+  max-width:460px;
+}
+.empty-state .guide-desc b{color:var(--primary);font-weight:600;}
+
+/* 步骤条 */
+.steps{
+  display:flex;align-items:center;gap:0;margin-top:16px;
+  background:#f8fafc;border-radius:14px;padding:8px 12px;
+}
+.step{
+  display:flex;align-items:center;gap:10px;padding:8px 18px;
+}
+.step-num{
+  width:28px;height:28px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:700;flex-shrink:0;
+  background:#e2e8f0;color:#94a3b8;
+}
+.step.active .step-num{
+  background:var(--primary);color:white;
+  box-shadow:0 4px 10px rgba(0,87,179,0.25);
+}
+.step-label{font-size:13px;font-weight:500;color:#94a3b8;white-space:nowrap;}
+.step.active .step-label{color:var(--primary);font-weight:600;}
+.step-divider{
+  width:32px;height:2px;background:#e2e8f0;border-radius:2px;flex-shrink:0;
+}
+@media (max-width:600px){
+  .steps{flex-direction:column;align-items:flex-start;gap:8px;}
+  .step-divider{display:none;}
+  .step{padding:4px 8px;}
+}
+
+/* 提示与加载 */
+.toast{
+  position:fixed;bottom:30px;left:50%;transform:translateX(-50%);
+  background:#1e293b;color:white;padding:12px 24px;border-radius:30px;
+  font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,0.15);opacity:0;
+  transition:opacity 0.3s;pointer-events:none;z-index:9999;white-space:pre-line;
+  text-align:center;max-width:90vw;
+}
+.toast.show{opacity:1;}
+.loading-overlay{
+  position:fixed;inset:0;background:rgba(255,255,255,0.85);backdrop-filter:blur(4px);
+  display:none;align-items:center;justify-content:center;flex-direction:column;
+  gap:16px;font-size:16px;font-weight:600;color:var(--primary);z-index:10000;
+}
+.loading-overlay.active{display:flex;}
+.spinner{
+  width:40px;height:40px;border:4px solid var(--primary-light);
+  border-top-color:var(--primary);border-radius:50%;animation:spin 1s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+.hidden-input{display:none;}
+</style>
+</head>
+<body>
+<div class="app-container">
+  <div class="header-bar">
+    <div class="header-left">
+      <div class="brand-select-wrap">
+        <button class="brand-select-btn" id="brandSelectBtn">
+          <span id="brandSelectLabel">请选择品牌</span>
+          <span class="caret">▼</span>
+        </button>
+        <div class="brand-dropdown" id="brandDropdown"></div>
+      </div>
+      <div class="cat-tabs" id="catTabs">
+        <button class="cat-tab" data-cat="survey_report" disabled><span class="dot"></span>勘测报告</button>
+        <button class="cat-tab" data-cat="survey_photo" disabled><span class="dot"></span>勘测照片</button>
+        <button class="cat-tab" data-cat="install_report" disabled><span class="dot"></span>安装报告</button>
+        <button class="cat-tab" data-cat="install_photo" disabled><span class="dot"></span>安装照片</button>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="input-group">
+        <input type="text" id="orderNumber" class="minimal-input" placeholder="输入车企单号..." />
+      </div>
+      <button class="btn btn-pdf" id="genPdfBtn">📄 生成PDF</button>
+      <button class="btn btn-zip" id="genZipBtn">📦 打包</button>
+      <button class="btn btn-clear" id="clearBtn">🗑️ 清空</button>
+    </div>
+  </div>
+
+  <div class="photo-grid" id="photoGrid"></div>
+</div>
+
+<input type="file" id="globalFileInput" class="hidden-input" accept="image/*" />
+<div class="toast" id="toast"></div>
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div id="loadingText">正在处理，请稍候...</div>
+</div>
+
+<script>
+/* ==================== 数据配置 ==================== */
+const BRANDS = [
+  { key:'faw_benteng', name:'一汽奔腾' },
+  { key:'faw_audi', name:'一汽奥迪' },
+  { key:'faw_volkswagen', name:'一汽大众' },
+  { key:'faw_jetta', name:'一汽捷达' },
+  { key:'faw_hongqi', name:'一汽红旗' },
+  { key:'cams_ec', name:'开迈斯电商订单' }
+];
+
+const CATEGORIES = [
+  { key:'survey_report', name:'勘测报告' },
+  { key:'survey_photo', name:'勘测照片' },
+  { key:'install_report', name:'安装报告' },
+  { key:'install_photo', name:'安装照片' }
+];
+
+const DATA = {
+  faw_benteng: {
+    survey_report: [
+      {id:'sr1', title:'CAMS 墙盒安装服务勘测报告 -1', sub:'表格清晰，填写完整，书写工整'},
+      {id:'sr2', title:'CAMS 墙盒安装服务勘测报告 -2', sub:'表格清晰，填写完整，书写工整'},
+      {id:'sr3', title:'CAMS 墙盒安装服务勘测报价单', sub:'表格清晰，填写完整，书写工整'},
+      {id:'sr4', title:'现场信号确认函', sub:''},
+      {id:'sr5', title:'放弃电力报装声明（非电力报装顾客提供）', sub:'表格清晰，填写完整，书写工整'},
+      {id:'sr6', title:'电源点风险告知函', sub:''}
+    ],
+    survey_photo: [
+      {id:'sp1', title:'1、取电点', sub:'取电点方位，火零地线、参数清晰'},
+      {id:'sp2', title:'2、安装车位环境照', sub:'车位号，墙盒安装位置可见'},
+      {id:'sp3', title:'3、线路走向（1）', sub:'标识清楚大体线路走向'},
+      {id:'sp4', title:'3、线路走向（2）', sub:'标识清楚大体线路走向'},
+      {id:'sp5', title:'3、线路走向（3）', sub:'标识清楚大体线路走向'},
+      {id:'sp6', title:'4-1、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal'},
+      {id:'sp7', title:'4-2、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal'},
+      {id:'sp8', title:'4-3、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal'},
+      {id:'sp9', title:'5、勘测人员与车位合照', sub:'工程相机拍摄，车位号可见'}
+    ],
+    install_report: [
+      {id:'ir1', title:'CAMS 墙盒安装服务验收单 -1', sub:'表格清晰，填写完整，书写工整'},
+      {id:'ir2', title:'CAMS 墙盒安装服务验收单 -2', sub:'表格清晰，填写完整，书写工整'},
+      {id:'ir3', title:'CAMS 墙盒安装服务收费报价单', sub:'表格清晰，填写完整，书写工整'},
+      {id:'ir4', title:'承诺书及责任确认书', sub:''}
+    ],
+    install_photo: [
+      {id:'ip1', title:'1、充电墙盒编号（SN码）-外包箱', sub:'拍摄完整，数字清晰'},
+      {id:'ip2', title:'2、控制单元标签（墙盒二维码）', sub:'拍摄完整，数字清晰'},
+      {id:'ip3', title:'3、充电模拟测试（墙盒绿灯）', sub:'充电桩亮灯状态，开关盒及安装位置可见'},
+      {id:'ip4', title:'4、人桩合照（客户与墙盒）', sub:'充电桩亮灯状态'},
+      {id:'ip5', title:'5、保护开关', sub:'火零地接线、线号、有电危险标识、线缆标识牌、开关参数、开关盒整体和接地、进出线杯梳可见'},
+      {id:'ip6', title:'6-1、电压测试图（3张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage'},
+      {id:'ip7', title:'6-2、电压测试图（3张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage'},
+      {id:'ip8', title:'6-3、电压测试图（3张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage'},
+      {id:'ip9', title:'7、取电点', sub:'火零地接线、线号、有电危险标识、线缆标识牌、开关参数、出线杯梳可见'},
+      {id:'ip10', title:'8-1、电缆 起点 米标', sub:'数字清晰，以保护开关和取电点为背景，断头断尾'},
+      {id:'ip11', title:'8-2、电缆 终点 米标', sub:'数字清晰，以保护开关和取电点为背景，断头断尾'},
+      {id:'ip12', title:'9、电缆标识', sub:'品牌、型号可见，背景为相应安装现场'},
+      {id:'ip13', title:'10、管材标识', sub:'品牌、型号可见，背景为相应安装现场'},
+      {id:'ip14', title:'11-1、线路走向', sub:'标识清楚大体线路走向'},
+      {id:'ip15', title:'11-2、线路走向', sub:'标识清楚大体线路走向'},
+      {id:'ip16', title:'11-3、线路走向', sub:'标识清楚大体线路走向'},
+      {id:'ip17', title:'12、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation'},
+      {id:'ip18', title:'12、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation'},
+      {id:'ip19', title:'12、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation'},
+      {id:'ip20', title:'13、车架号', sub:'车辆前挡风玻璃处/行驶证'},
+      {id:'ip21', title:'14、网络联接（APP绑定）', sub:''}
+    ]
+  },
+
+  faw_audi: {
+    survey_report: [
+      {id:'sr1', title:'CAMS-墙盒安装服务勘测报告 -1', sub:'表格清晰，填写完整，书写工整'},
+      {id:'sr2', title:'CAMS-墙盒安装服务勘测报告 -2', sub:'表格清晰，填写完整，书写工整'},
+      {id:'sr3', title:'增项报价单-有增项必须提供-1', sub:'表格清晰，填写完整，书写工整'},
+      {id:'sr4', title:'增项报价单-有增项必须提供-2', sub:'表格清晰，填写完整，书写工整'},
+      {id:'sr5', title:'放弃电力报装声明（非电力报装顾客提供）', sub:'表格清晰，填写完整，书写工整'},
+      {id:'sr6', title:'信号告知涵-信号不达标需要签署', sub:'墙盒是必须 RSRP＞-95，SINR≥16，才可以稳定在线，两项必须同时符合'},
+      {id:'sr7', title:'电源点风险告知涵', sub:'国网电、物业电、工厂电、自家电、等'}
+    ],
+    survey_photo: [
+      {id:'sp1', title:'1、取电点', sub:'取电点方位，火零地线、参数清晰'},
+      {id:'sp2', title:'2、安装车位环境照', sub:'车位号，墙盒安装位置可见'},
+      {id:'sp3', title:'3、线路走向（1）', sub:'标识清楚大体线路走向'},
+      {id:'sp4', title:'3、线路走向（2）', sub:'标识清楚大体线路走向'},
+      {id:'sp5', title:'3、线路走向（3）', sub:'标识清楚大体线路走向'},
+      {id:'sp6', title:'4-1、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal'},
+      {id:'sp7', title:'4-2、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal'},
+      {id:'sp8', title:'4-3、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal'},
+      {id:'sp9', title:'5、勘测人员与车位合照', sub:'工程相机拍摄，车位号可见'}
+    ],
+    install_report: [
+      {id:'ir1', title:'CAMS 墙盒安装服务验收单 -1', sub:'表格清晰，填写完整，书写工整'},
+      {id:'ir2', title:'CAMS 墙盒安装服务验收单 -2', sub:'表格清晰，填写完整，书写工整'},
+      {id:'ir3', title:'CAMS 墙盒安装服务收费报价单-1', sub:'表格清晰，填写完整，书写工整'},
+      {id:'ir4', title:'CAMS 墙盒安装服务收费报价单-2', sub:'表格清晰，填写完整，书写工整'}
+    ],
+    install_photo: [
+      {id:'ip1', title:'1、充电墙盒编号（SN码）-外包箱', sub:'拍摄完整，数字清晰'},
+      {id:'ip2', title:'2、控制单元标签（墙盒二维码）', sub:'拍摄完整，数字清晰'},
+      {id:'ip3', title:'3、充电模拟测试（墙盒绿灯）', sub:'充电桩亮灯状态，开关盒及安装位置可见'},
+      {id:'ip4', title:'4、人桩合照（客户与墙盒）', sub:'充电桩亮灯状态'},
+      {id:'ip5', title:'5、安装完成车位照（可见售后小贴士）', sub:'充电桩亮灯状态，车位号可见'},
+      {id:'ip6', title:'6、保护开关', sub:'火零地接线、线号、有电危险标识、线缆标识牌、开关参数、开关盒整体和接地、进出线杯梳可见'},
+      {id:'ip7', title:'6-1保护开关-十字孔照片', sub:''},
+      {id:'ip8', title:'6-2、漏保开关-侧边码', sub:''},
+      {id:'ip9', title:'6-3、电压测试图（3张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage'},
+      {id:'ip10', title:'6-3、电压测试图（3张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage'},
+      {id:'ip11', title:'6-3、电压测试图（3张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage'},
+      {id:'ip12', title:'7、取电点', sub:'火零地接线、线号、有电危险标识、线缆标识牌、开关参数、出线杯梳可见'},
+      {id:'ip13', title:'8-1、电缆 起点 米标', sub:'数字清晰，以保护开关和取电点为背景，断头断尾'},
+      {id:'ip14', title:'8-2、电缆 终点 米标', sub:'数字清晰，以保护开关和取电点为背景，断头断尾'},
+      {id:'ip15', title:'9、电缆标识', sub:'品牌、型号可见，背景为相应安装现场'},
+      {id:'ip16', title:'10、管材标识', sub:'品牌、型号可见，背景为相应安装现场'},
+      {id:'ip17', title:'11-1、线路走向', sub:'标识清楚大体线路走向'},
+      {id:'ip18', title:'11-2、线路走向', sub:'标识清楚大体线路走向'},
+      {id:'ip19', title:'11-3、线路走向', sub:'标识清楚大体线路走向'},
+      {id:'ip20', title:'12、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation'},
+      {id:'ip21', title:'12、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation'},
+      {id:'ip22', title:'12、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation'},
+      {id:'ip23', title:'13-1、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal'},
+      {id:'ip24', title:'13-2、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal'},
+      {id:'ip25', title:'13-3、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal'},
+      {id:'ip26', title:'14、车架号', sub:'车辆前挡风玻璃处/行驶证'},
+      {id:'ip27', title:'15、好评截图', sub:''},
+      {id:'ip28', title:'16、网络联接（APP绑定）', sub:'已联网状态'}
+    ]
+  },
+
+  faw_volkswagen: {
+    survey_report: [
+      {id:'sr1', title:'CAMS-墙盒安装服务勘测报告 -1', sub:'表格清晰，填写完整，书写工整'},
+      {id:'sr2', title:'CAMS-墙盒安装服务勘测报告 -2', sub:'表格清晰，填写完整，书写工整'},
+      {id:'sr3', title:'增项报价单-有增项必须提供-1', sub:'表格清晰，填写完整，书写工整'},
+      {id:'sr4', title:'一汽-大众家庭充电墙盒安装服务用户告知函 上门勘测必须签', sub:'一共七页第一页必须上传 表格清晰，填写完整，书写工整'},
+      {id:'sr5', title:'放弃电力报装声明（非电力报装顾客提供）', sub:'表格清晰，填写完整，书写工整'},
+      {id:'sr6', title:'信号告知涵-信号不达标需要签署', sub:'墙盒是必须 RSRP＞-95，SINR≥16，才可以稳定在线，两项必须同时符合'},
+      {id:'sr7', title:'电源点风险告知涵', sub:'国网电、物业电、工厂电、自家电、等'}
+    ],
+    survey_photo: [
+      {id:'sp1', title:'1、取电点', sub:'取电点方位，火零地线、参数清晰'},
+      {id:'sp2', title:'2、安装车位环境照', sub:'车位号，墙盒安装位置可见'},
+      {id:'sp3', title:'3-1、现场信号', sub:'现场信号测量截图(2 次测量)', group:'signal'},
+      {id:'sp4', title:'3-2、现场信号', sub:'现场信号测量截图(2 次测量)', group:'signal'}
+    ],
+    install_report: [
+      {id:'ir1', title:'CAMS 墙盒安装服务验收单 -1', sub:'表格清晰，填写完整，书写工整'},
+      {id:'ir2', title:'CAMS 墙盒安装服务验收单 -2', sub:'表格清晰，填写完整，书写工整'},
+      {id:'ir3', title:'CAMS 墙盒安装服务收费报价单-1', sub:'表格清晰，填写完整，书写工整'}
+    ],
+    install_photo: [
+      {id:'ip1', title:'1、充电墙盒编号（SN码）-外包箱', sub:'拍摄完整，数字清晰'},
+      {id:'ip2', title:'2、控制单元标签（墙盒二维码）', sub:'拍摄完整，数字清晰'},
+      {id:'ip3', title:'3、充电模拟测试（墙盒绿灯）', sub:'充电桩亮灯状态，开关盒及安装位置可见'},
+      {id:'ip4', title:'4、人桩合照（客户与墙盒）', sub:'充电桩亮灯状态'},
+      {id:'ip5', title:'5、安装完成车位照（可见售后小贴士）', sub:'充电桩亮灯状态，车位号可见'},
+      {id:'ip6', title:'6-1、保护开关', sub:'火零地接线、线号、有电危险标识、线缆标识牌、开关参数、开关盒整体和接地、进出线杯梳可见'},
+      {id:'ip7', title:'6-2、电压测试图（3张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage'},
+      {id:'ip8', title:'6-2、电压测试图（3张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage'},
+      {id:'ip9', title:'6-2、电压测试图（3张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage'},
+      {id:'ip10', title:'7、取电点', sub:'火零地接线、线号、有电危险标识、线缆标识牌、开关参数、出线杯梳可见'},
+      {id:'ip11', title:'8-1、电缆 起点 米标', sub:'数字清晰，以保护开关和取电点为背景，断头断尾'},
+      {id:'ip12', title:'8-2、电缆 终点 米标', sub:'数字清晰，以保护开关和取电点为背景，断头断尾'},
+      {id:'ip13', title:'9、电缆标识', sub:'品牌、型号可见，背景为相应安装现场'},
+      {id:'ip14', title:'10、线路走向', sub:'标识清楚大体线路走向'},
+      {id:'ip15', title:'10、线路走向', sub:'标识清楚大体线路走向'},
+      {id:'ip16', title:'10、线路走向', sub:'标识清楚大体线路走向'},
+      {id:'ip17', title:'11、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation'},
+      {id:'ip18', title:'11、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation'},
+      {id:'ip19', title:'11、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation'},
+      {id:'ip20', title:'12、车架号', sub:'车辆前挡风玻璃处/行驶证'},
+      {id:'ip21', title:'13、好评截图', sub:''},
+      {id:'ip22', title:'14、网络联接（APP绑定）', sub:'已联网状态'}
+    ]
+  },
+
+  faw_jetta: {
+    survey_report: [
+      {id:'sr1', title:'CAMS-墙盒安装服务勘测报告 -1', sub:'表格清晰，填写完整，书写工整'},
+      {id:'sr2', title:'CAMS-墙盒安装服务勘测报告 -2', sub:'表格清晰，填写完整，书写工整'},
+      {id:'sr3', title:'增项报价单-有增项必须提供-1', sub:'表格清晰，填写完整，书写工整'},
+      {id:'sr4', title:'增项报价单-有增项必须提供-2', sub:'表格清晰，填写完整，书写工整'},
+      {id:'sr5', title:'放弃电力报装声明（非电力报装顾客提供）', sub:'表格清晰，填写完整，书写工整'},
+      {id:'sr6', title:'信号告知涵-信号不达标需要签署', sub:'墙盒是必须 RSRP＞-95，SINR≥16，才可以稳定在线，两项必须同时符合'},
+      {id:'sr7', title:'电源点风险告知涵', sub:'国网电、物业电、工厂电、自家电、等'}
+    ],
+    survey_photo: [
+      {id:'sp1', title:'1、取电点', sub:'取电点方位，火零地线、参数清晰'},
+      {id:'sp2', title:'2、安装车位环境照', sub:'车位号，墙盒安装位置可见'},
+      {id:'sp3', title:'3-1、现场信号', sub:'现场信号测量截图(2 次测量)', group:'signal'},
+      {id:'sp4', title:'3-2、现场信号', sub:'现场信号测量截图(2 次测量)', group:'signal'}
+    ],
+    install_report: [
+      {id:'ir1', title:'CAMS 墙盒安装服务验收单 -1', sub:'表格清晰，填写完整，书写工整'},
+      {id:'ir2', title:'CAMS 墙盒安装服务验收单 -2', sub:'表格清晰，填写完整，书写工整'},
+      {id:'ir3', title:'CAMS 墙盒安装服务收费报价单-1', sub:'表格清晰，填写完整，书写工整'},
+      {id:'ir4', title:'CAMS 墙盒安装服务收费报价单-2', sub:'表格清晰，填写完整，书写工整'},
+      {id:'ir5', title:'家充安装外场施工每日安全确认表', sub:'表格清晰，填写完整，书写工整'},
+      {id:'ir6', title:'家充风险源判断', sub:'表格清晰，填写完整，书写工整'}
+    ],
+    install_photo: [
+      {id:'ip1', title:'1、充电墙盒编号（SN码）-外包箱', sub:'拍摄完整，数字清晰'},
+      {id:'ip2', title:'2、控制单元标签（墙盒二维码）', sub:'拍摄完整，数字清晰'},
+      {id:'ip3', title:'3、充电模拟测试（墙盒绿灯）', sub:'充电桩亮灯状态，开关盒及安装位置可见'},
+      {id:'ip4', title:'4、人桩合照（师傅与墙盒）', sub:'充电桩亮灯状态'},
+      {id:'ip5', title:'5、安装完成车位照（可见售后小贴士）', sub:'充电桩亮灯状态，车位号可见'},
+      {id:'ip6', title:'6-1、保护开关', sub:'火零地接线、线号、有电危险标识、线缆标识牌、开关参数、开关盒整体和接地、进出线杯梳可见'},
+      {id:'ip7', title:'6-2、电压测试图（3张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage'},
+      {id:'ip8', title:'6-2、电压测试图（3张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage'},
+      {id:'ip9', title:'6-2、电压测试图（3张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage'},
+      {id:'ip10', title:'7、取电点', sub:'火零地接线、线号、有电危险标识、线缆标识牌、开关参数、出线杯梳可见'},
+      {id:'ip11', title:'8-1、电缆 起点 米标', sub:'数字清晰，以保护开关和取电点为背景，断头断尾'},
+      {id:'ip12', title:'8-2、电缆 终点 米标', sub:'数字清晰，以保护开关和取电点为背景，断头断尾'},
+      {id:'ip13', title:'9、电缆标识', sub:'品牌、型号可见，背景为相应安装现场'},
+      {id:'ip14', title:'10、线路走向', sub:'标识清楚大体线路走向'},
+      {id:'ip15', title:'10、线路走向', sub:'标识清楚大体线路走向'},
+      {id:'ip16', title:'10、线路走向', sub:'标识清楚大体线路走向'},
+      {id:'ip17', title:'11、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation'},
+      {id:'ip18', title:'11、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation'},
+      {id:'ip19', title:'11、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation'},
+      {id:'ip20', title:'12、车架号', sub:'车辆前挡风玻璃处/行驶证'},
+      {id:'ip21', title:'13、好评截图', sub:''},
+      {id:'ip22', title:'14、网络联接（APP绑定）', sub:'已联网状态'}
+    ]
+  },
+
+  faw_hongqi: {
+    survey_report: [
+      {id:'sr1', title:'1、墙盒安装服务勘测报告', sub:'表格清晰，填写完整，书写工整'},
+      {id:'sr2', title:'2、增项报价单-有增项必须提供', sub:'表格清晰，填写完整，书写工整'},
+      {id:'sr3', title:'3、放弃电力报装声明（非电力报装顾客提供）', sub:'表格清晰，填写完整，书写工整'},
+      {id:'sr4', title:'4、现场信号告知涵', sub:'墙盒是必须 RSRP＞-95，SINR≥16，才可以稳定在线，两项必须同时符合'},
+      {id:'sr5', title:'5、电源点风险告知涵', sub:'国网电、物业电、工厂电、自家电、等'}
+    ],
+    survey_photo: [
+      {id:'sp1', title:'1、取电点', sub:'取电点方位，火零地线、参数清晰'},
+      {id:'sp2', title:'2、安装车位环境照（远景）', sub:'车位号，墙盒安装位置可见'},
+      {id:'sp3', title:'3、线路走向（1）', sub:'标识清楚大体线路走向'},
+      {id:'sp4', title:'3、线路走向（2）', sub:'标识清楚大体线路走向'},
+      {id:'sp5', title:'3、线路走向（3）', sub:'标识清楚大体线路走向'},
+      {id:'sp6', title:'4-1、现场信号图 3 张', sub:'现场信号测量截图(三次测量，时间间隔 10 分钟以上)', group:'signal'},
+      {id:'sp7', title:'4-2、现场信号图 3 张', sub:'现场信号测量截图(三次测量，时间间隔 10 分钟以上)', group:'signal'},
+      {id:'sp8', title:'4-3、现场信号图 3 张', sub:'现场信号测量截图(三次测量，时间间隔 10 分钟以上)', group:'signal'}
+    ],
+    install_report: [
+      {id:'ir1', title:'CAMS 墙盒安装服务验收单', sub:'表格清晰，填写完整，书写工整'},
+      {id:'ir2', title:'CAMS 墙盒安装服务收费报价单', sub:'表格清晰，填写完整，书写工整'},
+      {id:'ir3', title:'家充安装外场施工每日安全确认表', sub:'表格清晰，填写完整，书写工整'},
+      {id:'ir4', title:'家充风险源判断表', sub:'表格清晰，填写完整，书写工整'}
+    ],
+    install_photo: [
+      {id:'ip1', title:'1、充电墙盒编号（SN 码）-外包箱', sub:'拍摄完整，数字清晰'},
+      {id:'ip2', title:'2-1、控制单元标签（墙盒二维码）铭牌', sub:'拍摄完整，数字清晰'},
+      {id:'ip3', title:'2-2、控制单元标签（墙盒二维码）绑桩码', sub:'拍摄完整，数字清晰'},
+      {id:'ip4', title:'3、充电模拟测试（墙盒绿灯）', sub:'充电桩亮灯状态，开关盒及安装位置可见'},
+      {id:'ip5', title:'4、人桩合照（客户与墙盒）', sub:'充电桩亮灯状态'},
+      {id:'ip6', title:'5-1、完工后漏保开关', sub:'火零地接线、线号、有电危险标识、线缆标识牌、开关参数、开关盒整体和接地、进出线杯梳可见'},
+      {id:'ip7', title:'5-2-1、电压测试图（3 张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage'},
+      {id:'ip8', title:'5-2-2、电压测试图（3 张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage'},
+      {id:'ip9', title:'5-2-3、电压测试图（3 张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage'},
+      {id:'ip10', title:'6、完工后取电点', sub:'火零地接线、线号、有电危险标识、线缆标识牌、开关参数、出线杯梳可见'},
+      {id:'ip11', title:'7-1、电缆 起点 米标', sub:'数字清晰，以保护开关和取电点为背景，断头断尾'},
+      {id:'ip12', title:'7-2、电缆 终点 米标', sub:'数字清晰，以保护开关和取电点为背景，断头断尾'},
+      {id:'ip13', title:'8、电缆标识', sub:'品牌、型号可见，背景为相应安装现场'},
+      {id:'ip14', title:'9、管材标识', sub:'品牌、型号可见，背景为相应安装现场'},
+      {id:'ip15', title:'10-1、线路走向', sub:'标识清楚大体线路走向'},
+      {id:'ip16', title:'10-2、线路走向', sub:'标识清楚大体线路走向'},
+      {id:'ip17', title:'10-3、线路走向', sub:'标识清楚大体线路走向'},
+      {id:'ip18', title:'11-1、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation'},
+      {id:'ip19', title:'11-2、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation'},
+      {id:'ip20', title:'11-3、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation'},
+      {id:'ip21', title:'12、客户培训', sub:'师傅与客户与桩'},
+      {id:'ip22', title:'13、绑桩截图', sub:''}
+    ]
+  },
+
+  cams_ec: {
+    survey_report: [
+      {id:'sr1', title:'CAMS 墙盒安装服务勘测报告 -1', sub:'表格清晰，填写完整，书写工整'},
+      {id:'sr2', title:'CAMS 墙盒安装服务勘测报告 -2', sub:'表格清晰，填写完整，书写工整'},
+      {id:'sr3', title:'CAMS 墙盒安装服务勘测报告 -3', sub:'表格清晰，填写完整，书写工整'},
+      {id:'sr4', title:'CAMS 墙盒安装服务勘测报价单', sub:'表格清晰，填写完整，书写工整'},
+      {id:'sr5', title:'现场信号确认函', sub:'墙盒是必须 RSRP＞-95，SINR≥16，才可以稳定在线，两项必须同时符合'},
+      {id:'sr6', title:'电源点风险告知含', sub:'国网电、物业电、工厂电、自家电、等'},
+      {id:'sr7', title:'施工风险识别评估', sub:'表格清晰，填写完整，书写工整'},
+      {id:'sr8', title:'每日安全确认表', sub:'表格清晰，填写完整，书写工整'}
+    ],
+    survey_photo: [
+      {id:'sp1', title:'1、取电点', sub:'取电点方位，火零地线、参数清晰'},
+      {id:'sp2', title:'2、安装车位环境照', sub:'车位号，墙盒安装位置可见'},
+      {id:'sp3', title:'3、线路走向（1）', sub:'标识清楚大体线路走向'},
+      {id:'sp4', title:'3、线路走向（2）', sub:'标识清楚大体线路走向'},
+      {id:'sp5', title:'3、线路走向（3）', sub:'标识清楚大体线路走向'},
+      {id:'sp6', title:'4-1、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal'},
+      {id:'sp7', title:'4-2、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal'},
+      {id:'sp8', title:'4-3、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal'}
+    ],
+    install_report: [
+      {id:'ir1', title:'CAMS 墙盒安装服务验收单 -1', sub:'表格清晰，填写完整，书写工整'},
+      {id:'ir2', title:'CAMS 墙盒安装服务验收单 -2', sub:'表格清晰，填写完整，书写工整'},
+      {id:'ir3', title:'CAMS 墙盒安装服务收费报价单', sub:'表格清晰，填写完整，书写工整'},
+      {id:'ir4', title:'CAMS 墙盒安装服务收费报价单', sub:'表格清晰，填写完整，书写工整'}
+    ],
+    install_photo: [
+      {id:'ip1', title:'1、充电墙盒编号（SN 码）-外包箱', sub:'拍摄完整，数字清晰'},
+      {id:'ip2', title:'2、控制单元标签（墙盒二维码）', sub:'拍摄完整，数字清晰'},
+      {id:'ip3', title:'3、充电模拟测试（墙盒绿灯）', sub:'充电桩亮灯状态，开关盒及安装位置可见'},
+      {id:'ip4', title:'4、人桩合照（客户与墙盒）', sub:'充电桩亮灯状态'},
+      {id:'ip5', title:'5、人桩合照（师傅与墙盒）', sub:'充电桩亮灯状态'},
+      {id:'ip6', title:'6-1、保护开关', sub:'火零地接线、线号、有电危险标识、线缆标识牌、开关参数、开关盒整体和接地、进出线杯梳可见'},
+      {id:'ip7', title:'6-2-1、电压测试图（3 张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage'},
+      {id:'ip8', title:'6-2-2、电压测试图（3 张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage'},
+      {id:'ip9', title:'6-2-3、电压测试图（3 张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage'},
+      {id:'ip10', title:'7-1、取电点-十字标记', sub:''},
+      {id:'ip11', title:'7-2、取电点-完工', sub:'火零地接线、线号、有电危险标识、线缆标识牌、开关参数、出线杯梳可见'},
+      {id:'ip12', title:'8-1、电缆 起点 米标', sub:'数字清晰，以保护开关和取电点为背景，断头断尾'},
+      {id:'ip13', title:'8-2、电缆 终点 米标', sub:'数字清晰，以保护开关和取电点为背景，断头断尾'},
+      {id:'ip14', title:'9、电缆标识', sub:'品牌、型号可见，背景为相应安装现场'},
+      {id:'ip15', title:'10、管材标识', sub:'品牌、型号可见，背景为相应安装现场'},
+      {id:'ip16', title:'11-1、线路走向', sub:'标识清楚大体线路走向'},
+      {id:'ip17', title:'11-2、线路走向', sub:'标识清楚大体线路走向'},
+      {id:'ip18', title:'11-3、线路走向', sub:'标识清楚大体线路走向'},
+      {id:'ip19', title:'12-1、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation'},
+      {id:'ip20', title:'12-2、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation'},
+      {id:'ip21', title:'12-3、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation'},
+      {id:'ip22', title:'13-1、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal'},
+      {id:'ip23', title:'13-2、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal'},
+      {id:'ip24', title:'13-3、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal'}
+    ]
+  }
+};
+
+/* ==================== 状态 ==================== */
+let currentBrandKey = null;
+let currentCatKey = null;
+let currentUploadItemId = null;
+let store = {};
+const STORAGE_KEY = 'cmas_photo_store_v2';
+
+/* DOM */
+const brandSelectBtn = document.getElementById('brandSelectBtn');
+const brandSelectLabel = document.getElementById('brandSelectLabel');
+const brandDropdown = document.getElementById('brandDropdown');
+const catTabs = document.getElementById('catTabs');
+const photoGrid = document.getElementById('photoGrid');
+const orderNumberInput = document.getElementById('orderNumber');
+const toast = document.getElementById('toast');
+const loadingOverlay = document.getElementById('loadingOverlay');
+const loadingText = document.getElementById('loadingText');
+const globalFileInput = document.getElementById('globalFileInput');
+
+const PLACEHOLDER_SVG = `
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:#cbd5e1;">
+  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+  <circle cx="8.5" cy="8.5" r="1.5"></circle>
+  <polyline points="21 15 16 10 5 21"></polyline>
+</svg>`;
+
+const GUIDE_ICON_SVG = `
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+  <line x1="12" y1="11" x2="12" y2="17"></line>
+  <line x1="9" y1="14" x2="15" y2="14"></line>
+</svg>`;
+
+function showToast(msg, duration = 2200){
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => toast.classList.remove('show'), duration);
+}
+
+function readFileAsDataURL(file){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = e => resolve(e.target.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function compressImage(dataUrl, maxDim = 1600, quality = 0.8){
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      let w = img.width, h = img.height;
+      if (w > maxDim || h > maxDim){
+        if (w > h){ h = Math.round(h * maxDim / w); w = maxDim; }
+        else { w = Math.round(w * maxDim / h); h = maxDim; }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+function saveStore(){
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); }
+  catch(e){ console.warn('localStorage 保存失败：', e); showToast('本地存储已满，照片仅保存在当前页面', 3000); }
+}
+
+function loadStore(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw){
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object'){ store = parsed; return; }
+    }
+  } catch(e){ console.warn('localStorage 读取失败：', e); }
+  store = {};
+}
+
+function ensureStruct(brandKey, catKey){
+  if (!store[brandKey]) store[brandKey] = {};
+  if (!store[brandKey][catKey]) store[brandKey][catKey] = {};
+}
+
+function initBrandDropdown(){
+  brandDropdown.innerHTML = '';
+  BRANDS.forEach(b => {
+    const el = document.createElement('div');
+    el.className = 'brand-option';
+    el.dataset.key = b.key;
+    el.innerHTML = `<span>${b.name}</span><span class="check">✓</span>`;
+    el.addEventListener('click', () => selectBrand(b.key));
+    brandDropdown.appendChild(el);
+  });
+}
+
+function toggleDropdown(force){
+  const show = force !== undefined ? force : !brandDropdown.classList.contains('show');
+  brandDropdown.classList.toggle('show', show);
+  brandSelectBtn.classList.toggle('open', show);
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.brand-select-wrap')) toggleDropdown(false);
+});
+brandSelectBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleDropdown(); });
+
+function selectBrand(brandKey){
+  currentBrandKey = brandKey;
+  const brand = BRANDS.find(b => b.key === brandKey);
+  brandSelectLabel.textContent = brand.name;
+  brandSelectBtn.style.color = 'var(--primary)';
+  brandDropdown.querySelectorAll('.brand-option').forEach(el => {
+    el.classList.toggle('active', el.dataset.key === brandKey);
+  });
+  toggleDropdown(false);
+  catTabs.querySelectorAll('.cat-tab').forEach(t => { t.disabled = false; });
+  selectCategory('survey_report');
+}
+
+function selectCategory(catKey){
+  if (!currentBrandKey) return;
+  currentCatKey = catKey;
+  catTabs.querySelectorAll('.cat-tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.cat === catKey);
+  });
+  renderGrid();
+}
+
+catTabs.addEventListener('click', (e) => {
+  const tab = e.target.closest('.cat-tab');
+  if (!tab || tab.disabled) return;
+  const catKey = tab.dataset.cat;
+  if (catKey === currentCatKey) return;
+  selectCategory(catKey);
+});
+
+function renderGuideEmptyState(){
+  photoGrid.innerHTML = `
+    <div class="empty-state">
+      <div class="guide-icon">${GUIDE_ICON_SVG}</div>
+      <div class="guide-title">欢迎使用 CMAS 照片收集工具</div>
+      <div class="guide-desc">请在左上角<b>下拉选择品牌</b>，选择后将默认进入「勘测报告」分类，随后可按分类上传照片并生成报告。</div>
+      <div class="steps">
+        <div class="step active">
+          <div class="step-num">1</div>
+          <div class="step-label">选择品牌</div>
+        </div>
+        <div class="step-divider"></div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-label">上传照片</div>
+        </div>
+        <div class="step-divider"></div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-label">生成 PDF / 打包</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderGrid(){
+  photoGrid.innerHTML = '';
+
+  if (!currentBrandKey){
+    renderGuideEmptyState();
+    return;
+  }
+
+  ensureStruct(currentBrandKey, currentCatKey);
+  const items = (DATA[currentBrandKey] && DATA[currentBrandKey][currentCatKey]) || [];
+  const catStore = store[currentBrandKey][currentCatKey];
+
+  if (items.length === 0){
+    photoGrid.innerHTML = `
+      <div class="empty-state">
+        <div class="guide-title">该分类暂无项目</div>
+      </div>`;
+    return;
+  }
+
+  items.forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'photo-card';
+    card.dataset.itemId = item.id;
+
+    const frame = document.createElement('div');
+    frame.className = 'photo-frame';
+    frame.dataset.itemId = item.id;
+
+    const imgData = catStore[item.id];
+    if (imgData && imgData.dataUrl){
+      const img = document.createElement('img');
+      img.src = imgData.dataUrl;
+      img.alt = item.title;
+      frame.appendChild(img);
+    } else {
+      const placeholder = document.createElement('div');
+      placeholder.className = 'placeholder';
+      placeholder.innerHTML = `${PLACEHOLDER_SVG}<small>点击 / 拖拽 / 粘贴</small>`;
+      frame.appendChild(placeholder);
+    }
+
+    const titleDiv = document.createElement('div');
+    titleDiv.className = 'card-title';
+
+    const titleMatch = item.title.match(/^([0-9\-—]+\s*[、\.]?\s*)(.*)$/);
+    let badgeText = '';
+    let mainText = item.title;
+    if (titleMatch){
+      badgeText = titleMatch[1].trim();
+      mainText = titleMatch[2].trim();
+    }
+
+    titleDiv.innerHTML = `
+      <div class="title-row">
+        ${badgeText ? `<span class="title-badge">${badgeText}</span>` : ''}
+        <span class="title-text">${mainText}</span>
+      </div>
+      ${item.sub ? `<span class="sub">${item.sub}</span>` : ''}
+    `;
+
+    card.append(frame, titleDiv);
+
+    frame.addEventListener('click', () => {
+      currentUploadItemId = item.id;
+      globalFileInput.click();
+    });
+
+    frame.addEventListener('dragover', (e) => { e.preventDefault(); frame.classList.add('drag-over'); });
+    frame.addEventListener('dragleave', () => frame.classList.remove('drag-over'));
+    frame.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      frame.classList.remove('drag-over');
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) await handleFileForItem(file, item.id);
+    });
+
+    frame.addEventListener('paste', async (e) => {
+      const items2 = e.clipboardData?.items;
+      if (!items2) return;
+      for (let i = 0; i < items2.length; i++){
+        if (items2[i].type.startsWith('image/')){
+          e.preventDefault();
+          const file = items2[i].getAsFile();
+          await handleFileForItem(file, item.id);
+          break;
+        }
+      }
+    });
+
+    frame.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      if (catStore[item.id]){
+        if (confirm('确定要删除这张照片吗？')){
+          delete catStore[item.id];
+          saveStore();
+          renderGrid();
+          showToast('已删除图片');
+        }
+      }
+    });
+
+    frame.setAttribute('tabindex', '0');
+    photoGrid.appendChild(card);
+  });
+}
+
+async function handleFileForItem(file, itemId){
+  if (!file || !file.type.startsWith('image/')) return;
+  try {
+    const raw = await readFileAsDataURL(file);
+    const compressed = await compressImage(raw, 1600, 0.8);
+    ensureStruct(currentBrandKey, currentCatKey);
+    store[currentBrandKey][currentCatKey][itemId] = { dataUrl: compressed, fileName: file.name };
+    saveStore();
+    renderGrid();
+    showToast('图片已上传，右键可删除');
+  } catch(err){
+    console.error(err);
+    showToast('读取图片失败');
+  }
+}
+
+globalFileInput.addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (file && currentUploadItemId) await handleFileForItem(file, currentUploadItemId);
+  globalFileInput.value = '';
+});
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+  if (!currentBrandKey || !currentCatKey){ showToast('请先选择品牌和分类'); return; }
+  const brand = BRANDS.find(b => b.key === currentBrandKey);
+  const cat = CATEGORIES.find(c => c.key === currentCatKey);
+  const catStore = store[currentBrandKey][currentCatKey] || {};
+  const hasData = Object.keys(catStore).length > 0;
+  if (!hasData){ showToast(`【${brand.name} - ${cat.name}】暂无已上传的照片`); return; }
+  if (confirm(`确定要清空【${brand.name} - ${cat.name}】下的所有照片吗？\n此操作不可恢复！`)){
+    store[currentBrandKey][currentCatKey] = {};
+    saveStore();
+    renderGrid();
+    showToast(`已清空【${brand.name} - ${cat.name}】的照片`);
+  }
+});
+
+function checkCompleteness(){
+  const items = (DATA[currentBrandKey] && DATA[currentBrandKey][currentCatKey]) || [];
+  const catStore = store[currentBrandKey][currentCatKey] || {};
+  const missing = [];
+  items.forEach(item => { if (!catStore[item.id]) missing.push(item.title); });
+  if (missing.length > 0){
+    const missingStr = missing.join('\n');
+    return confirm(`【资料不全】\n以下项目尚未上传照片：\n${missingStr}\n\n是否仍要继续？`);
+  }
+  return true;
+}
+
+function getCurrentFileBase(){
+  const brand = BRANDS.find(b => b.key === currentBrandKey);
+  const cat = CATEGORIES.find(c => c.key === currentCatKey);
+  const orderNo = orderNumberInput.value.trim();
+  return `${orderNo}-${brand.name}-${cat.name}`;
+}
+
+async function generatePDF(){
+  if (!currentBrandKey || !currentCatKey){ showToast('请先选择品牌和分类'); return; }
+  const orderNo = orderNumberInput.value.trim();
+  if (!orderNo){ showToast('请输入车企单号后再生成'); orderNumberInput.focus(); return; }
+
+  const items = (DATA[currentBrandKey] && DATA[currentBrandKey][currentCatKey]) || [];
+  const catStore = store[currentBrandKey][currentCatKey] || {};
+  if (!items.some(item => catStore[item.id])){ showToast('暂无照片，无法生成PDF'); return; }
+  if (!checkCompleteness()) return;
+
+  loadingText.textContent = '正在生成 PDF...';
+  loadingOverlay.classList.add('active');
+
+  try {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const margin = 15;
+    const contentWidth = pageWidth - margin * 2;
+    let isFirstPage = true;
+
+    function textToImage(title, sub){
+      const canvas = document.createElement('canvas');
+      const maxW = (contentWidth - 10) * 3.78;
+      const titleFont = `bold 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+      const subFont = `12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+      let ctx = canvas.getContext('2d');
+      ctx.font = titleFont;
+      const titleLines = [];
+      let currentLine = '';
+      for (let i = 0; i < title.length; i++){
+        const testLine = currentLine + title[i];
+        if (ctx.measureText(testLine).width > maxW && i > 0){ titleLines.push(currentLine); currentLine = title[i]; }
+        else { currentLine = testLine; }
+      }
+      titleLines.push(currentLine);
+      let subLines = [];
+      if (sub){
+        ctx.font = subFont;
+        currentLine = '';
+        for (let i = 0; i < sub.length; i++){
+          const testLine = currentLine + sub[i];
+          if (ctx.measureText(testLine).width > maxW && i > 0){ subLines.push(currentLine); currentLine = sub[i]; }
+          else { currentLine = testLine; }
+        }
+        subLines.push(currentLine);
+      }
+      const titleLineHeight = 20, subLineHeight = 16;
+      canvas.width = maxW;
+      canvas.height = (titleLines.length * titleLineHeight) + (subLines.length * subLineHeight) + 10;
+      ctx = canvas.getContext('2d');
+      ctx.textBaseline = 'top';
+      let currentY = 5;
+      ctx.font = titleFont; ctx.fillStyle = '#000000';
+      titleLines.forEach(line => {
+        const tw = ctx.measureText(line).width;
+        ctx.fillText(line, (maxW - tw) / 2, currentY);
+        currentY += titleLineHeight;
+      });
+      if (subLines.length > 0){
+        ctx.font = subFont; ctx.fillStyle = '#666666';
+        subLines.forEach(line => {
+          const tw = ctx.measureText(line).width;
+          ctx.fillText(line, (maxW - tw) / 2, currentY);
+          currentY += subLineHeight;
+        });
+      }
+      return canvas.toDataURL('image/png');
+    }
+
+    async function addImageToPDF(dataUrl, x, y, maxW, maxH){
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const ratio = img.width / img.height;
+          let w = maxW, h = w / ratio;
+          if (h > maxH){ h = maxH; w = h * ratio; }
+          try { doc.addImage(dataUrl, 'JPEG', x + (maxW - w) / 2, y + (maxH - h) / 2, w, h); }
+          catch(e){ console.warn('单张图片添加失败', e); }
+          resolve();
+        };
+        img.onerror = () => { console.warn('图片加载失败'); resolve(); };
+        img.src = dataUrl;
+      });
+    }
+
+    async function drawHeader(title, sub){
+      const headerImgData = textToImage(title, sub);
+      const headerImg = new Image();
+      await new Promise(res => { headerImg.onload = res; headerImg.src = headerImgData; });
+      const headerRatio = headerImg.height / headerImg.width;
+      const headerHeight = contentWidth * headerRatio;
+      doc.setDrawColor(0, 0, 0);
+      doc.setLineWidth(0.3);
+      doc.setFillColor(255, 255, 255);
+      doc.rect(margin, 15, contentWidth, headerHeight, 'FD');
+      const imageAreaHeight = pageHeight - 15 - (15 + headerHeight);
+      doc.rect(margin, 15 + headerHeight, contentWidth, imageAreaHeight, 'FD');
+      doc.addImage(headerImgData, 'PNG', margin, 15, contentWidth, headerHeight);
+      return { headerHeight, imageAreaHeight };
+    }
+
+    async function drawSinglePage(title, sub, imgDataUrl){
+      if (!isFirstPage) doc.addPage();
+      isFirstPage = false;
+      const { headerHeight, imageAreaHeight } = await drawHeader(title, sub);
+      if (imgDataUrl){
+        await addImageToPDF(imgDataUrl, margin + 2, 15 + headerHeight + 2, contentWidth - 4, imageAreaHeight - 4);
+      }
+    }
+
+    async function drawFourGridPage(title, sub, dataArr){
+      if (!isFirstPage) doc.addPage();
+      isFirstPage = false;
+      const { headerHeight, imageAreaHeight } = await drawHeader(title, sub);
+      const innerMargin = 10;
+      const gridW = contentWidth - innerMargin * 2;
+      const gridH = imageAreaHeight - innerMargin * 2;
+      const cellW = gridW / 2;
+      const cellH = gridH / 2;
+      const baseX = margin + innerMargin;
+      const baseY = 15 + headerHeight + innerMargin;
+      doc.setDrawColor(200, 200, 200);
+      doc.line(baseX + cellW, baseY, baseX + cellW, baseY + gridH);
+      doc.line(baseX, baseY + cellH, baseX + gridW, baseY + cellH);
+      const positions = [
+        { x: baseX, y: baseY },
+        { x: baseX + cellW, y: baseY },
+        { x: baseX, y: baseY + cellH },
+        { x: baseX + cellW, y: baseY + cellH }
+      ];
+      for (let i = 0; i < 4; i++){
+        if (!dataArr[i]) continue;
+        const pos = positions[i];
+        await addImageToPDF(dataArr[i].dataUrl, pos.x + 2, pos.y + 2, cellW - 4, cellH - 4);
+      }
+    }
+
+    const processedGroups = new Set();
+    const groups = { signal:[], voltage:[], insulation:[] };
+    
+    items.forEach(item => {
+      if (item.group && groups[item.group] && catStore[item.id]) {
+        groups[item.group].push({ item, data: catStore[item.id] });
+      }
+    });
+
+    for (const item of items) {
+      const data = catStore[item.id];
+      if (!data) continue;
+
+      if (item.group && groups[item.group]) {
+        if (!processedGroups.has(item.group)) {
+          const groupArr = groups[item.group];
+          if (groupArr.length > 0) {
+            const firstItem = groupArr[0].item;
+            const dataArr = groupArr.map(x => x.data);
+            await drawFourGridPage(firstItem.title, firstItem.sub, dataArr);
+            processedGroups.add(item.group);
+          }
+        }
+      } else {
+        await drawSinglePage(item.title, item.sub, data.dataUrl);
+      }
+    }
+
+    doc.save(`${getCurrentFileBase()}.pdf`);
+    showToast('PDF 已生成并下载');
+  } catch(err){
+    console.error(err);
+    showToast('生成失败：' + (err.message || '未知错误'));
+  } finally {
+    loadingOverlay.classList.remove('active');
+  }
+}
+
+async function generateZIP(){
+  if (!currentBrandKey || !currentCatKey){ showToast('请先选择品牌和分类'); return; }
+  const orderNo = orderNumberInput.value.trim();
+  if (!orderNo){ showToast('请输入单号'); orderNumberInput.focus(); return; }
+  const items = (DATA[currentBrandKey] && DATA[currentBrandKey][currentCatKey]) || [];
+  const catStore = store[currentBrandKey][currentCatKey] || {};
+  if (!items.some(item => catStore[item.id])){ showToast('暂无照片可打包'); return; }
+  if (!checkCompleteness()) return;
+
+  loadingText.textContent = '正在打包...';
+  loadingOverlay.classList.add('active');
+  try {
+    const zip = new JSZip();
+    let index = 1;
+    for (const item of items){
+      const data = catStore[item.id];
+      if (!data) continue;
+      const safeTitle = item.title.replace(/[\\/:*?"<>|]/g, '_');
+      const blob = await (await fetch(data.dataUrl)).blob();
+      zip.file(`${String(index).padStart(2, '0')}_${safeTitle}.jpg`, blob);
+      index++;
+    }
+    saveAs(await zip.generateAsync({ type:'blob' }), `${getCurrentFileBase()}.zip`);
+    showToast('打包完成');
+  } catch(err){
+    console.error(err);
+    showToast('打包失败');
+  } finally {
+    loadingOverlay.classList.remove('active');
+  }
+}
+
+document.getElementById('genPdfBtn').addEventListener('click', generatePDF);
+document.getElementById('genZipBtn').addEventListener('click', generateZIP);
+
+initBrandDropdown();
+loadStore();
+renderGrid();
+</script>
+</body>
+</html>

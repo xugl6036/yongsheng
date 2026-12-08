@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>开迈斯 - 订单列表</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        body {
+            background-color: #f5f6f7;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* ================= 自定义标题栏 ================= */
+        .custom-header {
+            height: 85px; /* 精确调整高度至 85px */
+            background-color: #ffffff;
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            border-bottom: 1px solid #e8e8e8;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        /* 标题文字与排版 */
+        .custom-header h1 {
+            font-size: 18px;
+            color: #333;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sub-title {
+            font-size: 12px;
+            color: #999;
+            background: #f5f5f5;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-weight: normal;
+        }
+
+        /* ================= iframe 容器 ================= */
+        .iframe-wrapper {
+            flex: 1;
+            width: 100%;
+            position: relative;
+            overflow: hidden; /* 隐藏溢出部分 */
+            background-color: #fff;
+        }
+
+        /* 内嵌的 WPS iframe */
+        .iframe-wrapper iframe {
+            position: absolute;
+            /* 核心：向上偏移 85px，把 WPS 原生的菜单栏、工具栏彻底藏到标题栏上方 */
+            top: -85px; 
+            left: 0;
+            width: 100%;
+            /* 高度 = 100% + 85px，确保被顶上去后，底部依然无缝填满 */
+            height: calc(100% + 85px); 
+            border: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 顶部标题栏 (高度 85px，无图标) -->
+    <div class="custom-header">
+        <h1>
+            开迈斯 · 订单列表 
+            <span class="sub-title">数据实时同步</span>
+        </h1>
+    </div>
+
+    <!-- WPS 网页内嵌区域 -->
+    <div class="iframe-wrapper">
+        <!-- no_roaming=true 确保加载时直接进入表格内容 -->
+        <iframe src="https://www.kdocs.cn/l/caG7VaJ8Bm3w?no_roaming=true" allowfullscreen></iframe>
+    </div>
+
+</body>
+</html>

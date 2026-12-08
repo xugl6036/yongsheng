@@ -33,7 +33,7 @@
     }
 
     .shell {
-      width: 1440px;
+      width: 100%;          /* 占满全宽 */
       max-width: 100%;
       display: flex;
       flex-direction: column;
@@ -75,9 +75,9 @@
       flex-shrink: 0;
     }
 
-    /* 调整比例：群公告 3/5，群名 2/5 */
-    .output-card:nth-child(1) { flex: 3; }
-    .output-card:nth-child(2) { flex: 2; }
+    /* 关键调整：群公告 4/5，群名 1/5 */
+    .output-card:nth-child(1) { flex: 4; }   /* 群公告 */
+    .output-card:nth-child(2) { flex: 1; }   /* 群名 */
 
     .card-header {
       display: flex;
@@ -230,9 +230,9 @@
         flex: none;
         min-height: 150px;
       }
-      /* 窄屏下取消 3:2 强制比例，防止群名被压太扁 */
-      .output-card:nth-child(1) { flex: none; height: 240px; }
-      .output-card:nth-child(2) { flex: none; height: 100px; }
+      /* 窄屏下保持4:1比例，但用固定高度表现 */
+      .output-card:nth-child(1) { flex: none; height: 320px; }  /* 群公告 4/5 比例感 */
+      .output-card:nth-child(2) { flex: none; height: 90px; }   /* 群名 1/5 比例感 */
     }
   </style>
 </head>

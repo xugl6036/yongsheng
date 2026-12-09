@@ -7,7 +7,6 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
     <style>
-
         :root {
             --primary: #2563eb;
             --primary-light: #eff6ff;
@@ -21,55 +20,52 @@
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
-        
-        /* 关键修改：body 占满全屏，去掉内边距和居中 */
-        body { 
-            background: var(--bg-body); 
-            height: 100vh; 
+
+        body {
+            background: var(--bg-body);
+            height: 100vh;
             width: 100vw;
-            overflow: hidden;  /* 避免页面滚动，内部滚动 */
+            overflow: hidden;
             color: var(--text-main);
         }
 
-        /* 应用主容器：占满全屏，去掉圆角、阴影、max-width限制 */
-        .app-container { 
-            display: flex; 
-            width: 100vw; 
-            height: 100vh; 
-            background: #ffffff; 
-            overflow: hidden; 
-            /* 移除圆角和阴影，保持全屏干净 */
-            border-radius: 0;
-            box-shadow: none;
+        .app-container {
+            display: flex;
+            width: 100vw;
+            height: 100vh;
+            background: #ffffff;
+            overflow: hidden;
         }
 
         /* ================= 左侧边栏 ================= */
-        .sidebar { 
-            width: 340px; 
-            background: var(--bg-sidebar); 
-            border-right: 1px solid var(--border); 
-            display: flex; 
-            flex-direction: column; 
+        .sidebar {
+            width: 340px;
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
             flex-shrink: 0;
         }
 
-        .sidebar-header { 
-            padding: 24px; 
-            border-bottom: 1px solid var(--border); 
-            display: flex; flex-direction: column; justify-content: center;
-            height: 90px; 
+        .sidebar-header {
+            padding: 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            height: 90px;
             flex-shrink: 0;
         }
         .sidebar-header h2 { font-size: 1.15rem; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 10px; }
         .sidebar-header h2 i { color: var(--primary); font-size: 1.3rem; }
-        .path-hint { 
-            font-size: 0.75rem; color: var(--text-muted); background: var(--primary-light); 
-            padding: 6px 10px; border-radius: 8px; margin-top: 8px; 
-            display: inline-flex; align-items: center; gap: 6px; font-family: 'SF Mono', monospace; width: fit-content; 
+        .path-hint {
+            font-size: 0.75rem; color: var(--text-muted); background: var(--primary-light);
+            padding: 6px 10px; border-radius: 8px; margin-top: 8px;
+            display: inline-flex; align-items: center; gap: 6px; font-family: 'SF Mono', monospace; width: fit-content;
         }
 
         .folder-list { flex: 1; overflow-y: auto; padding: 16px 12px; }
-        
+
         .folder-list::-webkit-scrollbar, .preview-content::-webkit-scrollbar { width: 6px; height: 6px; }
         .folder-list::-webkit-scrollbar-thumb, .preview-content::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
         .folder-list::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
@@ -117,24 +113,24 @@
             overflow: hidden;
         }
 
-        .file-item { 
-            display: flex; align-items: center; gap: 10px; 
-            padding: 10px 14px 10px 36px; 
+        .file-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 14px 10px 36px;
             margin: 2px 8px;
-            border-radius: 8px; 
-            cursor: pointer; 
-            font-size: 0.875rem; 
-            color: var(--text-muted); 
-            transition: all 0.15s; 
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            transition: all 0.15s;
         }
         .file-item:hover { background: #ffffff; color: var(--text-main); box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-        .file-item.active-file { 
-            background: var(--primary-light); 
-            color: var(--primary); 
+        .file-item.active-file {
+            background: var(--primary-light);
+            color: var(--primary);
             font-weight: 500;
         }
         .file-item i { font-size: 1rem; width: 20px; text-align: center; }
-        
+
         .icon-pdf { color: #ef4444; }
         .icon-word { color: #3b82f6; }
         .icon-img { color: #10b981; }
@@ -143,58 +139,18 @@
         /* ================= 右侧预览区 ================= */
         .preview-area { flex: 1; display: flex; flex-direction: column; background: var(--bg-preview); min-width: 0; }
 
-        .preview-header { 
-            padding: 0 32px; 
-            border-bottom: 1px solid var(--border); 
-            background: #ffffff;
-            display: flex; align-items: center; justify-content: space-between; 
-            height: 90px; 
-            flex-shrink: 0;
-        }
-        .file-info { display: flex; align-items: center; gap: 16px; min-width: 0; }
-        
-        .file-icon-large { 
-            width: 48px; height: 48px; 
-            background: var(--bg-preview); border: 1px solid var(--border); 
-            border-radius: 12px; display: flex; align-items: center; justify-content: center; 
-            font-size: 1.6rem; flex-shrink: 0; 
-        }
-        
-        .file-details { min-width: 0; }
-        .file-name { font-size: 1.15rem; font-weight: 600; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
-        
-        .file-badge {
-            font-size: 0.7rem; padding: 2px 8px; border-radius: 6px; font-weight: 600;
-            text-transform: uppercase; letter-spacing: 0.5px;
-        }
-        .badge-pdf { background: #fee2e2; color: #b91c1c; }
-        .badge-docx { background: #dbeafe; color: #1d4ed8; }
-        .badge-image { background: #d1fae5; color: #047857; }
-        .badge-other { background: #fef3c7; color: #b45309; }
-
-        .header-actions { display: flex; gap: 8px; }
-        .btn-icon { 
-            width: 36px; height: 36px; 
-            border-radius: 10px; border: 1px solid var(--border); 
-            background: #ffffff; color: var(--text-muted); 
-            display: flex; align-items: center; justify-content: center; 
-            cursor: pointer; transition: all 0.2s;
-        }
-        .btn-icon:hover { background: var(--bg-preview); color: var(--primary); border-color: #cbd5e1; }
-
-        /* 预览内容区：占满剩余高度 */
-        .preview-content { 
-            flex: 1; 
-            overflow: auto; 
-            padding: 32px; 
-            display: flex; 
-            flex-direction: column; 
-            /* 确保高度撑满，避免留白 */
+        /* 移除原有的预览头部，只保留下方内容区 */
+        .preview-content {
+            flex: 1;
+            overflow: auto;
+            padding: 32px;
+            display: flex;
+            flex-direction: column;
             min-height: 0;
         }
-        
-        .preview-placeholder { 
-            flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; 
+
+        .preview-placeholder {
+            flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
             text-align: center; animation: fadeIn 0.5s ease;
         }
         .placeholder-icon-group {
@@ -208,15 +164,15 @@
         .preview-placeholder h3 { font-size: 1.2rem; font-weight: 600; color: var(--text-main); margin-bottom: 8px; }
         .preview-placeholder p { font-size: 0.9rem; color: var(--text-muted); max-width: 300px; line-height: 1.5; }
 
-        .preview-iframe-wrapper { 
-            flex: 1; display: flex; flex-direction: column; background: #ffffff; 
+        .preview-iframe-wrapper {
+            flex: 1; display: flex; flex-direction: column; background: #ffffff;
             border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.04); border: 1px solid var(--border);
             overflow: hidden; animation: fadeIn 0.4s ease;
-            min-height: 0; /* 保证flex容器内滚动正常 */
+            min-height: 0;
         }
         .iframe-container { flex: 1; overflow: auto; display: flex; justify-content: center; min-height: 0; }
         iframe { width: 100%; height: 100%; min-height: 600px; border: none; }
-        
+
         .docx-preview-container { width: 100%; height: 100%; padding: 40px; background: #ffffff; overflow: auto; }
         .docx-content { line-height: 1.8; font-size: 16px; color: var(--text-main); max-width: 800px; margin: 0 auto; }
 
@@ -225,24 +181,23 @@
         .status-message .title { font-size: 1.1rem; font-weight: 600; margin-bottom: 8px; }
         .status-message .desc { font-size: 0.9rem; color: var(--text-muted); max-width: 400px; line-height: 1.6; margin-bottom: 20px; }
 
-        .btn-download { 
-            display: inline-flex; align-items: center; gap: 8px; 
-            padding: 10px 24px; background: var(--primary); color: #ffffff; 
+        .btn-download {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 10px 24px; background: var(--primary); color: #ffffff;
             border-radius: 8px; text-decoration: none; font-weight: 500; font-size: 0.9rem;
             transition: all 0.2s; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
         }
         .btn-download:hover { background: var(--primary-hover); transform: translateY(-1px); box-shadow: 0 6px 16px rgba(37, 99, 235, 0.3); }
 
-        .loading-spinner { 
-            display: inline-block; width: 24px; height: 24px; 
-            border: 3px solid var(--border); border-radius: 50%; border-top-color: var(--primary); 
+        .loading-spinner {
+            display: inline-block; width: 24px; height: 24px;
+            border: 3px solid var(--border); border-radius: 50%; border-top-color: var(--primary);
             animation: spin 0.8s linear infinite; margin-bottom: 16px;
         }
-        
+
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
 
-        /* 对于图片预览，确保图片适应容器 */
         .preview-iframe-wrapper img {
             max-width: 100%;
             max-height: 100%;
@@ -262,19 +217,7 @@
     </aside>
 
     <main class="preview-area">
-        <div class="preview-header">
-            <div class="file-info">
-                <div class="file-icon-large" id="fileIcon"><i class="fas fa-file-alt icon-other"></i></div>
-                <div class="file-details">
-                    <div class="file-name" id="fileName">开迈斯资料库</div>
-                    <span id="fileBadge" style="display:none;"></span>
-                </div>
-            </div>
-            <div class="header-actions" id="headerActions" style="display: none;">
-                <div class="btn-icon" title="下载当前文件" onclick="downloadCurrentFile()"><i class="fas fa-download"></i></div>
-            </div>
-        </div>
-        
+        <!-- 已移除 preview-header 标题栏，直接放置预览内容区 -->
         <div class="preview-content" id="previewContent">
             <div class="preview-placeholder" id="placeholder">
                 <div class="placeholder-icon-group">
@@ -297,7 +240,17 @@
             "开迈斯-奥迪首联话术_20260821.pdf",
             "开迈斯-奥迪微信群话术_20261112.pdf",
             "开迈斯-奥迪安装流程.png",
-            "开迈斯-奥迪评价二维码.png"
+            "开迈斯-奥迪评价二维码.png",
+            "开迈斯-奥迪-小贴士-2025.02.13.pdf",
+            "开迈斯-奥迪-勘测报告-2025.02.13.pdf",
+            "开迈斯-奥迪-安装报告-2025.02.13.pdf",
+            "开迈斯-奥迪-安装服务告知函-2026.11.11.pdf",
+            "开迈斯-奥迪-放弃电力报装声明-2025.02.13.pdf",
+            "开迈斯-奥迪-电源风险告知函-2025.02.13.pdf",
+            "开迈斯-奥迪-网络信号风险告知函-2025.02.13.pdf",
+            "开迈斯-奥迪-自安装承诺书-2025.02.13.pdf",
+            "开迈斯-奥迪-增项费用标准-2026.11.10.pdf",
+            "开迈斯-奥迪-增项费用表(历史权益).pdf"
         ],
         "一汽奔腾": [
             "开迈斯-奔腾首联话术_20260821.pdf",
@@ -314,24 +267,44 @@
             "开迈斯-大众首联话术_20260821.pdf",
             "开迈斯-大众微信群话术_20261112.pdf",
             "开迈斯-大众安装流程.png",
-            "开迈斯-大众问卷星二维码海报.png"
+            "开迈斯-大众问卷星二维码海报.png",
+            "开迈斯-大众-小贴士(贴在漏保盒上)-2025.04.24",
+            "开迈斯-大众-充电墙盒安装-勘测报告.pdf",
+            "开迈斯-大众-充电墙盒安装-安装报告.pdf",
+            "开迈斯-大众-充电墙盒安装-放弃电力报装声明.pdf",
+            "开迈斯-大众-充电墙盒安装-自安装承诺书.pdf",
+            "开迈斯-大众-经济款充电墙盒安装-增项费用标准-2026.10.10.pdf",
+            "开迈斯-大众-增项收费标准(历史权益)-2026.10.22.pdf"
         ],
         "一汽捷达": [
             "开迈斯-捷达首联话术(2026.10.26最新).pdf",
             "开迈斯-捷达微信群话术20260821.pdf",
-            "开迈斯-捷达安装流程.png"
+            "开迈斯-捷达安装流程.png",
+            "开迈斯-捷达-勘测报告.pdf",
+            "开迈斯-捷达-安装报告.pdf",
+            "开迈斯-捷达-代签授权声明_20261008.pdf",
+            "开迈斯-捷达-放弃电力报装声明.pdf",
+            "开迈斯-捷达-自安装承诺书.pdf",
+            "开迈斯-捷达-增项费用标准-2026.11.10.pdf"
         ],
         "一汽红旗": [
             "开迈斯-红旗首联话术.pdf",
             "开迈斯-红旗微信群话术20261112.pdf",
             "开迈斯-红旗安装流程.png",
-            "开迈斯-红旗客户满意度评价指导手册.pdf"
+            "开迈斯-红旗客户满意度评价指导手册.pdf",
+            "开迈斯-红旗-勘测单模板_20240617.pdf",
+            "开迈斯-红旗-竣工单模板_20251112.pdf",
+            "开迈斯-红旗-电源点风险告知函_20251223.pdf",
+            "开迈斯-红旗-放弃电力报装声明_20240617.pdf",
+            "开迈斯-红旗-信号告知函_20251223.pdf",
+            "开迈斯-红旗-增项收费标准参照V2.pdf"
         ],
         "电商平台": [
             "开迈斯-电商平台首联话术_20250605.pdf",
             "开迈斯-电商平台微信群话术_20250605.pdf"
         ],
         "通用模板": [
+            "附件：《一汽大众墙盒安装服务技术标准》.pdf",
             "群名及群公告模版.pdf",
             "申请模版最新版.xlsx"
         ]
@@ -340,11 +313,9 @@
     let activeFile = null;
     let activeGroup = null;
     const folderListEl = document.getElementById('folderList');
-    const fileNameEl = document.getElementById('fileName');
-    const fileBadgeEl = document.getElementById('fileBadge');
-    const fileIconEl = document.getElementById('fileIcon');
     const previewContentEl = document.getElementById('previewContent');
-    const headerActionsEl = document.getElementById('headerActions');
+
+    // 不再需要头部元素引用，移除 fileNameEl, fileBadgeEl, fileIconEl, headerActionsEl
 
     function getFileType(fileName) {
         const ext = fileName.split('.').pop().toLowerCase();
@@ -424,15 +395,7 @@
         const fileType = getFileType(fileName);
         const fileUrl = BASE_PATH + encodeURIComponent(fileName);
 
-        fileNameEl.textContent = fileName;
-        
-        fileBadgeEl.style.display = 'inline-block';
-        fileBadgeEl.className = `file-badge badge-${fileType}`;
-        fileBadgeEl.textContent = fileType;
-
-        fileIconEl.innerHTML = `<i class="fas ${getIconClass(fileType)}"></i>`;
-        headerActionsEl.style.display = 'flex';
-
+        // 不再更新头部元素，直接渲染内容区
         previewContentEl.innerHTML = '';
 
         if (fileType === 'pdf') {
@@ -445,7 +408,6 @@
             `;
         } 
         else if (fileType === 'image') {
-            // 图片预览：使用flex让图片居中，占满容器
             previewContentEl.innerHTML = `
                 <div class="preview-iframe-wrapper" style="align-items:center; justify-content:center; padding:20px; background:#f8fafc; display: flex;">
                     <img src="${fileUrl}" alt="${fileName}" style="max-width:100%; max-height:100%; object-fit:contain; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border-radius:8px;">
@@ -502,6 +464,8 @@
         }
     }
 
+    // 下载功能已移除（因为头部栏被移除），若需要可保留全局函数，但不再有按钮触发。
+    // 不过为了完整性，保留 window.downloadCurrentFile 以防其他调用，但实际无按钮。
     window.downloadCurrentFile = function() {
         if (!activeFile) return;
         const fileUrl = BASE_PATH + encodeURIComponent(activeFile);

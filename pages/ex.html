@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📂 数据文件夹 · 目录浏览器</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #f6f9fc;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 1.5rem;
+      color: #1e293b;
+    }
+
+    .file-browser {
+      max-width: 1100px;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 28px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+      border: 1px solid #e9eef3;
+      transition: all 0.2s ease;
+    }
+
+    .browser-header {
+      padding: 1.5rem 1.8rem;
+      background: #ffffff;
+      border-bottom: 1px solid #eef2f6;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .title-section {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .title-section h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: #0b1e2e;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .path-badge {
+      background: #eef6ff;
+      color: #0369a1;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.85rem;
+      padding: 0.35rem 1rem;
+      border-radius: 40px;
+      font-weight: 500;
+      border: 1px solid #cbe4fd;
+      white-space: nowrap;
+    }
+
+    .search-box {
+      position: relative;
+      min-width: 240px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 0.7rem 1rem 0.7rem 2.6rem;
+      border: 1px solid #dbe4ee;
+      border-radius: 60px;
+      font-size: 0.95rem;
+      background: #fafdff;
+      transition: 0.15s ease;
+      outline: none;
+      color: #0b1e2e;
+    }
+
+    .search-box input:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+      background: #ffffff;
+    }
+
+    .search-box::before {
+      content: '🔍';
+      position: absolute;
+      left: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1rem;
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .filter-bar {
+      padding: 0.9rem 1.8rem;
+      background: #fafcfe;
+      border-bottom: 1px solid #e9f0f5;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem 1.5rem;
+    }
+
+    .filter-label {
+      font-size: 0.85rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: #64748b;
+    }
+
+    .filter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .chip {
+      background: #ffffff;
+      border: 1px solid #d9e2ec;
+      border-radius: 30px;
+      padding: 0.35rem 1.1rem;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #2c3e50;
+      cursor: pointer;
+      transition: all 0.1s ease;
+      user-select: none;
+    }
+
+    .chip:hover {
+      background: #eef6ff;
+      border-color: #90b9e6;
+    }
+
+    .chip.active {
+      background: #1e3a5f;
+      border-color: #1e3a5f;
+      color: white;
+    }
+
+    .stats-bar {
+      padding: 0.7rem 1.8rem;
+      background: #ffffff;
+      border-bottom: 1px solid #edf2f7;
+      font-size: 0.85rem;
+      color: #5b6f84;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .stats-bar .count {
+      font-weight: 600;
+      color: #0b2a4a;
+      background: #eaf1fa;
+      padding: 0.1rem 0.6rem;
+      border-radius: 20px;
+      margin-left: 0.25rem;
+    }
+
+    .file-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 1px;
+      background: #e9f0f6;
+      border-top: 1px solid #e9f0f6;
+    }
+
+    .file-card {
+      background: #ffffff;
+      padding: 1.1rem 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      transition: background 0.15s ease;
+      cursor: default;
+      border-left: 3px solid transparent;
+    }
+
+    .file-card:hover {
+      background: #f5faff;
+      border-left-color: #3b82f6;
+    }
+
+    .file-icon {
+      font-size: 2rem;
+      line-height: 1;
+      filter: drop-shadow(0 2px 2px rgba(0,0,0,0.05));
+      flex-shrink: 0;
+    }
+
+    .file-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .file-name {
+      font-weight: 600;
+      font-size: 0.98rem;
+      color: #0b2a4a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 0.2rem;
+      word-break: break-all;
+    }
+
+    .file-meta {
+      display: flex;
+      font-size: 0.7rem;
+      color: #5e7a93;
+      gap: 0.75rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .file-type {
+      background: #e1ecf7;
+      padding: 0.15rem 0.6rem;
+      border-radius: 12px;
+      font-weight: 500;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      color: #1e4b6e;
+    }
+
+    .file-size {
+      font-family: 'SF Mono', monospace;
+      font-size: 0.7rem;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      background: #ffffff;
+      padding: 4rem 2rem;
+      text-align: center;
+      color: #64748b;
+    }
+
+    .empty-state span {
+      font-size: 3rem;
+      display: block;
+      margin-bottom: 1rem;
+      opacity: 0.5;
+    }
+
+    .empty-state p {
+      font-size: 1.1rem;
+      font-weight: 500;
+    }
+
+    .empty-state small {
+      font-size: 0.9rem;
+      opacity: 0.8;
+    }
+
+    .browser-footer {
+      padding: 1rem 1.8rem;
+      background: #fbfdff;
+      border-top: 1px solid #e9f0f5;
+      font-size: 0.8rem;
+      color: #738ea8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .browser-footer code {
+      background: #ecf3fa;
+      padding: 0.2rem 0.6rem;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      color: #18548b;
+    }
+
+    /* 加载动画 (短暂可见) */
+    .loading-skeleton {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 1px;
+      background: #e9f0f6;
+    }
+
+    .skeleton-item {
+      background: #ffffff;
+      padding: 1.1rem 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .sk-icon {
+      width: 2rem;
+      height: 2rem;
+      background: #e6edf5;
+      border-radius: 8px;
+    }
+
+    .sk-lines {
+      flex: 1;
+    }
+
+    .sk-line {
+      height: 0.8rem;
+      background: #e6edf5;
+      border-radius: 6px;
+      margin-bottom: 0.4rem;
+      width: 80%;
+    }
+
+    .sk-line.short {
+      width: 50%;
+      height: 0.6rem;
+    }
+
+    @media (max-width: 600px) {
+      .browser-header {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .search-box {
+        width: 100%;
+      }
+      .file-grid {
+        grid-template-columns: 1fr;
+      }
+      .filter-bar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="file-browser">
+    <!-- 头部 -->
+    <div class="browser-header">
+      <div class="title-section">
+        <h1>
+          <span>📁</span> 数据目录
+        </h1>
+        <div class="path-badge">../data</div>
+      </div>
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="搜索文件名…" autocomplete="off">
+      </div>
+    </div>
+
+    <!-- 文件类型筛选 -->
+    <div class="filter-bar">
+      <span class="filter-label">按类型筛选</span>
+      <div class="filter-chips" id="filterChips">
+        <div class="chip active" data-type="all">全部</div>
+        <div class="chip" data-type="csv">CSV</div>
+        <div class="chip" data-type="json">JSON</div>
+        <div class="chip" data-type="txt">TXT</div>
+        <div class="chip" data-type="image">图片</div>
+        <div class="chip" data-type="other">其他</div>
+      </div>
+    </div>
+
+    <!-- 统计栏 -->
+    <div class="stats-bar">
+      <div>📋 当前显示 <span class="count" id="visibleCount">0</span> / <span id="totalCount">0</span> 个文件</div>
+      <div style="font-size:0.8rem; opacity:0.7;">../data 挂载点</div>
+    </div>
+
+    <!-- 文件列表区域 (动态渲染) -->
+    <div id="fileGridContainer">
+      <!-- 骨架屏（首次加载时短暂显示） -->
+      <div class="file-grid" id="fileGrid">
+        <div class="loading-skeleton">
+          <div class="skeleton-item"><div class="sk-icon"></div><div class="sk-lines"><div class="sk-line"></div><div class="sk-line short"></div></div></div>
+          <div class="skeleton-item"><div class="sk-icon"></div><div class="sk-lines"><div class="sk-line"></div><div class="sk-line short"></div></div></div>
+          <div class="skeleton-item"><div class="sk-icon"></div><div class="sk-lines"><div class="sk-line"></div><div class="sk-line short"></div></div></div>
+          <div class="skeleton-item"><div class="sk-icon"></div><div class="sk-lines"><div class="sk-line"></div><div class="sk-line short"></div></div></div>
+          <div class="skeleton-item"><div class="sk-icon"></div><div class="sk-lines"><div class="sk-line"></div><div class="sk-line short"></div></div></div>
+          <div class="skeleton-item"><div class="sk-icon"></div><div class="sk-lines"><div class="sk-line"></div><div class="sk-line short"></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 页脚 -->
+    <div class="browser-footer">
+      <span>📂 挂载目录 <code>../data</code> · 只读预览</span>
+      <span>双击文件可复制路径</span>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      // ------------------------------------------------------------
+      // 模拟 ../data 文件夹中的文件数据
+      // 实际使用时可以替换为 fetch('../data/') 或后端 API
+      // 这里为了演示，使用静态数组并加上一些真实感的数据
+      // ------------------------------------------------------------
+      const mockFiles = [
+        { name: 'sales_2024.csv', type: 'csv', size: 2457600, modified: '2025-02-10' },
+        { name: 'inventory.json', type: 'json', size: 892400, modified: '2025-02-15' },
+        { name: 'readme.txt', type: 'txt', size: 1240, modified: '2025-01-28' },
+        { name: 'customers.csv', type: 'csv', size: 5242880, modified: '2025-02-18' },
+        { name: 'config.yaml', type: 'other', size: 860, modified: '2025-01-05' },
+        { name: 'dashboard.png', type: 'image', size: 184320, modified: '2025-02-14' },
+        { name: 'chart.jpg', type: 'image', size: 326400, modified: '2025-02-12' },
+        { name: 'analytics.json', type: 'json', size: 1572864, modified: '2025-02-20' },
+        { name: 'notes.txt', type: 'txt', size: 4096, modified: '2025-01-30' },
+        { name: 'export_2025.csv', type: 'csv', size: 1048576, modified: '2025-02-21' },
+        { name: 'schema.sql', type: 'other', size: 2048, modified: '2025-01-12' },
+        { name: 'logo.svg', type: 'image', size: 5120, modified: '2025-01-22' },
+        { name: 'settings.json', type: 'json', size: 512, modified: '2025-02-01' },
+        { name: 'backup_02-2025.tar', type: 'other', size: 4194304, modified: '2025-02-01' },
+        { name: 'report.pdf', type: 'other', size: 892000, modified: '2025-02-19' },
+      ];
+
+      // 根据扩展名确定类型 (如果需要从文件名动态判断)
+      function getFileTypeFromName(filename) {
+        const ext = filename.split('.').pop().toLowerCase();
+        if (ext === 'csv') return 'csv';
+        if (ext === 'json') return 'json';
+        if (ext === 'txt') return 'txt';
+        if (['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp'].includes(ext)) return 'image';
+        return 'other';
+      }
+
+      // 补充类型字段 (如果mock里没有)
+      const files = mockFiles.map(f => ({
+        ...f,
+        type: f.type || getFileTypeFromName(f.name)
+      }));
+
+      // DOM 元素
+      const fileGrid = document.getElementById('fileGrid');
+      const searchInput = document.getElementById('searchInput');
+      const filterChips = document.getElementById('filterChips');
+      const visibleCountSpan = document.getElementById('visibleCount');
+      const totalCountSpan = document.getElementById('totalCount');
+
+      // 状态
+      let activeType = 'all';
+      let searchTerm = '';
+
+      // 工具: 格式化文件大小
+      function formatSize(bytes) {
+        if (bytes === undefined || bytes === null) return '—';
+        if (bytes === 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+      }
+
+      // 工具: 根据类型返回图标 emoji
+      function getIconForType(type) {
+        switch (type) {
+          case 'csv': return '📊';
+          case 'json': return '📋';
+          case 'txt': return '📄';
+          case 'image': return '🖼️';
+          default: return '📎';
+        }
+      }
+
+      // 工具: 获取显示的类型名称
+      function getDisplayType(type) {
+        const map = {
+          csv: 'CSV',
+          json: 'JSON',
+          txt: 'TXT',
+          image: '图片',
+          other: '其他'
+        };
+        return map[type] || type.toUpperCase();
+      }
+
+      // 过滤文件
+      function filterFiles() {
+        return files.filter(file => {
+          // 类型过滤
+          if (activeType !== 'all' && file.type !== activeType) {
+            return false;
+          }
+          // 搜索过滤 (文件名不区分大小写)
+          if (searchTerm.trim() !== '') {
+            return file.name.toLowerCase().includes(searchTerm.trim().toLowerCase());
+          }
+          return true;
+        });
+      }
+
+      // 渲染文件列表
+      function render() {
+        const filtered = filterFiles();
+        const total = files.length;
+        const visible = filtered.length;
+
+        // 更新计数
+        visibleCountSpan.textContent = visible;
+        totalCountSpan.textContent = total;
+
+        // 如果全部为空 (没有任何文件), 显示空状态
+        if (filtered.length === 0) {
+          fileGrid.innerHTML = `
+            <div class="empty-state">
+              <span>📭</span>
+              <p>没有匹配的文件</p>
+              <small>尝试调整筛选条件或搜索关键词</small>
+            </div>
+          `;
+          return;
+        }
+
+        // 构建卡片
+        const fragment = document.createDocumentFragment();
+        filtered.forEach(file => {
+          const card = document.createElement('div');
+          card.className = 'file-card';
+          card.setAttribute('data-filepath', `../data/${file.name}`);
+          card.setAttribute('data-filename', file.name);
+
+          // 图标
+          const iconSpan = document.createElement('div');
+          iconSpan.className = 'file-icon';
+          iconSpan.textContent = getIconForType(file.type);
+          iconSpan.style.fontSize = '1.8rem';
+
+          // 信息容器
+          const infoDiv = document.createElement('div');
+          infoDiv.className = 'file-info';
+
+          const nameDiv = document.createElement('div');
+          nameDiv.className = 'file-name';
+          nameDiv.textContent = file.name;
+          nameDiv.title = file.name;
+
+          const metaDiv = document.createElement('div');
+          metaDiv.className = 'file-meta';
+
+          const typeSpan = document.createElement('span');
+          typeSpan.className = 'file-type';
+          typeSpan.textContent = getDisplayType(file.type);
+
+          const sizeSpan = document.createElement('span');
+          sizeSpan.className = 'file-size';
+          sizeSpan.textContent = formatSize(file.size);
+
+          metaDiv.appendChild(typeSpan);
+          metaDiv.appendChild(sizeSpan);
+          // 如果有修改日期，也可以加上(可选)
+          // if (file.modified) {
+          //   const dateSpan = document.createElement('span');
+          //   dateSpan.style.fontSize = '0.65rem';
+          //   dateSpan.style.color = '#6b8ba8';
+          //   dateSpan.textContent = file.modified;
+          //   metaDiv.appendChild(dateSpan);
+          // }
+
+          infoDiv.appendChild(nameDiv);
+          infoDiv.appendChild(metaDiv);
+
+          card.appendChild(iconSpan);
+          card.appendChild(infoDiv);
+
+          // 双击复制文件路径到剪贴板
+          card.addEventListener('dblclick', (e) => {
+            e.stopPropagation();
+            const path = `../data/${file.name}`;
+            navigator.clipboard.writeText(path).then(() => {
+              // 临时反馈 (可忽略)
+              card.style.transition = 'background 0.1s';
+              card.style.background = '#d9f0ff';
+              setTimeout(() => {
+                card.style.background = '';
+              }, 150);
+            }).catch(() => {
+              // fallback
+              prompt('手动复制文件路径:', path);
+            });
+          });
+
+          fragment.appendChild(card);
+        });
+
+        // 清空并添加新内容
+        fileGrid.innerHTML = '';
+        fileGrid.appendChild(fragment);
+      }
+
+      // 初始化筛选器事件
+      function initFilters() {
+        filterChips.addEventListener('click', (e) => {
+          const chip = e.target.closest('.chip');
+          if (!chip) return;
+
+          // 移除所有 active
+          document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+          chip.classList.add('active');
+
+          activeType = chip.dataset.type;
+          render();
+        });
+      }
+
+      // 搜索输入事件 (带防抖, 但无需太复杂)
+      function initSearch() {
+        let timer;
+        searchInput.addEventListener('input', (e) => {
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            searchTerm = e.target.value;
+            render();
+          }, 200);
+        });
+      }
+
+      // 首次加载：短暂显示骨架屏后渲染真实数据（模拟加载效果）
+      function loadData() {
+        // 设置总数初始值
+        totalCountSpan.textContent = files.length;
+
+        // 模拟网络延迟，用200ms展示骨架
+        setTimeout(() => {
+          // 移除骨架，渲染真实列表
+          fileGrid.innerHTML = ''; // 清空骨架
+          render();
+        }, 200);
+      }
+
+      // 启动
+      function init() {
+        initFilters();
+        initSearch();
+        loadData();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

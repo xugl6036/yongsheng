@@ -18,6 +18,8 @@ input{user-select:text !important;-webkit-user-select:text !important;}
 body{
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   background:var(--bg);color:var(--text-main);padding:16px;min-height:100vh;
+  /* 强制 body 始终预留滚动条空间，防止整体晃动 */
+  scrollbar-gutter: stable;
 }
 .app-container{max-width:1600px;margin:0 auto;}
 
@@ -1059,11 +1061,9 @@ async function generatePDF(){
       }
     }
 
-    // 按表格顺序遍历 items
     const processedGroups = new Set();
     const groups = { signal:[], voltage:[], insulation:[] };
     
-    // 先收集分组数据（用于后续四宫格渲染）
     items.forEach(item => {
       if (item.group && groups[item.group] && catStore[item.id]) {
         groups[item.group].push({ item, data: catStore[item.id] });
@@ -1075,7 +1075,6 @@ async function generatePDF(){
       if (!data) continue;
 
       if (item.group && groups[item.group]) {
-        // 如果是分组项，且还没处理过这个组
         if (!processedGroups.has(item.group)) {
           const groupArr = groups[item.group];
           if (groupArr.length > 0) {
@@ -1086,7 +1085,6 @@ async function generatePDF(){
           }
         }
       } else {
-        // 普通项，逐页输出
         await drawSinglePage(item.title, item.sub, data.dataUrl);
       }
     }

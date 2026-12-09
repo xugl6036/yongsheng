@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CMAS 资料库 · 全屏预览</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-light: #eff6ff;
+            --primary-hover: #1d4ed8;
+            --bg-body: #f1f5f9;
+            --bg-sidebar: #ffffff;
+            --bg-preview: #f8fafc;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+        
+        /* 关键修改：body 占满全屏，去掉内边距和居中 */
+        body { 
+            background: var(--bg-body); 
+            height: 100vh; 
+            width: 100vw;
+            overflow: hidden;  /* 避免页面滚动，内部滚动 */
+            color: var(--text-main);
+        }
+
+        /* 应用主容器：占满全屏，去掉圆角、阴影、max-width限制 */
+        .app-container { 
+            display: flex; 
+            width: 100vw; 
+            height: 100vh; 
+            background: #ffffff; 
+            overflow: hidden; 
+            /* 移除圆角和阴影，保持全屏干净 */
+            border-radius: 0;
+            box-shadow: none;
+        }
+
+        /* ================= 左侧边栏 ================= */
+        .sidebar { 
+            width: 340px; 
+            background: var(--bg-sidebar); 
+            border-right: 1px solid var(--border); 
+            display: flex; 
+            flex-direction: column; 
+            flex-shrink: 0;
+        }
+
+        .sidebar-header { 
+            padding: 24px; 
+            border-bottom: 1px solid var(--border); 
+            display: flex; flex-direction: column; justify-content: center;
+            height: 90px; 
+            flex-shrink: 0;
+        }
+        .sidebar-header h2 { font-size: 1.15rem; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 10px; }
+        .sidebar-header h2 i { color: var(--primary); font-size: 1.3rem; }
+        .path-hint { 
+            font-size: 0.75rem; color: var(--text-muted); background: var(--primary-light); 
+            padding: 6px 10px; border-radius: 8px; margin-top: 8px; 
+            display: inline-flex; align-items: center; gap: 6px; font-family: 'SF Mono', monospace; width: fit-content; 
+        }
+
+        .folder-list { flex: 1; overflow-y: auto; padding: 16px 12px; }
+        
+        .folder-list::-webkit-scrollbar, .preview-content::-webkit-scrollbar { width: 6px; height: 6px; }
+        .folder-list::-webkit-scrollbar-thumb, .preview-content::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .folder-list::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .group-card {
+            margin-bottom: 8px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid transparent;
+            transition: all 0.2s ease;
+        }
+        .group-card.is-open {
+            border-color: var(--border);
+            background: #fafbfc;
+        }
+
+        .group-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 14px;
+            background: #ffffff;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-main);
+            user-select: none;
+            transition: background 0.2s;
+        }
+        .group-header:hover { background: var(--primary-light); }
+        .group-header .left { display: flex; align-items: center; gap: 10px; }
+        .group-header .left i { color: var(--primary); font-size: 1.1rem; }
+        .group-header .chevron { font-size: 0.75rem; color: #94a3b8; transition: transform 0.3s ease; }
+        .group-card.is-open .chevron { transform: rotate(90deg); }
+
+        .file-list-container {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows 0.3s ease;
+        }
+        .group-card.is-open .file-list-container {
+            grid-template-rows: 1fr;
+        }
+        .file-list-inner {
+            overflow: hidden;
+        }
+
+        .file-item { 
+            display: flex; align-items: center; gap: 10px; 
+            padding: 10px 14px 10px 36px; 
+            margin: 2px 8px;
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-size: 0.875rem; 
+            color: var(--text-muted); 
+            transition: all 0.15s; 
+        }
+        .file-item:hover { background: #ffffff; color: var(--text-main); box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .file-item.active-file { 
+            background: var(--primary-light); 
+            color: var(--primary); 
+            font-weight: 500;
+        }
+        .file-item i { font-size: 1rem; width: 20px; text-align: center; }
+        
+        .icon-pdf { color: #ef4444; }
+        .icon-word { color: #3b82f6; }
+        .icon-img { color: #10b981; }
+        .icon-other { color: #f59e0b; }
+
+        /* ================= 右侧预览区 ================= */
+        .preview-area { flex: 1; display: flex; flex-direction: column; background: var(--bg-preview); min-width: 0; }
+
+        .preview-header { 
+            padding: 0 32px; 
+            border-bottom: 1px solid var(--border); 
+            background: #ffffff;
+            display: flex; align-items: center; justify-content: space-between; 
+            height: 90px; 
+            flex-shrink: 0;
+        }
+        .file-info { display: flex; align-items: center; gap: 16px; min-width: 0; }
+        
+        .file-icon-large { 
+            width: 48px; height: 48px; 
+            background: var(--bg-preview); border: 1px solid var(--border); 
+            border-radius: 12px; display: flex; align-items: center; justify-content: center; 
+            font-size: 1.6rem; flex-shrink: 0; 
+        }
+        
+        .file-details { min-width: 0; }
+        .file-name { font-size: 1.15rem; font-weight: 600; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
+        
+        .file-badge {
+            font-size: 0.7rem; padding: 2px 8px; border-radius: 6px; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .badge-pdf { background: #fee2e2; color: #b91c1c; }
+        .badge-docx { background: #dbeafe; color: #1d4ed8; }
+        .badge-image { background: #d1fae5; color: #047857; }
+        .badge-other { background: #fef3c7; color: #b45309; }
+
+        .header-actions { display: flex; gap: 8px; }
+        .btn-icon { 
+            width: 36px; height: 36px; 
+            border-radius: 10px; border: 1px solid var(--border); 
+            background: #ffffff; color: var(--text-muted); 
+            display: flex; align-items: center; justify-content: center; 
+            cursor: pointer; transition: all 0.2s;
+        }
+        .btn-icon:hover { background: var(--bg-preview); color: var(--primary); border-color: #cbd5e1; }
+
+        /* 预览内容区：占满剩余高度 */
+        .preview-content { 
+            flex: 1; 
+            overflow: auto; 
+            padding: 32px; 
+            display: flex; 
+            flex-direction: column; 
+            /* 确保高度撑满，避免留白 */
+            min-height: 0;
+        }
+        
+        .preview-placeholder { 
+            flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; 
+            text-align: center; animation: fadeIn 0.5s ease;
+        }
+        .placeholder-icon-group {
+            display: flex; gap: 8px; margin-bottom: 20px;
+        }
+        .placeholder-icon {
+            width: 64px; height: 64px; border-radius: 16px; background: #ffffff;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: center; font-size: 2rem; color: #cbd5e1;
+        }
+        .preview-placeholder h3 { font-size: 1.2rem; font-weight: 600; color: var(--text-main); margin-bottom: 8px; }
+        .preview-placeholder p { font-size: 0.9rem; color: var(--text-muted); max-width: 300px; line-height: 1.5; }
+
+        .preview-iframe-wrapper { 
+            flex: 1; display: flex; flex-direction: column; background: #ffffff; 
+            border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.04); border: 1px solid var(--border);
+            overflow: hidden; animation: fadeIn 0.4s ease;
+            min-height: 0; /* 保证flex容器内滚动正常 */
+        }
+        .iframe-container { flex: 1; overflow: auto; display: flex; justify-content: center; min-height: 0; }
+        iframe { width: 100%; height: 100%; min-height: 600px; border: none; }
+        
+        .docx-preview-container { width: 100%; height: 100%; padding: 40px; background: #ffffff; overflow: auto; }
+        .docx-content { line-height: 1.8; font-size: 16px; color: var(--text-main); max-width: 800px; margin: 0 auto; }
+
+        .status-message { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; }
+        .status-message i { font-size: 3rem; margin-bottom: 16px; }
+        .status-message .title { font-size: 1.1rem; font-weight: 600; margin-bottom: 8px; }
+        .status-message .desc { font-size: 0.9rem; color: var(--text-muted); max-width: 400px; line-height: 1.6; margin-bottom: 20px; }
+
+        .btn-download { 
+            display: inline-flex; align-items: center; gap: 8px; 
+            padding: 10px 24px; background: var(--primary); color: #ffffff; 
+            border-radius: 8px; text-decoration: none; font-weight: 500; font-size: 0.9rem;
+            transition: all 0.2s; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+        }
+        .btn-download:hover { background: var(--primary-hover); transform: translateY(-1px); box-shadow: 0 6px 16px rgba(37, 99, 235, 0.3); }
+
+        .loading-spinner { 
+            display: inline-block; width: 24px; height: 24px; 
+            border: 3px solid var(--border); border-radius: 50%; border-top-color: var(--primary); 
+            animation: spin 0.8s linear infinite; margin-bottom: 16px;
+        }
+        
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* 对于图片预览，确保图片适应容器 */
+        .preview-iframe-wrapper img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h2><i class="fas fa-layer-group"></i> CMAS 资料汇总</h2>
+            <div class="path-hint"><i class="fas fa-folder"></i> ../files/cmas/</div>
+        </div>
+        <div class="folder-list" id="folderList"></div>
+    </aside>
+
+    <main class="preview-area">
+        <div class="preview-header">
+            <div class="file-info">
+                <div class="file-icon-large" id="fileIcon"><i class="fas fa-file-alt icon-other"></i></div>
+                <div class="file-details">
+                    <div class="file-name" id="fileName">开迈斯资料库</div>
+                    <span id="fileBadge" style="display:none;"></span>
+                </div>
+            </div>
+            <div class="header-actions" id="headerActions" style="display: none;">
+                <div class="btn-icon" title="下载当前文件" onclick="downloadCurrentFile()"><i class="fas fa-download"></i></div>
+            </div>
+        </div>
+        
+        <div class="preview-content" id="previewContent">
+            <div class="preview-placeholder" id="placeholder">
+                <div class="placeholder-icon-group">
+                    <div class="placeholder-icon"><i class="fas fa-file-word"></i></div>
+                    <div class="placeholder-icon"><i class="fas fa-file-pdf"></i></div>
+                    <div class="placeholder-icon"><i class="fas fa-image"></i></div>
+                </div>
+                <h3>准备就绪，开始预览</h3>
+                <p>请在左侧展开分类，并点击具体的文件以查看详情和预览内容。</p>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    const BASE_PATH = '../files/cmas/'; 
+    
+    const FILE_TREE = {
+        "一汽奥迪": [
+            "开迈斯-奥迪首联话术_20260821.pdf",
+            "开迈斯-奥迪微信群话术_20261112.pdf",
+            "开迈斯-奥迪安装流程.png",
+            "开迈斯-奥迪评价二维码.png"
+        ],
+        "一汽奔腾": [
+            "开迈斯-奔腾首联话术_20260821.pdf",
+            "开迈斯-奔腾微信群话术_20260821.pdf",
+            "开迈斯-奔腾安装流程.png"
+        ],
+        "一汽大众": [
+            "开迈斯-大众首联话术_20260821.pdf",
+            "开迈斯-大众微信群话术_20261112.pdf",
+            "开迈斯-大众安装流程.png",
+            "开迈斯-大众问卷星二维码海报.png"
+        ],
+        "一汽捷达": [
+            "开迈斯-捷达首联话术(2026.10.26最新).pdf",
+            "开迈斯-捷达微信群话术20260821.pdf",
+            "开迈斯-捷达安装流程.png"
+        ],
+        "一汽红旗": [
+            "开迈斯-红旗首联话术.pdf",
+            "开迈斯-红旗微信群话术20261112.pdf",
+            "开迈斯-红旗安装流程.png",
+            "开迈斯-红旗客户满意度评价指导手册.pdf"
+        ],
+        "电商平台": [
+            "开迈斯-电商平台首联话术_20250605.pdf",
+            "开迈斯-电商平台微信群话术_20250605.pdf"
+        ],
+        "通用模板": [
+            "群名及群公告模版.pdf",
+            "申请模版最新版.xlsx"
+        ]
+    };
+
+    let activeFile = null;
+    let activeGroup = null;
+    const folderListEl = document.getElementById('folderList');
+    const fileNameEl = document.getElementById('fileName');
+    const fileBadgeEl = document.getElementById('fileBadge');
+    const fileIconEl = document.getElementById('fileIcon');
+    const previewContentEl = document.getElementById('previewContent');
+    const headerActionsEl = document.getElementById('headerActions');
+
+    function getFileType(fileName) {
+        const ext = fileName.split('.').pop().toLowerCase();
+        if (ext === 'pdf') return 'pdf';
+        if (ext === 'docx') return 'docx';
+        if (['png','jpg','jpeg','gif','webp','svg'].includes(ext)) return 'image';
+        return 'other';
+    }
+
+    function getIconClass(type) {
+        if (type === 'pdf') return 'fa-file-pdf icon-pdf';
+        if (type === 'docx') return 'fa-file-word icon-word';
+        if (type === 'image') return 'fa-file-image icon-img';
+        return 'fa-file-alt icon-other';
+    }
+
+    function renderSidebar() {
+        folderListEl.innerHTML = '';
+        
+        Object.keys(FILE_TREE).forEach((groupName) => {
+            const isOpen = activeGroup === groupName;
+            
+            const groupCard = document.createElement('div');
+            groupCard.className = `group-card ${isOpen ? 'is-open' : ''}`;
+            
+            const groupHeader = document.createElement('div');
+            groupHeader.className = 'group-header';
+            groupHeader.innerHTML = `
+                <div class="left">
+                    <i class="fas fa-folder${isOpen ? '-open' : ''}"></i>
+                    <span>${groupName}</span>
+                </div>
+                <i class="fas fa-chevron-right chevron"></i>
+            `;
+            
+            groupHeader.addEventListener('click', () => {
+                activeGroup = isOpen ? null : groupName;
+                renderSidebar();
+            });
+
+            const fileListContainer = document.createElement('div');
+            fileListContainer.className = 'file-list-container';
+            
+            const fileListInner = document.createElement('div');
+            fileListInner.className = 'file-list-inner';
+
+            FILE_TREE[groupName].forEach(fileName => {
+                const fileType = getFileType(fileName);
+                const isActive = activeFile === fileName;
+                
+                const fileItem = document.createElement('div');
+                fileItem.className = `file-item ${isActive ? 'active-file' : ''}`;
+                fileItem.innerHTML = `<i class="fas ${getIconClass(fileType)}"></i><span>${fileName}</span>`;
+                
+                fileItem.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    activeFile = fileName;
+                    activeGroup = groupName;
+                    renderPreview();
+                    renderSidebar();
+                });
+                
+                fileListInner.appendChild(fileItem);
+            });
+
+            fileListContainer.appendChild(fileListInner);
+            groupCard.appendChild(groupHeader);
+            groupCard.appendChild(fileListContainer);
+            folderListEl.appendChild(groupCard);
+        });
+    }
+
+    async function renderPreview() {
+        if (!activeFile) return;
+        
+        const fileName = activeFile;
+        const fileType = getFileType(fileName);
+        const fileUrl = BASE_PATH + encodeURIComponent(fileName);
+
+        fileNameEl.textContent = fileName;
+        
+        fileBadgeEl.style.display = 'inline-block';
+        fileBadgeEl.className = `file-badge badge-${fileType}`;
+        fileBadgeEl.textContent = fileType;
+
+        fileIconEl.innerHTML = `<i class="fas ${getIconClass(fileType)}"></i>`;
+        headerActionsEl.style.display = 'flex';
+
+        previewContentEl.innerHTML = '';
+
+        if (fileType === 'pdf') {
+            previewContentEl.innerHTML = `
+                <div class="preview-iframe-wrapper">
+                    <div class="iframe-container">
+                        <iframe src="${fileUrl}" title="PDF"></iframe>
+                    </div>
+                </div>
+            `;
+        } 
+        else if (fileType === 'image') {
+            // 图片预览：使用flex让图片居中，占满容器
+            previewContentEl.innerHTML = `
+                <div class="preview-iframe-wrapper" style="align-items:center; justify-content:center; padding:20px; background:#f8fafc; display: flex;">
+                    <img src="${fileUrl}" alt="${fileName}" style="max-width:100%; max-height:100%; object-fit:contain; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border-radius:8px;">
+                </div>
+            `;
+        }
+        else if (fileType === 'docx') {
+            previewContentEl.innerHTML = `
+                <div class="preview-iframe-wrapper">
+                    <div class="docx-preview-container" id="docxContent">
+                        <div class="status-message">
+                            <span class="loading-spinner"></span>
+                            <div class="desc">正在解析 Word 文档内容...</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            try {
+                const res = await fetch(fileUrl);
+                if (!res.ok) throw new Error('文件无法访问');
+                const arrayBuffer = await res.arrayBuffer();
+                const result = await mammoth.convertToHtml({ arrayBuffer });
+                document.getElementById('docxContent').innerHTML = `<div class="docx-content">${result.value}</div>`;
+            } catch (err) {
+                let errorMsg = err.message;
+                if (window.location.protocol === 'file:') {
+                    errorMsg = "由于浏览器安全策略，本地直接双击打开无法读取 Word 文档。请使用本地服务器（如 VS Code 的 Live Server），或直接下载查看。";
+                }
+                document.getElementById('docxContent').innerHTML = `
+                    <div class="status-message" style="color: #ef4444;">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <div class="title">预览解析失败</div>
+                        <div class="desc">${errorMsg}</div>
+                        <a href="${fileUrl}" download class="btn-download">
+                            <i class="fas fa-download"></i> 下载到本地查看
+                        </a>
+                    </div>
+                `;
+            }
+        } 
+        else {
+            previewContentEl.innerHTML = `
+                <div class="preview-iframe-wrapper" style="align-items:center; justify-content:center; background:#ffffff;">
+                    <div class="status-message" style="color: #64748b;">
+                        <i class="fas fa-file-invoice" style="color: #cbd5e1;"></i>
+                        <div class="title">暂不支持在线预览</div>
+                        <div class="desc">该文件格式（${fileType.toUpperCase()}）无法在浏览器中直接打开。请点击下方按钮下载后使用本地软件查看。</div>
+                        <a href="${fileUrl}" download class="btn-download">
+                            <i class="fas fa-download"></i> 下载文件到本地
+                        </a>
+                    </div>
+                </div>
+            `;
+        }
+    }
+
+    window.downloadCurrentFile = function() {
+        if (!activeFile) return;
+        const fileUrl = BASE_PATH + encodeURIComponent(activeFile);
+        const a = document.createElement('a');
+        a.href = fileUrl;
+        a.download = activeFile;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    }
+
+    renderSidebar();
+</script>
+</body>
+</html>

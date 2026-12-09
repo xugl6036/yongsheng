@@ -172,34 +172,10 @@
             overflow: hidden;
         }
 
-        /* 顶部导航栏 */
-        .top-header {
-            height: 60px;
-            background-color: #fff;
-            display: flex;
-            align-items: center;
-            padding: 0 20px;
-            border-bottom: 1px solid #eef0f4;
-        }
+        /* 顶部导航栏 —— 已移除，改为直接占满 */
+        /* 不再有 .top-header 样式，内容区直接从顶部开始 */
 
-        .toggle-btn {
-            font-size: 20px;
-            color: #555;
-            cursor: default;   /* 去掉手型 */
-            margin-right: 20px;
-        }
-
-        .breadcrumb {
-            color: #666;
-            font-size: 14px;
-            cursor: default;
-        }
-        .breadcrumb span {
-            margin: 0 8px;
-            color: #ccc;
-        }
-
-        /* 红框区域 (内嵌网页) */
+        /* 内容区域 — 去掉原先的 padding 和顶部栏后，占满整个右侧 */
         .content-body {
             flex: 1;
             padding: 15px;
@@ -222,6 +198,12 @@
             width: 100%;
             height: 100%;
             border: none;
+        }
+
+        /* 可选的细微调整：内容区顶部的间距保持美观 */
+        /* 若希望完全贴合顶部，可移除 content-body 的 padding-top */
+        .content-body {
+            padding: 15px; /* 保留四周间距，视觉更舒适；如希望完全无间距可改为0 */
         }
     </style>
 </head>
@@ -265,7 +247,7 @@
                 </ul>
             </li>
 
-            <!-- ✨ 新增：开迈斯 (位于效率和百宝箱之间) -->
+            <!-- 开迈斯 -->
             <li class="menu-item">
                 <div class="menu-title">
                     <i class="fa-solid fa-charging-station icon-left"></i>
@@ -293,7 +275,7 @@
                 </ul>
             </li>
 
-            <!-- 修图坊 (位于百宝箱和新手村之间) -->
+            <!-- 修图坊 -->
             <li class="menu-item">
                 <div class="menu-title">
                     <i class="fa-solid fa-palette icon-left"></i>
@@ -320,17 +302,9 @@
         </ul>
     </aside>
 
-    <!-- 右侧主体内容 -->
+    <!-- 右侧主体内容（无顶部栏，直接为内容区） -->
     <main class="main-content">
-        <!-- 顶部通栏 -->
-        <header class="top-header">
-            <i class="fa-solid fa-bars toggle-btn"></i>
-            <div class="breadcrumb" id="breadcrumb">
-                工作台 <span>/</span> 数据看板
-            </div>
-        </header>
-
-        <!-- 红框区域：用于内嵌网页 -->
+        <!-- 原先的 top-header 已移除，内容区直接铺满 -->
         <div class="content-body">
             <div class="iframe-container">
                 <!-- 默认加载数据看板链接 -->
@@ -345,7 +319,7 @@
         const subLinks = document.querySelectorAll('.sub-menu a');
         const iframe = document.getElementById('contentIframe');
 
-        // 1. 一级菜单手风琴逻辑（互斥展开）- 只有展开/收起功能，无联动
+        // 1. 一级菜单手风琴逻辑（互斥展开）
         menuItems.forEach(item => {
             const title = item.querySelector('.menu-title');
             title.addEventListener('click', () => {
@@ -363,7 +337,7 @@
             });
         });
 
-        // 2. 二级菜单点击：切换高亮、面包屑、并替换 iframe 内容
+        // 2. 二级菜单点击：切换高亮、更新面包屑（已移除面包屑，但保留变量逻辑不影响）
         subLinks.forEach(link => {
             link.addEventListener('click', function(e) {
                 e.preventDefault(); 
@@ -373,12 +347,8 @@
                 this.classList.add('active-sub');
 
                 // 获取绑定的数据
-                const titleText = this.getAttribute('data-title');
                 const url = this.getAttribute('data-url');
-                const parentMenuName = this.closest('.menu-item').querySelector('.menu-title span').innerText;
-
-                // 更新面包屑
-                document.getElementById('breadcrumb').innerHTML = `${parentMenuName} <span>/</span> ${titleText}`;
+                // 面包屑已移除，不再更新 DOM
 
                 // 替换右侧 iframe 的内容
                 iframe.src = url;

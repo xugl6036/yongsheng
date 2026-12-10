@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全屏内嵌标签页</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* 确保 body 铺满且没有滚动条 */
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden; 
+            background-color: #f5f7fa;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        /* --- 1. 内嵌网页容器：占满全屏 --- */
+        .iframe-wrapper {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+
+        .iframe-wrapper iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+
+        /* --- 2. 标签栏容器 --- */
+        .tabs-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 42px;
+            z-index: 999;
+            
+            display: flex;
+            align-items: center; /* 垂直居中 */
+            justify-content: space-between; /* 标签靠左，文字靠右 */
+            
+            background-color: #ffffff;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            border-bottom: 1px solid #eaedf1;
+            padding: 0 20px 0 10px; /* 右侧留出一点边距 */
+        }
+
+        /* 左侧标签按钮区 */
+        .tabs-left {
+            display: flex;
+            align-items: stretch;
+            height: 100%;
+            flex-shrink: 0; /* 防止被右侧文字挤压变形 */
+        }
+
+        .tab-btn {
+            position: relative;
+            padding: 0 24px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #64748b;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            transition: color 0.2s ease, background-color 0.2s ease;
+            white-space: nowrap;
+            outline: none;
+            display: flex;
+            align-items: center;
+        }
+
+        .tab-btn:hover {
+            color: #1e293b;
+            background-color: #f8fafc;
+        }
+
+        .tab-btn.active {
+            color: #2563eb;
+            font-weight: 600;
+        }
+
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background-color: #2563eb;
+            border-radius: 2px 2px 0 0;
+        }
+
+        /* 右侧文字/滚动提示区域 */
+        .ticker-area {
+            flex-grow: 1; /* 占据剩余全部空间 */
+            display: flex;
+            justify-content: flex-end; /* 默认靠右对齐 */
+            overflow: hidden; /* 超出隐藏 */
+            margin-left: 20px; /* 与标签保持距离 */
+            position: relative;
+            height: 100%;
+            align-items: center;
+        }
+
+        .ticker-text {
+            font-size: 13px;
+            color: #94a3b8; /* 使用浅灰色，不抢标签的视觉焦点 */
+            white-space: nowrap; /* 强制不换行 */
+        }
+
+        /* 当文字溢出时，触发的滚动动画 */
+        .ticker-text.scrolling {
+            /* 将内容往左位移，并不断循环 */
+            animation: marquee 20s linear infinite;
+            padding-left: 100%; /* 跑马灯标准开头 */
+        }
+
+        /* 鼠标悬停时暂停滚动，方便阅读 */
+        .ticker-area:hover .ticker-text.scrolling {
+            animation-play-state: paused;
+        }
+
+        @keyframes marquee {
+            0% {
+                transform: translateX(0);
+            }
+            100% {
+                transform: translateX(-100%);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. 内嵌网页（占满全屏） -->
+    <div class="iframe-wrapper">
+        <iframe id="contentFrame" src="about:blank"></iframe>
+    </div>
+
+    <!-- 2. 悬浮标签栏 -->
+    <div class="tabs-container">
+        <!-- 左侧标签区 -->
+        <div class="tabs-left">
+        <button class="tab-btn" data-src="https://www.kdocs.cn/wo/sl/v1Of2M3">妍伟吉利整改回传</button>
+    </div>
+
+        <!-- 右侧文字/滚动区 -->
+        <div class="ticker-area" id="tickerArea">
+            <span class="ticker-text" id="tickerText">
+                遇到驳回不必慌乱，问题本身不会打败你，逃避才会；找到症结，稳步行动，办法总比卡点多。
+            </span>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // --- 标签切换逻辑 ---
+            const tabButtons = document.querySelectorAll('.tab-btn');
+            const contentFrame = document.getElementById('contentFrame');
+
+            function switchTab(btn) {
+                tabButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const targetUrl = btn.getAttribute('data-src');
+                if (targetUrl) {
+                    contentFrame.src = targetUrl;
+                }
+            }
+
+            tabButtons.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    switchTab(this);
+                });
+            });
+
+            if (tabButtons.length > 0) {
+                tabButtons[0].click();
+            }
+
+            // --- 右侧文字溢出检测（判断是否需要滚动） ---
+            const tickerArea = document.getElementById('tickerArea');
+            const tickerText = document.getElementById('tickerText');
+
+            function checkOverflow() {
+                // 每次检测前先重置样式
+                tickerText.classList.remove('scrolling');
+                
+                // 如果父容器宽度 小于 文字实际宽度，说明放不下，需要滚动
+                // （微调 5px 防止偶尔的浏览器舍入误差）
+                if (tickerArea.clientWidth < tickerText.scrollWidth + 5) {
+                    // 加上 scrolling 类触发动画
+                    tickerText.classList.add('scrolling');
+                }
+            }
+
+            // 页面加载完成后延迟一点点检测，确保字体渲染完毕
+            setTimeout(checkOverflow, 100);
+            
+            // 窗口大小改变时重新检测
+            window.addEventListener('resize', checkOverflow);
+        });
+    </script>
+</body>
+</html>

@@ -3,27 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>充电桩安装照片墙</title>
+    <title>妍伟平台·充电桩完工照片收集打包工具</title>
     <!-- 引入 JSZip 库，用于前端生成压缩包 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
-        body { background: #f4f7fc; padding: 40px 20px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
-
-        /* ================= 顶部标签栏 ================= */
-        .tab-container { display: flex; justify-content: center; margin-bottom: 30px; width: 100%; }
-        .tabs {
-            display: flex; background: #ffffff; border-radius: 40px; padding: 6px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04); gap: 4px;
+        * {
+            margin: 0; padding: 0; box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none;
+            -webkit-touch-callout: none;
         }
-        .tab-btn {
-            background: transparent; border: none; padding: 10px 30px; border-radius: 30px;
-            font-size: 15px; color: #5c6b8a; cursor: pointer; transition: all 0.2s ease; font-weight: 500;
+        body {
+            background: #f4f7fc; padding: 40px 20px 60px;
+            display: flex; flex-direction: column; align-items: center; min-height: 100vh;
+            cursor: default;
         }
-        .tab-btn:hover { color: #1e3a8a; }
-        .tab-btn.active {
-            background: #f0f5ff; color: #3b82f6; font-weight: 600; box-shadow: 0 2px 8px rgba(59, 130, 246, 0.1);
-        }
+        /* 禁止复制、光标——所有文本都不显示可编辑光标 */
+        input, textarea, [contenteditable] { user-select: text; cursor: text; }
+        /* 按钮、可点击区域显式光标 */
+        button, .brand-selector-trigger, .pack-btn, .help-btn, .zoom-btn,
+        .brand-option, .brand-modal-close, .modal-actions .btn, .lightbox-close,
+        .help-close-btn { cursor: pointer; }
 
         /* ================= 主体内容卡片 ================= */
         .main-card {
@@ -31,18 +31,42 @@
             padding: 30px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04); display: flex; flex-direction: column;
         }
 
-        /* 头部：标题 + 注意事项 + 打包按钮 */
-        .header-row {
-            display: flex; align-items: center; gap: 20px; margin-bottom: 30px;
-            padding-bottom: 20px; border-bottom: 1px solid #edf2f7;
+        /* ================= 固定顶部标题栏 ================= */
+        .fixed-header {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: #ffffff;
+            padding: 16px 30px;
+            margin: -30px -30px 20px -30px;
+            border-radius: 20px 20px 0 0;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: nowrap;
+            border-bottom: 1px solid #edf2f7;
         }
-        .brand-title { font-size: 1.8rem; font-weight: 800; color: #1e293b; white-space: nowrap; }
+
+        /* 品牌选择按钮（触发器） */
+        .brand-selector-trigger {
+            display: flex; align-items: center; gap: 8px;
+            background: #f0f5ff; border: 1px solid #dbeafe;
+            padding: 10px 20px; border-radius: 30px;
+            font-size: 0.95rem; font-weight: 600; color: #1e3a8a;
+            transition: 0.2s; white-space: nowrap; flex-shrink: 0;
+        }
+        .brand-selector-trigger:hover { background: #e0eaff; }
+        .brand-selector-trigger::after {
+            content: '▼'; font-size: 0.7rem; margin-left: 4px; color: #3b82f6;
+        }
 
         /* 注意事项（单行） */
         .notice-box {
             flex: 1; background: #fef8e7; border-left: 4px solid #f59e0b; padding: 12px 16px;
             border-radius: 8px; font-size: 0.9rem; color: #5e4b2b;
             display: flex; align-items: center; gap: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            min-width: 0;
         }
         .notice-box strong {
             color: #b45309; font-size: 0.8rem; background: #fef3c7; padding: 3px 10px; border-radius: 12px; flex-shrink: 0;
@@ -53,9 +77,20 @@
         .pack-btn {
             background: #f0f5ff; border: 1px solid #dbeafe; padding: 10px 20px; border-radius: 30px;
             font-size: 0.95rem; font-weight: 600; color: #1e3a8a; display: flex; align-items: center; gap: 8px;
-            cursor: pointer; transition: 0.2s; white-space: nowrap; flex-shrink: 0;
+            transition: 0.2s; white-space: nowrap; flex-shrink: 0;
         }
         .pack-btn:hover { background: #e0eaff; }
+
+        /* 圆形帮助按钮 */
+        .help-btn {
+            width: 38px; height: 38px; border-radius: 50%;
+            background: #f0f5ff; border: 1px solid #dbeafe;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.15rem; color: #1e3a8a; font-weight: 700;
+            transition: 0.2s; flex-shrink: 0;
+            line-height: 1;
+        }
+        .help-btn:hover { background: #e0eaff; transform: scale(1.05); }
 
         /* ================= 照片墙内容区 ================= */
         .stage-section { margin-bottom: 35px; }
@@ -75,7 +110,7 @@
 
         /* 竖向照片框 */
         .photo-slot {
-            display: flex; flex-direction: column; align-items: center; cursor: pointer; position: relative;
+            display: flex; flex-direction: column; align-items: center; position: relative;
         }
         .photo-preview {
             width: 100%; aspect-ratio: 3 / 4.5; background: #f8fafc;
@@ -87,7 +122,10 @@
         .photo-slot.drag-over .photo-preview { border-color: #22c55e; background: #f0fdf4; border-style: solid; }
         
         .photo-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
-        
+
+        /* 上传框可点击 */
+        .photo-preview:not(:has(img)) { cursor: pointer; }
+
         /* SVG 占位图标 */
         .placeholder-icon svg {
             width: 32px; height: 32px; fill: #94a3b8; margin-bottom: 8px; transition: fill 0.2s;
@@ -102,16 +140,17 @@
             overflow: hidden; word-break: break-all; font-weight: 700; height: 2.6em; 
         }
 
-        /* ================= 右下角悬浮放大镜图标 ================= */
+        /* ================= 右下角悬浮放大镜图标（修复显示问题） ================= */
         .zoom-btn {
             position: absolute; bottom: 8px; right: 8px; width: 32px; height: 32px;
             background: rgba(255, 255, 255, 0.9); border-radius: 50%;
             display: none; align-items: center; justify-content: center;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.15); cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
             transition: transform 0.2s, background 0.2s; z-index: 10; color: #1e293b; font-size: 1.1rem;
         }
         .zoom-btn:hover { background: #ffffff; transform: scale(1.1); }
-        .photo-preview:has(img) ~ .zoom-btn { display: flex; }
+        /* 只要 preview 内有 img，就显示后面的 zoom-btn */
+        .photo-preview.has-image .zoom-btn { display: flex; }
 
         .file-input { display: none; }
 
@@ -133,10 +172,10 @@
             position: absolute; top: -40px; right: -40px; width: 40px; height: 40px;
             background: rgba(255,255,255,0.2); border-radius: 50%;
             display: flex; align-items: center; justify-content: center;
-            color: white; font-size: 24px; cursor: pointer; transition: background 0.2s;
+            color: white; font-size: 24px; transition: background 0.2s;
         }
 
-        /* ================= 命名压缩包弹窗 ================= */
+        /* ================= 通用弹窗遮罩 ================= */
         .modal-overlay {
             position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
             background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(2px); z-index: 2500;
@@ -165,11 +204,44 @@
         .ext-text { background: #f1f5f9; padding: 10px 14px; color: #64748b; font-size: 0.95rem; border-left: 1px solid #cbd5e1; }
 
         .modal-actions { display: flex; justify-content: flex-end; gap: 12px; }
-        .btn { padding: 10px 20px; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; border: none; transition: 0.2s; }
+        .btn { padding: 10px 20px; border-radius: 8px; font-size: 0.95rem; font-weight: 600; border: none; transition: 0.2s; }
         .btn-cancel { background: #f1f5f9; color: #475569; }
         .btn-cancel:hover { background: #e2e8f0; }
         .btn-confirm { background: #3b82f6; color: white; }
         .btn-confirm:hover { background: #2563eb; }
+
+        /* ================= 使用说明弹窗（不滚动页面） ================= */
+        .help-modal-box {
+            background: #ffffff; width: 520px; max-width: 92vw; border-radius: 20px;
+            padding: 28px 28px 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.12);
+            transform: translateY(20px); transition: transform 0.2s ease;
+            max-height: 80vh; overflow-y: auto;
+        }
+        .modal-overlay.active .help-modal-box { transform: translateY(0); }
+        .help-title {
+            font-size: 1.25rem; font-weight: 700; color: #1e293b; margin-bottom: 16px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .help-title span { font-size: 1.4rem; }
+        .help-section { margin-bottom: 18px; }
+        .help-section h4 {
+            font-size: 0.95rem; font-weight: 700; color: #1e3a8a; margin-bottom: 8px;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .help-section p, .help-section li {
+            font-size: 0.88rem; color: #475569; line-height: 1.7;
+        }
+        .help-section ul { padding-left: 20px; }
+        .help-section li { margin-bottom: 4px; }
+        .help-tip {
+            background: #f0f9ff; border-left: 3px solid #38bdf8; border-radius: 6px;
+            padding: 10px 14px; font-size: 0.85rem; color: #0c4a6e; margin-top: 8px;
+        }
+        .help-close-btn {
+            width: 100%; padding: 12px; background: #3b82f6; border: none; border-radius: 12px;
+            font-size: 0.95rem; font-weight: 600; color: white; margin-top: 8px; transition: 0.2s;
+        }
+        .help-close-btn:hover { background: #2563eb; }
 
         /* Toast 提示 */
         .toast-message {
@@ -179,32 +251,77 @@
             box-shadow: 0 4px 12px rgba(0,0,0,0.15);
         }
         .toast-message.show { opacity: 1; }
+
+        /* ================= 品牌弹窗选择器 ================= */
+        .brand-modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(2px); z-index: 2600;
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+        }
+        .brand-modal-overlay.active { opacity: 1; pointer-events: auto; }
+
+        .brand-modal-box {
+            background: #ffffff; width: 360px; border-radius: 20px; padding: 24px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.12); transform: translateY(20px); transition: transform 0.2s ease;
+        }
+        .brand-modal-overlay.active .brand-modal-box { transform: translateY(0); }
+
+        .brand-modal-title {
+            font-size: 1.2rem; font-weight: 700; color: #1e293b; margin-bottom: 16px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .brand-modal-title span { font-size: 1.3rem; }
+
+        .brand-list {
+            display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px;
+        }
+        .brand-option {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px 18px; background: #f8fafc; border-radius: 12px;
+            font-size: 1rem; font-weight: 500; color: #1e293b;
+            transition: background 0.15s, transform 0.1s; border: 1px solid transparent;
+        }
+        .brand-option:hover { background: #eff6ff; border-color: #bfdbfe; }
+        .brand-option.active {
+            background: #e0eaff; border-color: #3b82f6; color: #1e3a8a; font-weight: 700;
+        }
+        .brand-option .check-icon {
+            font-size: 1.2rem; color: #3b82f6; visibility: hidden;
+        }
+        .brand-option.active .check-icon { visibility: visible; }
+
+        .brand-modal-close {
+            width: 100%; padding: 12px; background: #f1f5f9; border: none; border-radius: 12px;
+            font-size: 0.95rem; font-weight: 600; color: #475569; transition: background 0.2s;
+        }
+        .brand-modal-close:hover { background: #e2e8f0; }
+
+        /* 防止弹窗打开时页面滚动（通过 body 类名控制） */
+        body.modal-open { overflow: hidden; }
     </style>
 </head>
 <body>
 
-    <!-- 顶部标签栏 -->
-    <div class="tab-container">
-        <div class="tabs" id="tabNav">
-            <button class="tab-btn active" data-brand="吉利">吉利</button>
-            <button class="tab-btn" data-brand="深蓝">深蓝</button>
-            <button class="tab-btn" data-brand="启源">启源</button>
-            <button class="tab-btn" data-brand="阿维塔">阿维塔</button>
-            <button class="tab-btn" data-brand="小鹏">小鹏</button>
-        </div>
-    </div>
-
     <!-- 主体内容 -->
     <div class="main-card">
-        <div class="header-row">
-            <div class="brand-title" id="currentBrandTitle"></div>
+        <!-- 固定顶部标题栏 -->
+        <div class="fixed-header">
+            <!-- 品牌选择触发器（显示当前品牌） -->
+            <div class="brand-selector-trigger" id="brandSelectorTrigger">
+                <span id="brandSelectorLabel">吉利</span>
+            </div>
+            <!-- 注意事项气泡 -->
             <div class="notice-box">
                 <strong>注意</strong>
                 <span class="notice-text" id="currentNoticeText"></span>
             </div>
+            <!-- 打包按钮 -->
             <button class="pack-btn" id="globalPackBtn">
                 📦 打包照片(ZIP)
             </button>
+            <!-- 帮助按钮 -->
+            <button class="help-btn" id="helpBtn" title="使用说明">❓</button>
         </div>
         <div id="photoWallContent"></div>
     </div>
@@ -231,6 +348,60 @@
         </div>
     </div>
 
+    <!-- 品牌选择弹窗 -->
+    <div class="brand-modal-overlay" id="brandModalOverlay">
+        <div class="brand-modal-box">
+            <div class="brand-modal-title">
+                <span>🚗</span> 选择品牌
+            </div>
+            <div class="brand-list" id="brandListContainer">
+                <!-- 动态渲染品牌选项 -->
+            </div>
+            <button class="brand-modal-close" id="brandModalCloseBtn">关闭</button>
+        </div>
+    </div>
+
+    <!-- 使用说明弹窗 -->
+    <div class="modal-overlay" id="helpModalOverlay">
+        <div class="help-modal-box">
+            <div class="help-title"><span>📖</span> 充电桩照片墙 · 使用说明</div>
+
+            <div class="help-section">
+                <h4>🚗 品牌切换</h4>
+                <p>点击顶部左侧的「品牌按钮」（如“吉利”），弹出品牌选择器，选择对应品牌后照片墙会自动切换为对应的拍摄清单和注意事项。</p>
+            </div>
+
+            <div class="help-section">
+                <h4>📸 上传照片</h4>
+                <ul>
+                    <li><strong>点击上传</strong>：点击任意虚线照片框，选择本地图片上传。</li>
+                    <li><strong>拖拽上传</strong>：将图片直接拖拽到照片框内即可完成上传。</li>
+                    <li><strong>放大查看</strong>：已上传照片右下角会出现 🔎 图标，点击可全屏预览。</li>
+                    <li><strong>删除照片</strong>：在已上传的照片上<strong>右键点击</strong>即可删除，恢复为空白占位状态。</li>
+                </ul>
+            </div>
+
+            <div class="help-section">
+                <h4>📦 打包下载</h4>
+                <p>点击顶部「📦 打包照片(ZIP)」按钮，输入压缩包名称后即可将当前品牌下所有已上传的照片打包下载。</p>
+                <div class="help-tip">
+                    💡 文件命名规则：<code>品牌_阶段_任务名.扩展名</code>，例如：<code>吉利_安装前_吉利铭牌.png</code>，方便归档整理。
+                </div>
+            </div>
+
+            <div class="help-section">
+                <h4>⚠️ 温馨提示</h4>
+                <ul>
+                    <li>照片仅保存在浏览器本地，刷新页面后会上传记录清空，请及时打包保存。</li>
+                    <li>建议每完成一个阶段（安装前/中/后/表单）就及时打包备份。</li>
+                    <li>拖拽上传仅支持图片格式（jpg / png / webp 等）。</li>
+                </ul>
+            </div>
+
+            <button class="help-close-btn" id="helpCloseBtn">我知道了</button>
+        </div>
+    </div>
+
     <div class="toast-message" id="toastMessage"></div>
 
     <script>
@@ -240,46 +411,51 @@
                 '吉利': {
                     notice: '外箱标签3.0H和TSM自带漏保、其他师傅提供TSM漏保，安装前核验行驶证后再施工；商城订单无需带桩上门、无需核验权益',
                     before: ['吉利开箱','行驶证/购车发票',  '吉利铭牌','证件铭牌合照', '吉利充电卡', '线缆品牌规格', '管材型号'],
-                    during: ['接地针(收费拍照)', '电缆横截面', '米标始端', '米标末端', '漏保回弯', '表端回弯', '取电点完工', '漏保完工(TSM)', '接地完工(套管)', '接地完工(端子)'],
-                    after: ['走线图(全景)', '走线图①表', '走线图②中间', '走线图③桩', '吉利近景', '吉利远景', '吉利完工', '模拟测试'],
+                    during: ['接地针(收费拍照)', '电缆横截面(背景空开或漏保)', '米标始端', '米标末端', '漏保回弯', '表端回弯', '取电点完工', '漏保完工(TSM)', '接地完工(套管)', '接地完工(端子)'],
+                    after: ['走线图(全景10米内一张就行)', '走线图①表', '走线图②中间', '走线图③桩', '吉利近景(桩体logo+漏保盒小贴士+枪托)', '吉利远景(车位与桩全貌)', '吉利完工(桩前2米拍到地面墙面)', '模拟测试'],
                     form: ['免责(需水印)', '勘测单', '竣工单', '增项单']
                 },
                 '深蓝': {
                     notice: '暂无特殊要求',
                     before: ['勘测取电点','勘测车位','行驶证/购车发票', '深蓝铭牌', '线缆品牌规格'],
                     during: ['米标始端', '米标末端', '电缆横截面', '三芯线侧面', '漏保完工', '取电点完工', '接地针', '接地完工(套管)', '接地完工(端子)'],
-                    after: ['走线图(全景)', '走线图①表', '走线图②中间', '走线图③桩', '长安近景', '长安远景', '长安完工', '模拟试充', '信号测试', 'APP好评'],
+                    after: ['走线图(全景10米内一张就行)', '走线图①表+表后出线', '走线图②中间路径', '走线图③桩+桩前进线','长安近景(桩体logo+漏保盒+报修吊牌)', '长安远景(车位与桩全貌)', '长安完工(桩前2米拍到地面墙面)', '模拟试充', '信号测试', 'APP好评'],
                     form: ['免责单', '勘测单', '竣工单', '报价单']
                 },
                 '启源': {
                     notice: '暂无特殊要求',
                     before: ['勘测取电点','勘测车位','启源铭牌', '线缆品牌规格'],
                     during: ['米标始端', '米标末端', '电缆横截面', '三芯线侧面', '漏保完工', '取电点完工', '接地针', '接地完工(套管)', '接地完工(端子)'],
-                    after: ['走线图(全景)', '走线图①表', '走线图②中间', '走线图③桩', '长安近景', '长安远景', '长安完工', '模拟试充', '信号测试', 'APP好评'],
+                    after: ['走线图(全景10米内一张就行)', '走线图①表+表后出线', '走线图②中间路径', '走线图③桩+桩前进线', '长安近景(桩体logo+漏保盒+报修吊牌)', '长安远景(车位与桩全貌)', '长安完工(桩前2米拍到地面墙面)', '模拟试充', '信号测试', 'APP好评'],
                     form: ['免责单', '勘测单', '竣工单', '报价单']
                 },
                 '阿维塔': {
                     notice: '暂无特殊要求',
                     before: ['勘测取电点','勘测车位','启源铭牌', '线缆品牌规格'],
                     during: ['米标始端', '米标末端', '电缆横截面', '三芯线侧面', '漏保完工', '取电点完工', '接地针', '接地完工(套管)', '接地完工(端子)'],
-                    after: ['走线图(全景)', '走线图①表', '走线图②中间', '走线图③桩', '长安近景', '长安远景', '长安完工', '模拟试充', '信号测试', 'APP好评'],
+                    after: ['走线图(全景10米内一张就行)', '走线图①表+表后出线', '走线图②中间路径', '走线图③桩+桩前进线', '长安近景(桩体logo+漏保盒+报修吊牌)', '长安远景(车位与桩全貌)', '长安完工(桩前2米拍到地面墙面)', '模拟试充', '信号测试', 'APP好评'],
                     form: ['免责单', '勘测单', '竣工单', '报价单']
                 },
                 '小鹏': {
                     notice: '骁龙需要行驶证或身份证，商城订单无需核验；30米接地免费，0米接地收费',
-                    before: ['勘测车位', '安装方案', '行驶证/身份证', '开工照片', '小鹏铭牌'],
-                    during: ['米标始端', '米标末端', '漏保上端', '空开下端', '漏保完工', '取电点完工', '接地完工(套管)', '接地完工(端子)', '摇表绝缘', '接地电阻', '漏保电压', '外观防护'],
-                    after: ['走线图(全景)', '走线图①表', '走线图②中间', '走线图③桩', '近景照片', '远景照片', '师傅合影'],
+                    before: ['勘测车位', '安装方案', '权益订单需要行驶证/身份证', '开工照片', '小鹏铭牌'],
+                    during: ['米标始端', '米标末端', '漏保上端漏铜', '空开下端漏铜', '漏保完工', '取电点完工', '配电箱全貌', '接地完工(套管)', '接地完工(端子)', '摇表绝缘', '接地电阻', '漏保电压', '外观防护'],
+                    after: ['走线图(全景10米内一张就行)', '走线图①表+表后出线', '走线图②中间路径', '走线图③桩+桩前进线',  '近景照片(桩体亮灯+漏保盒)', '远景照片(车位与桩全貌)', '师傅合影'],
                     form: ['免责单', '勘测单', '竣工单', '报价单', '风险告知书']
                 }
             };
 
             // DOM 元素
-            const currentBrandTitle = document.getElementById('currentBrandTitle');
             const currentNoticeText = document.getElementById('currentNoticeText');
             const photoWallContent = document.getElementById('photoWallContent');
-            const tabButtons = document.querySelectorAll('.tab-btn');
             const toastEl = document.getElementById('toastMessage');
+            
+            // 品牌选择相关
+            const brandSelectorTrigger = document.getElementById('brandSelectorTrigger');
+            const brandSelectorLabel = document.getElementById('brandSelectorLabel');
+            const brandModalOverlay = document.getElementById('brandModalOverlay');
+            const brandListContainer = document.getElementById('brandListContainer');
+            const brandModalCloseBtn = document.getElementById('brandModalCloseBtn');
             
             // 放大弹窗元素
             const lightboxOverlay = document.getElementById('lightboxOverlay');
@@ -292,23 +468,72 @@
             const modalCancelBtn = document.getElementById('modalCancelBtn');
             const modalConfirmBtn = document.getElementById('modalConfirmBtn');
 
+            // 帮助弹窗
+            const helpModalOverlay = document.getElementById('helpModalOverlay');
+            const helpBtn = document.getElementById('helpBtn');
+            const helpCloseBtn = document.getElementById('helpCloseBtn');
+
             // 暂存上传的文件
             const uploadedFilesMap = new Map();
+
+            // 当前品牌
+            let currentBrand = '吉利';
 
             // ==================== 工具函数 ====================
             function uid() { return Math.random().toString(36).substring(2, 10); }
 
+            // 打开弹窗时禁止背景滚动
+            function lockScroll() { document.body.classList.add('modal-open'); }
+            function unlockScroll() { document.body.classList.remove('modal-open'); }
+
+            // 显示图片并保存文件
             function displayImage(file, previewDiv, slotId) {
                 uploadedFilesMap.set(slotId, file);
                 const reader = new FileReader();
                 reader.onload = (ev) => {
+                    // 清空预览区，重建图片和放大按钮
                     previewDiv.innerHTML = '';
+
                     const img = document.createElement('img');
                     img.src = ev.target.result;
                     img.alt = '照片';
+                    img.draggable = false;
+                    img.addEventListener('dragstart', e => e.preventDefault());
                     previewDiv.appendChild(img);
+
+                    // 添加放大按钮
+                    const zoomBtn = document.createElement('div');
+                    zoomBtn.className = 'zoom-btn';
+                    zoomBtn.innerHTML = '🔎';
+                    zoomBtn.title = '放大查看';
+                    zoomBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const imgEl = previewDiv.querySelector('img');
+                        if (imgEl) {
+                            lightboxImg.src = imgEl.src;
+                            lightboxOverlay.classList.add('active');
+                        }
+                    });
+                    previewDiv.appendChild(zoomBtn);
+
+                    // 标记已上传（控制放大镜显示）
+                    previewDiv.classList.add('has-image');
                 };
                 reader.readAsDataURL(file);
+            }
+
+            // 删除照片
+            function removePhoto(previewDiv, slotId) {
+                uploadedFilesMap.delete(slotId);
+                previewDiv.classList.remove('has-image');
+                previewDiv.innerHTML = `
+                    <div class="placeholder-icon">
+                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M19 3H5C3.89543 3 3 3.89543 3 5V19C3 20.1046 3.89543 21 5 21H19C20.1046 21 21 20.1046 21 19V5C21 3.89543 20.1046 3 19 3ZM5 19V15.5L8.5 12L12.5 16L16 12.5L19 15.5V19H5ZM8 8C8 6.89543 8.89543 6 10 6C11.1046 6 12 6.89543 12 8C12 9.10457 11.1046 10 10 10C8.89543 10 8 9.10457 8 8Z"/>
+                        </svg>
+                    </div>
+                    <span class="hint-text">点击/拖拽</span>`;
+                showToast('已删除照片');
             }
 
             // 渲染单个照片框
@@ -336,11 +561,11 @@
                 labelDiv.className = 'photo-label';
                 labelDiv.textContent = labelText || '';
 
+                // 放大按钮（初始隐藏，通过 has-image 控制显示）
                 const zoomBtn = document.createElement('div');
                 zoomBtn.className = 'zoom-btn';
                 zoomBtn.innerHTML = '🔎';
                 zoomBtn.title = '放大查看';
-                
                 zoomBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
                     const img = previewDiv.querySelector('img');
@@ -349,37 +574,35 @@
                         lightboxOverlay.classList.add('active');
                     }
                 });
-
                 previewDiv.appendChild(zoomBtn);
-                slotDiv.appendChild(previewDiv);
-                slotDiv.appendChild(labelDiv);
 
-                const fileInput = document.createElement('input');
-                fileInput.type = 'file';
-                fileInput.accept = 'image/*';
-                fileInput.className = 'file-input';
-                slotDiv.appendChild(fileInput);
-
-                slotDiv.addEventListener('click', (e) => {
-                    if (e.target === fileInput || e.target.closest('.zoom-btn')) return;
+                // 点击预览框上传（没有图片时才触发）
+                previewDiv.addEventListener('click', (e) => {
+                    if (e.target.closest('.zoom-btn')) return;
+                    const hasImg = previewDiv.querySelector('img');
+                    if (hasImg) return;
                     fileInput.click();
                 });
 
-                fileInput.addEventListener('change', (e) => {
-                    const file = fileInput.files[0];
-                    if (file) displayImage(file, previewDiv, slotId);
-                    fileInput.value = '';
+                // 右键删除（有图片时）
+                previewDiv.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (previewDiv.querySelector('img')) {
+                        removePhoto(previewDiv, slotId);
+                    }
                 });
 
-                slotDiv.addEventListener('dragover', (e) => {
+                // 拖拽上传
+                previewDiv.addEventListener('dragover', (e) => {
                     e.preventDefault(); e.stopPropagation();
                     slotDiv.classList.add('drag-over');
                 });
-                slotDiv.addEventListener('dragleave', (e) => {
+                previewDiv.addEventListener('dragleave', (e) => {
                     e.preventDefault(); e.stopPropagation();
                     slotDiv.classList.remove('drag-over');
                 });
-                slotDiv.addEventListener('drop', (e) => {
+                previewDiv.addEventListener('drop', (e) => {
                     e.preventDefault(); e.stopPropagation();
                     slotDiv.classList.remove('drag-over');
                     const files = e.dataTransfer.files;
@@ -387,6 +610,22 @@
                         displayImage(files[0], previewDiv, slotId);
                     }
                 });
+
+                // 隐藏的文件输入
+                const fileInput = document.createElement('input');
+                fileInput.type = 'file';
+                fileInput.accept = 'image/*';
+                fileInput.className = 'file-input';
+                slotDiv.appendChild(fileInput);
+
+                fileInput.addEventListener('change', () => {
+                    const file = fileInput.files[0];
+                    if (file) displayImage(file, previewDiv, slotId);
+                    fileInput.value = '';
+                });
+
+                slotDiv.appendChild(previewDiv);
+                slotDiv.appendChild(labelDiv);
 
                 return slotDiv;
             }
@@ -411,7 +650,8 @@
             function renderBrand(brandName) {
                 const data = brandsData[brandName];
                 if (!data) return;
-                currentBrandTitle.textContent = brandName;
+                currentBrand = brandName;
+                brandSelectorLabel.textContent = brandName;
                 currentNoticeText.textContent = data.notice;
                 currentNoticeText.title = data.notice;
                 photoWallContent.innerHTML = '';
@@ -422,13 +662,44 @@
                 photoWallContent.appendChild(renderStage('表单', 'form', data.form, brandName));
             }
 
-            // ==================== 标签切换 ====================
-            tabButtons.forEach(btn => {
-                btn.addEventListener('click', () => {
-                    tabButtons.forEach(b => b.classList.remove('active'));
-                    btn.classList.add('active');
-                    renderBrand(btn.dataset.brand);
+            // ==================== 品牌弹窗选择器 ====================
+            function buildBrandList() {
+                brandListContainer.innerHTML = '';
+                const brands = Object.keys(brandsData);
+                brands.forEach(brand => {
+                    const option = document.createElement('div');
+                    option.className = `brand-option${brand === currentBrand ? ' active' : ''}`;
+                    option.dataset.brand = brand;
+                    option.innerHTML = `${brand} <span class="check-icon">✓</span>`;
+                    option.addEventListener('click', () => {
+                        document.querySelectorAll('.brand-option').forEach(el => el.classList.remove('active'));
+                        option.classList.add('active');
+                        renderBrand(brand);
+                        closeBrandModal();
+                    });
+                    brandListContainer.appendChild(option);
                 });
+            }
+
+            function openBrandModal() {
+                buildBrandList();
+                brandModalOverlay.classList.add('active');
+                lockScroll();
+            }
+            function closeBrandModal() {
+                brandModalOverlay.classList.remove('active');
+                unlockScroll();
+            }
+
+            brandSelectorTrigger.addEventListener('click', openBrandModal);
+            brandModalCloseBtn.addEventListener('click', closeBrandModal);
+            brandModalOverlay.addEventListener('click', (e) => {
+                if (e.target === brandModalOverlay) closeBrandModal();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && brandModalOverlay.classList.contains('active')) {
+                    closeBrandModal();
+                }
             });
 
             // 初始渲染
@@ -445,48 +716,57 @@
                 }
             });
 
+            // ==================== 帮助弹窗（打开时禁止页面滚动） ====================
+            function openHelpModal() {
+                helpModalOverlay.classList.add('active');
+                lockScroll();
+            }
+            function closeHelpModal() {
+                helpModalOverlay.classList.remove('active');
+                unlockScroll();
+            }
+
+            helpBtn.addEventListener('click', openHelpModal);
+            helpCloseBtn.addEventListener('click', closeHelpModal);
+            helpModalOverlay.addEventListener('click', (e) => {
+                if (e.target === helpModalOverlay) closeHelpModal();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && helpModalOverlay.classList.contains('active')) {
+                    closeHelpModal();
+                }
+            });
+
             // ==================== 命名弹窗逻辑 ====================
-            // 打开命名弹窗
             document.getElementById('globalPackBtn').addEventListener('click', () => {
-                // 检查是否有照片
                 if (uploadedFilesMap.size === 0) {
-                    showToast(`当前「${currentBrandTitle.textContent}」没有已上传的照片，无法打包`);
+                    showToast(`当前「${currentBrand}」没有已上传的照片，无法打包`);
                     return;
                 }
-                
-                // 生成默认文件名
                 const today = new Date().toISOString().slice(0, 10);
-                zipNameInput.value = `${currentBrandTitle.textContent}_安装照片_${today}`;
-                
-                // 显示弹窗
+                zipNameInput.value = `${currentBrand}_安装照片_${today}`;
                 nameModalOverlay.classList.add('active');
-                // 聚焦并全选输入框内容
+                lockScroll();
                 setTimeout(() => {
                     zipNameInput.focus();
                     zipNameInput.select();
                 }, 100);
             });
 
-            // 关闭弹窗
             function closeNameModal() {
                 nameModalOverlay.classList.remove('active');
+                unlockScroll();
             }
-
             modalCancelBtn.addEventListener('click', closeNameModal);
-
-            // 点击遮罩层关闭
             nameModalOverlay.addEventListener('click', (e) => {
                 if (e.target === nameModalOverlay) closeNameModal();
             });
-
-            // 回车确认
             zipNameInput.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') {
                     modalConfirmBtn.click();
                 }
             });
 
-            // 确认打包
             modalConfirmBtn.addEventListener('click', async () => {
                 let finalName = zipNameInput.value.trim();
                 if (!finalName) {
@@ -494,8 +774,6 @@
                     zipNameInput.focus();
                     return;
                 }
-                
-                // 防止用户自己加了 .zip，重复后缀
                 if (finalName.toLowerCase().endsWith('.zip')) {
                     finalName = finalName.slice(0, -4);
                 }
@@ -504,20 +782,15 @@
                 showToast('正在打包照片，请稍候...');
 
                 const zip = new JSZip();
-                
-                // 遍历暂存的文件进行打包
                 uploadedFilesMap.forEach((file, slotId) => {
-                    // 根据 slotId 找 DOM 节点提取信息
                     const slotDiv = document.querySelector(`[data-slot-id="${slotId}"]`);
                     if (slotDiv) {
                         const brand = slotDiv.dataset.brand;
                         const stage = slotDiv.dataset.stage;
                         const taskName = slotDiv.dataset.taskName || '未命名';
-                        
                         const ext = file.name.split('.').pop() || 'png';
                         const safeTaskName = taskName.replace(/[\\/:*?"<>|]/g, '_');
                         const zipFileName = `${brand}_${stage}_${safeTaskName}.${ext}`;
-                        
                         zip.file(zipFileName, file);
                     }
                 });
@@ -549,9 +822,18 @@
                 }, 2600);
             }
 
-            // 阻止默认拖拽
+            // 阻止全局默认拖拽
             document.addEventListener('dragover', (e) => e.preventDefault());
             document.addEventListener('drop', (e) => e.preventDefault());
+
+            // 全局禁止右键（输入框除外）
+            document.addEventListener('contextmenu', (e) => {
+                if (!e.target.closest('.photo-preview')) {
+                    if (!e.target.closest('input')) {
+                        e.preventDefault();
+                    }
+                }
+            });
         })();
     </script>
 </body>

@@ -172,9 +172,6 @@
             overflow: hidden;
         }
 
-        /* 顶部导航栏 —— 已移除，改为直接占满 */
-        /* 不再有 .top-header 样式，内容区直接从顶部开始 */
-
         /* 内容区域 — 去掉原先的 padding 和顶部栏后，占满整个右侧 */
         .content-body {
             flex: 1;
@@ -201,7 +198,6 @@
         }
 
         /* 可选的细微调整：内容区顶部的间距保持美观 */
-        /* 若希望完全贴合顶部，可移除 content-body 的 padding-top */
         .content-body {
             padding: 15px; /* 保留四周间距，视觉更舒适；如希望完全无间距可改为0 */
         }
@@ -242,8 +238,19 @@
                     <li><a href="#" data-title="快捷链接" data-url="./pages/hyperlink.html">快捷链接</a></li>
                     <li><a href="#" data-title="各平台工单详情界面全选复制，粘贴于此" data-url="./pages/transform.html">工单提取</a></li>
                     <li><a href="#" data-title="快捷短语" data-url="about:blank">快捷短语</a></li>
-                    <li><a href="#" data-title="妍伟照片·检漏·打包" data-url="./pages/chick.html">妍伟</a></li>
-                    <li><a href="#" data-title="开迈斯·CAMS 照片收集工具" data-url="./pages/cams.html">开迈斯</a></li>
+                </ul>
+            </li>
+
+            <!-- 妍伟 -->
+            <li class="menu-item">
+                <div class="menu-title">
+                    <i class="fa-solid fa-charging-station icon-left"></i>
+                    <span>妍伟</span>
+                    <i class="fa-solid fa-chevron-down icon-right"></i>
+                </div>
+                <ul class="sub-menu">
+                    <li><a href="#" data-title="待办事项" data-url="./pages/yanweilist.html">整改回传</a></li>
+                    <li><a href="#" data-title="妍伟照片·检漏·打包" data-url="./pages/chick.html">照片检查</a></li>
                 </ul>
             </li>
 
@@ -304,7 +311,6 @@
 
     <!-- 右侧主体内容（无顶部栏，直接为内容区） -->
     <main class="main-content">
-        <!-- 原先的 top-header 已移除，内容区直接铺满 -->
         <div class="content-body">
             <div class="iframe-container">
                 <!-- 默认加载数据看板链接 -->
@@ -319,25 +325,17 @@
         const subLinks = document.querySelectorAll('.sub-menu a');
         const iframe = document.getElementById('contentIframe');
 
-        // 1. 一级菜单手风琴逻辑（互斥展开）
+        // 1. 一级菜单手风琴逻辑（互斥展开，点击已展开项保持展开）
         menuItems.forEach(item => {
             const title = item.querySelector('.menu-title');
             title.addEventListener('click', () => {
-                const isOpen = item.classList.contains('open');
-
-                // 先关闭所有
                 menuItems.forEach(otherItem => {
-                    otherItem.classList.remove('open');
+                    otherItem.classList.toggle('open', otherItem === item);
                 });
-
-                // 如果之前是关闭的，则打开它
-                if (!isOpen) {
-                    item.classList.add('open');
-                }
             });
         });
 
-        // 2. 二级菜单点击：切换高亮、更新面包屑（已移除面包屑，但保留变量逻辑不影响）
+        // 2. 二级菜单点击：切换高亮、替换 iframe
         subLinks.forEach(link => {
             link.addEventListener('click', function(e) {
                 e.preventDefault(); 
@@ -346,11 +344,8 @@
                 subLinks.forEach(l => l.classList.remove('active-sub'));
                 this.classList.add('active-sub');
 
-                // 获取绑定的数据
+                // 获取绑定的数据并替换右侧 iframe 的内容
                 const url = this.getAttribute('data-url');
-                // 面包屑已移除，不再更新 DOM
-
-                // 替换右侧 iframe 的内容
                 iframe.src = url;
             });
         });

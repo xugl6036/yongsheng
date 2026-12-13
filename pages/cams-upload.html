@@ -572,7 +572,11 @@ const NEW_AUDI_VW_DATA = {
     {id:'form_extra_1', title:'充电墙盒增项费用确认单', sub:'表格清晰，填写完整，书写工整', pair:'extra', required:true},
     {id:'form_extra_2', title:'充电墙盒增项费用确认单', sub:'表格清晰，填写完整，书写工整', pair:'extra', required:false},
     
-    {id:'form_notice', title:'安装服务告知函', sub:'表格清晰，填写完整，书写工整', required:false},
+    {id:'form_notice_1', title:'安装服务告知函', sub:'表格清晰，填写完整，书写工整', group:'notice', required:false},
+    {id:'form_notice_2', title:'安装服务告知函', sub:'表格清晰，填写完整，书写工整', group:'notice', required:false},
+    {id:'form_notice_3', title:'安装服务告知函', sub:'表格清晰，填写完整，书写工整', group:'notice', required:false},
+    {id:'form_notice_4', title:'安装服务告知函', sub:'表格清晰，填写完整，书写工整', group:'notice', required:false},
+
     {id:'form_abandon', title:'放弃电力报装声明', sub:'表格清晰，填写完整，书写工整', required:false},
     {id:'form_risk', title:'电源点风险告知函', sub:'表格清晰，填写完整，书写工整', required:false},
     {id:'form_signal', title:'现场网络信号对充电墙盒使用影响告知函', sub:'表格清晰，填写完整，书写工整', required:false},
@@ -748,10 +752,12 @@ function readFileAsDataURL(file){
   });
 }
 
-function compressImage(dataUrl, maxDim = 1600, quality = 0.8){
+/* ==================== 图片压缩（按目标体积迭代） ==================== */
+function compressImage(dataUrl, maxDim = 1400, targetKB = 250){
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {
+      // 1. 先按最大边缩放
       let w = img.width, h = img.height;
       if (w > maxDim || h > maxDim){
         if (w > h){ h = Math.round(h * maxDim / w); w = maxDim; }
@@ -763,7 +769,35 @@ function compressImage(dataUrl, maxDim = 1600, quality = 0.8){
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, w, h);
       ctx.drawImage(img, 0, 0, w, h);
-      resolve(canvas.toDataURL('image/jpeg', quality));
+
+      // 2. 从 0.8 开始逐级降质量，直到 <= targetKB 或到 0.4 下限
+      const targetBytes = targetKB * 1024;
+      let quality = 0.8;
+      let out = canvas.toDataURL('image/jpeg', quality);
+      // dataURL 字节数 ≈ base64 长度 * 0.75
+      let bytes = Math.round((out.length - out.indexOf(',') - 1) * 0.75);
+
+      while (bytes > targetBytes && quality > 0.4){
+        quality -= 0.05;
+        out = canvas.toDataURL('image/jpeg', quality);
+        bytes = Math.round((out.length - out.indexOf(',') - 1) * 0.75);
+      }
+
+      // 3. 若降到 0.4 仍超标，再缩尺寸重来一次
+      if (bytes > targetBytes && maxDim > 1000){
+        const scale = Math.sqrt(targetBytes / bytes);
+        const nw = Math.max(800, Math.round(w * scale));
+        const nh = Math.max(800, Math.round(h * scale));
+        const c2 = document.createElement('canvas');
+        c2.width = nw; c2.height = nh;
+        const ctx2 = c2.getContext('2d');
+        ctx2.fillStyle = '#FFFFFF';
+        ctx2.fillRect(0, 0, nw, nh);
+        ctx2.drawImage(img, 0, 0, nw, nh);
+        out = c2.toDataURL('image/jpeg', 0.6);
+      }
+
+      resolve(out);
     };
     img.onerror = () => resolve(dataUrl);
     img.src = dataUrl;
@@ -1012,7 +1046,8 @@ async function handleFileForItem(file, itemId){
   if (!file || !file.type.startsWith('image/')) return;
   try {
     const raw = await readFileAsDataURL(file);
-    const compressed = await compressImage(raw, 1600, 0.8);
+    // 目标体积 ~250KB：普通手机照片压完落在 200~300KB 区间，PDF 更可控
+    const compressed = await compressImage(raw, 1400, 250);
     ensureStruct(currentBrandKey, currentCatKey);
     store[currentBrandKey][currentCatKey][itemId] = { dataUrl: compressed, fileName: file.name };
     saveStore();
@@ -1281,7 +1316,7 @@ async function generatePDF(){
         const data = catStore[item.id];
         if (!data) continue;
 
-        const fullTitle = `【${catName}】${item.title}`;
+        const fullTitle = `${item.title}`;
         const sub = item.sub || '';
 
         if (item.pair) {
@@ -1313,9 +1348,16 @@ async function generatePDF(){
               if (groupArr.length > 0) {
                 const firstItem = groupArr[0].item;
                 const dataArr = groupArr.map(x => x.data);
-                
                 const cleanTitle = firstItem.title.replace(/ \d+\/\d+$/, '').replace(/-\d+$/, '');
-                await drawFourGridPage(cleanTitle, firstItem.sub, dataArr); // 统一走四宫格
+
+                // 核心改动：按实际张数分流
+                if (dataArr.length === 1) {
+                  // 只传了 1 张 → 整页显示
+                  await drawSinglePage(cleanTitle, firstItem.sub, dataArr[0].dataUrl);
+                } else {
+                  // 2~4 张 → 四宫格（自动排布，缺位留空）
+                  await drawFourGridPage(cleanTitle, firstItem.sub, dataArr);
+                }
                 processedGroups.add(item.group);
               }
             }

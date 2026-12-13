@@ -408,8 +408,8 @@ const getBrandCategories = (brandKey) => {
 const OLD_BRANDS_DATA = {
   faw_benteng: {
     survey_report: [
-      {id:'sr1', title:'CAMS 墙盒安装服务勘测报告 -1', sub:'表格清晰，填写完整，书写工整', required:true},
-      {id:'sr2', title:'CAMS 墙盒安装服务勘测报告 -2', sub:'表格清晰，填写完整，书写工整', required:true},
+      {id:'sr1', title:'CAMS 墙盒安装服务勘测报告', sub:'表格清晰，填写完整，书写工整', required:true},
+      {id:'sr2', title:'CAMS 墙盒安装服务勘测报告', sub:'表格清晰，填写完整，书写工整', required:true},
       {id:'sr3', title:'CAMS 墙盒安装服务勘测报价单', sub:'表格清晰，填写完整，书写工整', required:true},
       {id:'sr4', title:'现场信号确认函', sub:'', required:false},
       {id:'sr5', title:'放弃电力报装声明（非电力报装顾客提供）', sub:'表格清晰，填写完整，书写工整', required:false},
@@ -421,14 +421,14 @@ const OLD_BRANDS_DATA = {
       {id:'sp3', title:'3、线路走向（1）', sub:'标识清楚大体线路走向', required:true},
       {id:'sp4', title:'3、线路走向（2）', sub:'标识清楚大体线路走向', required:true},
       {id:'sp5', title:'3、线路走向（3）', sub:'标识清楚大体线路走向', required:true},
-      {id:'sp6', title:'4-1、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal', required:true},
-      {id:'sp7', title:'4-2、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal', required:true},
-      {id:'sp8', title:'4-3、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal', required:true},
+      {id:'sp6', title:'4、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal', required:true},
+      {id:'sp7', title:'4、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal', required:true},
+      {id:'sp8', title:'4、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal', required:true},
       {id:'sp9', title:'5、勘测人员与车位合照', sub:'工程相机拍摄，车位号可见', required:true}
     ],
     install_report: [
-      {id:'ir1', title:'CAMS 墙盒安装服务验收单 -1', sub:'表格清晰，填写完整，书写工整', required:true},
-      {id:'ir2', title:'CAMS 墙盒安装服务验收单 -2', sub:'表格清晰，填写完整，书写工整', required:true},
+      {id:'ir1', title:'CAMS 墙盒安装服务验收单', sub:'表格清晰，填写完整，书写工整', required:true},
+      {id:'ir2', title:'CAMS 墙盒安装服务验收单', sub:'表格清晰，填写完整，书写工整', required:true},
       {id:'ir3', title:'CAMS 墙盒安装服务收费报价单', sub:'表格清晰，填写完整，书写工整', required:true},
       {id:'ir4', title:'承诺书及责任确认书', sub:'', required:false}
     ],
@@ -438,17 +438,17 @@ const OLD_BRANDS_DATA = {
       {id:'ip3', title:'3、充电模拟测试（墙盒绿灯）', sub:'充电桩亮灯状态，开关盒及安装位置可见', required:true},
       {id:'ip4', title:'4、人桩合照（客户与墙盒）', sub:'充电桩亮灯状态', required:true},
       {id:'ip5', title:'5、保护开关', sub:'火零地接线、线号、有电危险标识、线缆标识牌、开关参数、开关盒整体和接地、进出线杯梳可见', required:true},
-      {id:'ip6', title:'6-1、电压测试图（3张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage', required:true},
-      {id:'ip7', title:'6-2、电压测试图（3张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage', required:true},
-      {id:'ip8', title:'6-3、电压测试图（3张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage', required:true},
+      {id:'ip6', title:'6、电压测试图（3张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage', required:true},
+      {id:'ip7', title:'6、电压测试图（3张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage', required:true},
+      {id:'ip8', title:'6、电压测试图（3张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage', required:true},
       {id:'ip9', title:'7、取电点', sub:'火零地接线、线号、有电危险标识、线缆标识牌、开关参数、出线杯梳可见', required:true},
-      {id:'ip10', title:'8-1、电缆 起点 米标', sub:'数字清晰，以保护开关和取电点为背景，断头断尾', required:true},
-      {id:'ip11', title:'8-2、电缆 终点 米标', sub:'数字清晰，以保护开关和取电点为背景，断头断尾', required:true},
+      {id:'ip10', title:'8、电缆 起点 米标', sub:'数字清晰，以保护开关和取电点为背景，断头断尾', required:true},
+      {id:'ip11', title:'8、电缆 终点 米标', sub:'数字清晰，以保护开关和取电点为背景，断头断尾', required:true},
       {id:'ip12', title:'9、电缆标识', sub:'品牌、型号可见，背景为相应安装现场', required:true},
       {id:'ip13', title:'10、管材标识', sub:'品牌、型号可见，背景为相应安装现场', required:true},
-      {id:'ip14', title:'11-1、线路走向', sub:'标识清楚大体线路走向', required:true},
-      {id:'ip15', title:'11-2、线路走向', sub:'标识清楚大体线路走向', required:true},
-      {id:'ip16', title:'11-3、线路走向', sub:'标识清楚大体线路走向', required:true},
+      {id:'ip14', title:'11、线路走向', sub:'标识清楚大体线路走向', required:true},
+      {id:'ip15', title:'11、线路走向', sub:'标识清楚大体线路走向', required:true},
+      {id:'ip16', title:'11、线路走向', sub:'标识清楚大体线路走向', required:true},
       {id:'ip17', title:'12、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation', required:true},
       {id:'ip18', title:'12、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation', required:true},
       {id:'ip19', title:'12、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation', required:true},
@@ -467,12 +467,12 @@ const OLD_BRANDS_DATA = {
     survey_photo: [
       {id:'sp1', title:'1、取电点', sub:'取电点方位，火零地线、参数清晰', required:true},
       {id:'sp2', title:'2、安装车位环境照（远景）', sub:'车位号，墙盒安装位置可见', required:true},
-      {id:'sp3', title:'3、线路走向（1）', sub:'标识清楚大体线路走向', required:true},
-      {id:'sp4', title:'3、线路走向（2）', sub:'标识清楚大体线路走向', required:true},
-      {id:'sp5', title:'3、线路走向（3）', sub:'标识清楚大体线路走向', required:true},
-      {id:'sp6', title:'4-1、现场信号图 3 张', sub:'现场信号测量截图(三次测量，时间间隔 10 分钟以上)', group:'signal', required:true},
-      {id:'sp7', title:'4-2、现场信号图 3 张', sub:'现场信号测量截图(三次测量，时间间隔 10 分钟以上)', group:'signal', required:true},
-      {id:'sp8', title:'4-3、现场信号图 3 张', sub:'现场信号测量截图(三次测量，时间间隔 10 分钟以上)', group:'signal', required:true}
+      {id:'sp3', title:'3、线路走向', sub:'标识清楚大体线路走向', required:true},
+      {id:'sp4', title:'3、线路走向', sub:'标识清楚大体线路走向', required:true},
+      {id:'sp5', title:'3、线路走向', sub:'标识清楚大体线路走向', required:true},
+      {id:'sp6', title:'4、现场信号图 3 张', sub:'现场信号测量截图(三次测量，时间间隔 10 分钟以上)', group:'signal', required:true},
+      {id:'sp7', title:'4、现场信号图 3 张', sub:'现场信号测量截图(三次测量，时间间隔 10 分钟以上)', group:'signal', required:true},
+      {id:'sp8', title:'4、现场信号图 3 张', sub:'现场信号测量截图(三次测量，时间间隔 10 分钟以上)', group:'signal', required:true}
     ],
     install_report: [
       {id:'ir1', title:'CAMS 墙盒安装服务验收单', sub:'表格清晰，填写完整，书写工整', required:true},
@@ -487,29 +487,29 @@ const OLD_BRANDS_DATA = {
       {id:'ip4', title:'3、充电模拟测试（墙盒绿灯）', sub:'充电桩亮灯状态，开关盒及安装位置可见', required:true},
       {id:'ip5', title:'4、人桩合照（客户与墙盒）', sub:'充电桩亮灯状态', required:true},
       {id:'ip6', title:'5-1、完工后漏保开关', sub:'火零地接线、线号、有电危险标识、线缆标识牌、开关参数、开关盒整体和接地、进出线杯梳可见', required:true},
-      {id:'ip7', title:'5-2-1、电压测试图（3 张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage', required:true},
-      {id:'ip8', title:'5-2-2、电压测试图（3 张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage', required:true},
-      {id:'ip9', title:'5-2-3、电压测试图（3 张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage', required:true},
+      {id:'ip7', title:'5-2、电压测试图（3 张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage', required:true},
+      {id:'ip8', title:'5-2、电压测试图（3 张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage', required:true},
+      {id:'ip9', title:'5-2、电压测试图（3 张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage', required:true},
       {id:'ip10', title:'6、完工后取电点', sub:'火零地接线、线号、有电危险标识、线缆标识牌、开关参数、出线杯梳可见', required:true},
-      {id:'ip11', title:'7-1、电缆 起点 米标', sub:'数字清晰，以保护开关和取电点为背景，断头断尾', required:true},
-      {id:'ip12', title:'7-2、电缆 终点 米标', sub:'数字清晰，以保护开关和取电点为背景，断头断尾', required:true},
+      {id:'ip11', title:'7、电缆 起点 米标', sub:'数字清晰，以保护开关和取电点为背景，断头断尾', required:true},
+      {id:'ip12', title:'7、电缆 终点 米标', sub:'数字清晰，以保护开关和取电点为背景，断头断尾', required:true},
       {id:'ip13', title:'8、电缆标识', sub:'品牌、型号可见，背景为相应安装现场', required:true},
       {id:'ip14', title:'9、管材标识', sub:'品牌、型号可见，背景为相应安装现场', required:true},
-      {id:'ip15', title:'10-1、线路走向', sub:'标识清楚大体线路走向', required:true},
-      {id:'ip16', title:'10-2、线路走向', sub:'标识清楚大体线路走向', required:true},
-      {id:'ip17', title:'10-3、线路走向', sub:'标识清楚大体线路走向', required:true},
-      {id:'ip18', title:'11-1、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation', required:true},
-      {id:'ip19', title:'11-2、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation', required:true},
-      {id:'ip20', title:'11-3、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation', required:true},
+      {id:'ip15', title:'10、线路走向', sub:'标识清楚大体线路走向', required:true},
+      {id:'ip16', title:'10、线路走向', sub:'标识清楚大体线路走向', required:true},
+      {id:'ip17', title:'10、线路走向', sub:'标识清楚大体线路走向', required:true},
+      {id:'ip18', title:'11、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation', required:true},
+      {id:'ip19', title:'11、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation', required:true},
+      {id:'ip20', title:'11、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation', required:true},
       {id:'ip21', title:'12、客户培训', sub:'师傅与客户与桩', required:true},
       {id:'ip22', title:'13、绑桩截图', sub:'', required:true}
     ]
   },
   cams_ec: {
     survey_report: [
-      {id:'sr1', title:'CAMS 墙盒安装服务勘测报告 -1', sub:'表格清晰，填写完整，书写工整', required:true},
-      {id:'sr2', title:'CAMS 墙盒安装服务勘测报告 -2', sub:'表格清晰，填写完整，书写工整', required:true},
-      {id:'sr3', title:'CAMS 墙盒安装服务勘测报告 -3', sub:'表格清晰，填写完整，书写工整', required:true},
+      {id:'sr1', title:'CAMS 墙盒安装服务勘测报告', sub:'表格清晰，填写完整，书写工整', required:true},
+      {id:'sr2', title:'CAMS 墙盒安装服务勘测报告', sub:'表格清晰，填写完整，书写工整', required:true},
+      {id:'sr3', title:'CAMS 墙盒安装服务勘测报告', sub:'表格清晰，填写完整，书写工整', required:true},
       {id:'sr4', title:'CAMS 墙盒安装服务勘测报价单', sub:'表格清晰，填写完整，书写工整', required:true},
       {id:'sr5', title:'现场信号确认函', sub:'墙盒是必须 RSRP＞-95，SINR≥16，才可以稳定在线，两项必须同时符合', required:false},
       {id:'sr6', title:'电源点风险告知含', sub:'国网电、物业电、工厂电、自家电、等', required:false},
@@ -519,16 +519,16 @@ const OLD_BRANDS_DATA = {
     survey_photo: [
       {id:'sp1', title:'1、取电点', sub:'取电点方位，火零地线、参数清晰', required:true},
       {id:'sp2', title:'2、安装车位环境照', sub:'车位号，墙盒安装位置可见', required:true},
-      {id:'sp3', title:'3、线路走向（1）', sub:'标识清楚大体线路走向', required:true},
-      {id:'sp4', title:'3、线路走向（2）', sub:'标识清楚大体线路走向', required:true},
-      {id:'sp5', title:'3、线路走向（3）', sub:'标识清楚大体线路走向', required:true},
-      {id:'sp6', title:'4-1、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal', required:true},
-      {id:'sp7', title:'4-2、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal', required:true},
-      {id:'sp8', title:'4-3、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal', required:true}
+      {id:'sp3', title:'3、线路走向', sub:'标识清楚大体线路走向', required:true},
+      {id:'sp4', title:'3、线路走向', sub:'标识清楚大体线路走向', required:true},
+      {id:'sp5', title:'3、线路走向', sub:'标识清楚大体线路走向', required:true},
+      {id:'sp6', title:'4、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal', required:true},
+      {id:'sp7', title:'4、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal', required:true},
+      {id:'sp8', title:'4、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal', required:true}
     ],
     install_report: [
-      {id:'ir1', title:'CAMS 墙盒安装服务验收单 -1', sub:'表格清晰，填写完整，书写工整', required:true},
-      {id:'ir2', title:'CAMS 墙盒安装服务验收单 -2', sub:'表格清晰，填写完整，书写工整', required:true},
+      {id:'ir1', title:'CAMS 墙盒安装服务验收单 ', sub:'表格清晰，填写完整，书写工整', required:true},
+      {id:'ir2', title:'CAMS 墙盒安装服务验收单 ', sub:'表格清晰，填写完整，书写工整', required:true},
       {id:'ir3', title:'CAMS 墙盒安装服务收费报价单', sub:'表格清晰，填写完整，书写工整', required:true},
       {id:'ir4', title:'CAMS 墙盒安装服务收费报价单', sub:'表格清晰，填写完整，书写工整', required:true}
     ],
@@ -539,38 +539,38 @@ const OLD_BRANDS_DATA = {
       {id:'ip4', title:'4、人桩合照（客户与墙盒）', sub:'充电桩亮灯状态', required:true},
       {id:'ip5', title:'5、人桩合照（师傅与墙盒）', sub:'充电桩亮灯状态', required:true},
       {id:'ip6', title:'6-1、保护开关', sub:'火零地接线、线号、有电危险标识、线缆标识牌、开关参数、开关盒整体和接地、进出线杯梳可见', required:true},
-      {id:'ip7', title:'6-2-1、电压测试图（3 张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage', required:true},
-      {id:'ip8', title:'6-2-2、电压测试图（3 张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage', required:true},
-      {id:'ip9', title:'6-2-3、电压测试图（3 张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage', required:true},
+      {id:'ip7', title:'6-2、电压测试图（3 张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage', required:true},
+      {id:'ip8', title:'6-2、电压测试图（3 张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage', required:true},
+      {id:'ip9', title:'6-2、电压测试图（3 张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage', required:true},
       {id:'ip10', title:'7-1、取电点-十字标记', sub:'', required:true},
       {id:'ip11', title:'7-2、取电点-完工', sub:'火零地接线、线号、有电危险标识、线缆标识牌、开关参数、出线杯梳可见', required:true},
-      {id:'ip12', title:'8-1、电缆 起点 米标', sub:'数字清晰，以保护开关和取电点为背景，断头断尾', required:true},
-      {id:'ip13', title:'8-2、电缆 终点 米标', sub:'数字清晰，以保护开关和取电点为背景，断头断尾', required:true},
+      {id:'ip12', title:'8、电缆 起点 米标', sub:'数字清晰，以保护开关和取电点为背景，断头断尾', required:true},
+      {id:'ip13', title:'8、电缆 终点 米标', sub:'数字清晰，以保护开关和取电点为背景，断头断尾', required:true},
       {id:'ip14', title:'9、电缆标识', sub:'品牌、型号可见，背景为相应安装现场', required:true},
       {id:'ip15', title:'10、管材标识', sub:'品牌、型号可见，背景为相应安装现场', required:true},
-      {id:'ip16', title:'11-1、线路走向', sub:'标识清楚大体线路走向', required:true},
-      {id:'ip17', title:'11-2、线路走向', sub:'标识清楚大体线路走向', required:true},
-      {id:'ip18', title:'11-3、线路走向', sub:'标识清楚大体线路走向', required:true},
-      {id:'ip19', title:'12-1、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation', required:true},
-      {id:'ip20', title:'12-2、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation', required:true},
-      {id:'ip21', title:'12-3、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation', required:true},
-      {id:'ip22', title:'13-1、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal', required:true},
-      {id:'ip23', title:'13-2、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal', required:true},
-      {id:'ip24', title:'13-3、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal', required:true}
+      {id:'ip16', title:'11、线路走向', sub:'标识清楚大体线路走向', required:true},
+      {id:'ip17', title:'11、线路走向', sub:'标识清楚大体线路走向', required:true},
+      {id:'ip18', title:'11、线路走向', sub:'标识清楚大体线路走向', required:true},
+      {id:'ip19', title:'12、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation', required:true},
+      {id:'ip20', title:'12、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation', required:true},
+      {id:'ip21', title:'12、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulation', required:true},
+      {id:'ip22', title:'13、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal', required:true},
+      {id:'ip23', title:'13、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal', required:true},
+      {id:'ip24', title:'13、现场信号', sub:'现场信号测量截图(三次测量)', group:'signal', required:true}
     ]
   }
 };
 
 const NEW_AUDI_VW_DATA = {
   form_data: [
-    {id:'form_survey_1', title:'充电墙盒勘察报告-1', sub:'表格清晰，填写完整，书写工整', pair:'survey', required:true},
-    {id:'form_survey_2', title:'充电墙盒勘察报告-2', sub:'表格清晰，填写完整，书写工整', pair:'survey', required:false},
+    {id:'form_survey_1', title:'充电墙盒勘察报告', sub:'表格清晰，填写完整，书写工整', pair:'survey', required:true},
+    {id:'form_survey_2', title:'充电墙盒勘察报告', sub:'表格清晰，填写完整，书写工整', pair:'survey', required:false},
     
-    {id:'form_install_1', title:'充电墙盒安装报告-1', sub:'表格清晰，填写完整，书写工整', pair:'install', required:true},
-    {id:'form_install_2', title:'充电墙盒安装报告-2', sub:'表格清晰，填写完整，书写工整', pair:'install', required:false},
+    {id:'form_install_1', title:'充电墙盒安装报告', sub:'表格清晰，填写完整，书写工整', pair:'install', required:true},
+    {id:'form_install_2', title:'充电墙盒安装报告', sub:'表格清晰，填写完整，书写工整', pair:'install', required:false},
     
-    {id:'form_extra_1', title:'充电墙盒增项费用确认单-1', sub:'表格清晰，填写完整，书写工整', pair:'extra', required:true},
-    {id:'form_extra_2', title:'充电墙盒增项费用确认单-2', sub:'表格清晰，填写完整，书写工整', pair:'extra', required:false},
+    {id:'form_extra_1', title:'充电墙盒增项费用确认单', sub:'表格清晰，填写完整，书写工整', pair:'extra', required:true},
+    {id:'form_extra_2', title:'充电墙盒增项费用确认单', sub:'表格清晰，填写完整，书写工整', pair:'extra', required:false},
     
     {id:'form_notice', title:'安装服务告知函', sub:'表格清晰，填写完整，书写工整', required:false},
     {id:'form_abandon', title:'放弃电力报装声明', sub:'表格清晰，填写完整，书写工整', required:false},
@@ -582,35 +582,35 @@ const NEW_AUDI_VW_DATA = {
     {id:'ip_sn', title:'1、充电墙盒编号（SN码）-外包箱', sub:'拍摄完整，数字清晰', required:true},
     {id:'ip_qr', title:'2、控制单元标签（墙盒二维码）', sub:'拍摄完整，数字清晰', required:true},
     
-    {id:'ip_normal_1', title:'3、充电桩正常照片（墙盒绿灯）1/3', sub:'充电桩模拟测试图，安装完成后充电桩远、近景照片（需体现售后小贴士）', group:'normal', required:true},
-    {id:'ip_normal_2', title:'3、充电桩正常照片（墙盒绿灯）2/3', sub:'充电桩模拟测试图，安装完成后充电桩远、近景照片（需体现售后小贴士）', group:'normal', required:true},
-    {id:'ip_normal_3', title:'3、充电桩正常照片（墙盒绿灯）3/3', sub:'充电桩模拟测试图，安装完成后充电桩远、近景照片（需体现售后小贴士）', group:'normal', required:true},
+    {id:'ip_normal_1', title:'3、充电桩正常照片（墙盒绿灯）', sub:'充电桩模拟测试图，安装完成后充电桩远、近景照片（需体现售后小贴士）', group:'normal', required:true},
+    {id:'ip_normal_2', title:'3、充电桩正常照片（墙盒绿灯）', sub:'充电桩模拟测试图，安装完成后充电桩远、近景照片（需体现售后小贴士）', group:'normal', required:true},
+    {id:'ip_normal_3', title:'3、充电桩正常照片（墙盒绿灯）', sub:'充电桩模拟测试图，安装完成后充电桩远、近景照片（需体现售后小贴士）', group:'normal', required:true},
     
     {id:'ip_power', title:'4、电源点照片', sub:'火零地接线、线号、有电危险标识、线缆标识牌、开关参数、出线杯梳可见', required:true},
     
-    {id:'ip_protect_1', title:'5、保护开关及电缆信息（米标起始、开关信息）1/4', sub:'漏保开关照片与线缆米标打圈拍(起点、终点)需要体现 线缆名称/型号/阻燃值', group:'protect', required:true},
-    {id:'ip_protect_2', title:'5、保护开关及电缆信息（米标起始、开关信息）2/4', sub:'漏保开关照片与线缆米标打圈拍(起点、终点)需要体现 线缆名称/型号/阻燃值', group:'protect', required:true},
-    {id:'ip_protect_3', title:'5、保护开关及电缆信息（米标起始、开关信息）3/4', sub:'漏保开关照片与线缆米标打圈拍(起点、终点)需要体现 线缆名称/型号/阻燃值', group:'protect', required:true},
-    {id:'ip_protect_4', title:'5、保护开关及电缆信息（米标起始、开关信息）4/4', sub:'漏保开关照片与线缆米标打圈拍(起点、终点)需要体现 线缆名称/型号/阻燃值', group:'protect', required:true},
+    {id:'ip_protect_1', title:'5、保护开关及电缆信息（米标起始、开关信息）', sub:'漏保开关照片与线缆米标打圈拍(起点、终点)需要体现 线缆名称/型号/阻燃值', group:'protect', required:true},
+    {id:'ip_protect_2', title:'5、保护开关及电缆信息（米标起始、开关信息）', sub:'漏保开关照片与线缆米标打圈拍(起点、终点)需要体现 线缆名称/型号/阻燃值', group:'protect', required:true},
+    {id:'ip_protect_3', title:'5、保护开关及电缆信息（米标起始、开关信息）', sub:'漏保开关照片与线缆米标打圈拍(起点、终点)需要体现 线缆名称/型号/阻燃值', group:'protect', required:true},
+    {id:'ip_protect_4', title:'5、保护开关及电缆信息（米标起始、开关信息）', sub:'漏保开关照片与线缆米标打圈拍(起点、终点)需要体现 线缆名称/型号/阻燃值', group:'protect', required:true},
     
     {id:'ip_vin', title:'6、车架号', sub:'车辆前挡风玻璃处/行驶证', required:true},
     
-    {id:'ip_insulate_1', title:'7、接线后线缆绝缘测量值 1/3', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulate', required:true},
-    {id:'ip_insulate_2', title:'7、接线后线缆绝缘测量值 2/3', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulate', required:true},
-    {id:'ip_insulate_3', title:'7、接线后线缆绝缘测量值 3/3', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulate', required:true},
+    {id:'ip_insulate_1', title:'7、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulate', required:true},
+    {id:'ip_insulate_2', title:'7、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulate', required:true},
+    {id:'ip_insulate_3', title:'7、接线后线缆绝缘测量值', sub:'电缆绝缘电阻值照片(零地、零火、火地三张)', group:'insulate', required:true},
     
     {id:'ip_app', title:'8、APP绑定截图', sub:'车现场绑定后拍照，或群内指导客户绑定成功', required:true},
     
-    {id:'ip_voltage_1', title:'9、电压测试图（3张） 1/3', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage', required:true},
-    {id:'ip_voltage_2', title:'9、电压测试图（3张） 2/3', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage', required:true},
-    {id:'ip_voltage_3', title:'9、电压测试图（3张） 3/3', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage', required:true},
+    {id:'ip_voltage_1', title:'9、电压测试图（3张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage', required:true},
+    {id:'ip_voltage_2', title:'9、电压测试图（3张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage', required:true},
+    {id:'ip_voltage_3', title:'9、电压测试图（3张）', sub:'火地、火零、零地、测试仪上的数值标准且清晰可见', group:'voltage', required:true},
     
     {id:'ip_cable', title:'10、电缆标识', sub:'品牌、型号可见，背景为相应安装现场\n（线缆白名单：远东，起帆，上上，万马、沪卓、华旗等品牌， YJV-ZR/ZC 3*6mm²）', required:true},
     {id:'ip_pipe', title:'11、管材标识', sub:'品牌、型号可见，背景为相应安装现场\n（规格≥φ32mm，壁厚≥1mm，日丰，联塑，中财等国内知名品牌）', required:true},
     
-    {id:'ip_route_1', title:'12、线路走向 1/3', sub:'标识清楚大体线路走向（电表到充电桩1-3张）', group:'route', required:true},
-    {id:'ip_route_2', title:'12、线路走向 2/3', sub:'标识清楚大体线路走向（电表到充电桩1-3张）', group:'route', required:false},
-    {id:'ip_route_3', title:'12、线路走向 3/3', sub:'标识清楚大体线路走向（电表到充电桩1-3张）', group:'route', required:false}
+    {id:'ip_route_1', title:'12、线路走向', sub:'标识清楚大体线路走向（电表到充电桩1-3张）', group:'route', required:true},
+    {id:'ip_route_2', title:'12、线路走向', sub:'标识清楚大体线路走向（电表到充电桩1-3张）', group:'route', required:false},
+    {id:'ip_route_3', title:'12、线路走向', sub:'标识清楚大体线路走向（电表到充电桩1-3张）', group:'route', required:false}
   ]
 };
 
@@ -1231,7 +1231,6 @@ async function generatePDF(){
       }
     }
 
-    // 统一使用四宫格填充所有的拼图
     async function drawFourGridPage(title, sub, dataArr){
       if (!isFirstPage) doc.addPage();
       isFirstPage = false;
@@ -1245,7 +1244,6 @@ async function generatePDF(){
       const baseY = 15 + headerHeight + innerMargin;
       
       doc.setDrawColor(200, 200, 200);
-      // 画十字线（划分四个格子）
       doc.line(baseX + cellW, baseY, baseX + cellW, baseY + gridH);
       doc.line(baseX, baseY + cellH, baseX + gridW, baseY + cellH);
       
@@ -1296,10 +1294,11 @@ async function generatePDF(){
               });
               
               if (dataArr.length === 2) {
-                const cleanTitle = fullTitle.replace(/-\d+$/, '');
+                const cleanTitle = item.title.replace(/-\d+$/, '');
                 await drawFourGridPage(cleanTitle, sub, dataArr); // 改为四宫格布局（占左上、右上）
               } else if (dataArr.length === 1) {
-                await drawSinglePage(fullTitle, sub, dataArr[0].dataUrl);
+                const cleanTitle = item.title.replace(/-\d+$/, '');
+                await drawSinglePage(cleanTitle, sub, dataArr[0].dataUrl);
               }
               processedPairs.add(item.pair);
             }
@@ -1315,7 +1314,7 @@ async function generatePDF(){
                 const firstItem = groupArr[0].item;
                 const dataArr = groupArr.map(x => x.data);
                 
-                const cleanTitle = `【${catName}】${firstItem.title.replace(/ \d+\/\d+$/, '').replace(/-\d+$/, '')}`;
+                const cleanTitle = firstItem.title.replace(/ \d+\/\d+$/, '').replace(/-\d+$/, '');
                 await drawFourGridPage(cleanTitle, firstItem.sub, dataArr); // 统一走四宫格
                 processedGroups.add(item.group);
               }

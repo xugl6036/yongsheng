@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>横向标签栏 · 滑动下划线 & 内嵌网页</title>
+  <title>平台系统工单提取 · 标准化输出群名称&群公告&制表</title>
   <style>
     * {
       margin: 0;
@@ -93,6 +93,43 @@
       pointer-events: none; /* 防止遮挡标签点击 */
     }
 
+    /* 右侧独立窗口按钮 */
+    .open-window-btn {
+      margin-left: auto;          /* 推到最右侧 */
+      flex-shrink: 0;
+      background: transparent;
+      border: 1px solid #d1d9e6;
+      color: #4a5a6e;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      padding: 0;
+      line-height: 1;
+    }
+
+    .open-window-btn:hover {
+      background: #10b981;
+      border-color: #10b981;
+      color: #ffffff;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(16, 185, 129, 0.25);
+    }
+
+    .open-window-btn:active {
+      transform: translateY(0) scale(0.95);
+    }
+
+    .open-window-btn svg {
+      width: 17px;
+      height: 17px;
+      display: block;
+    }
+
     /* 内嵌网页容器 */
     .iframe-container {
       flex: 1;
@@ -123,6 +160,17 @@
       <button class="tab-item" data-tab="yanwei-changan" role="tab" aria-selected="false">妍伟长安</button>
       <button class="tab-item" data-tab="xiaopeng" role="tab" aria-selected="false">小鹏雷神h5</button>
       <button class="tab-item" data-tab="kaimaisi" role="tab" aria-selected="false">开迈斯</button>
+      <button class="tab-item" data-tab="jdl" role="tab" aria-selected="false">京东服务+</button>
+
+      <!-- 独立窗口按钮，位于最右侧 -->
+      <button class="open-window-btn" id="openWindowBtn" title="独立窗口打开" aria-label="独立窗口打开">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="3" width="14" height="14" rx="2"></rect>
+          <path d="M8 21h12a2 2 0 0 0 2-2V9"></path>
+          <path d="M14 7l7-7"></path>
+          <path d="M15 3h6v6"></path>
+        </svg>
+      </button>
     </nav>
 
     <div class="iframe-container">
@@ -144,13 +192,15 @@
         'yanwei-geely': '../pages/transform-ywjl.html',
         'yanwei-changan': '../pages/transform-ywca.html',
         'xiaopeng': '../pages/transform-xp.html',
-        'kaimaisi': '../pages/transform-kms.html'
+        'kaimaisi': '../pages/transform-kms.html',
+        'jdl': '../pages/transform-jd.html'
       };
 
       const tabButtons = document.querySelectorAll('.tab-item');
       const iframe = document.getElementById('contentFrame');
       const underline = document.getElementById('slidingLine');
       const tabsBar = document.querySelector('.tabs-bar');
+      const openWindowBtn = document.getElementById('openWindowBtn');
 
       // 更新滑动下划线位置的核心函数
       function updateUnderline(activeButton) {
@@ -204,10 +254,19 @@
         loadTabContent(tabKey);
       }
 
+      // 独立窗口打开
+      function openInNewWindow() {
+        window.open(window.location.href, '_blank', 'width=1440,height=900,menubar=no,toolbar=no,location=no,status=no');
+      }
+
       // 绑定事件
       tabButtons.forEach(button => {
         button.addEventListener('click', handleTabClick);
       });
+
+      if (openWindowBtn) {
+        openWindowBtn.addEventListener('click', openInNewWindow);
+      }
 
       // ========= 初始化 =========
       // 1. 确保初始 iframe 加载正确

@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>京东工单数据转换工具</title>
+  <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif; }
+    html, body { height: 100%; }
+    body { background: linear-gradient(145deg, #eef2f7 0%, #f8fafc 100%); display: flex; flex-direction: column; align-items: center; padding: 16px 24px; gap: 12px; overflow: hidden; }
+    
+    :root { --current-theme-color: #e63946; }
+    
+    .shell { width: 1440px; max-width: 100%; display: flex; flex-direction: column; gap: 12px; flex: 1 1 auto; min-height: 0; }
+    
+    /* 移除了原有的 topbar 样式，因为标题栏已删除 */
+
+    .app { display: flex; width: 100%; gap: 24px; flex: 1 1 auto; min-height: 0; }
+    .card { background: #ffffff; border-radius: 24px; box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.12), 0 8px 24px -8px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.8); display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.5); backdrop-filter: blur(2px); transition: box-shadow 0.25s ease; }
+    .card:hover { box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.16), 0 8px 24px -8px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9); }
+    .left { flex: 1; min-width: 0; }
+    .right { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 18px; background: transparent; box-shadow: none; border: none; overflow: visible; min-height: 0; }
+    
+    .output-card { background: #ffffff; border-radius: 24px; box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.1), 0 4px 16px -6px rgba(0, 0, 0, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.8); border: 1px solid rgba(255, 255, 255, 0.6); display: flex; flex-direction: column; overflow: hidden; min-height: 0; flex-shrink: 0; transition: all 0.2s ease; }
+    .output-card:hover { box-shadow: 0 16px 32px -12px rgba(0, 0, 0, 0.14), 0 6px 20px -8px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9); }
+    
+    .output-card:nth-child(1) { flex: 1.5; }
+    .output-card:nth-child(2) { flex: 0.5; }
+    .output-card:nth-child(3) { display: none; }
+    
+    .card-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 22px; background: linear-gradient(to bottom, #fbfdff, #f7fafd); border-bottom: 1px solid rgba(0, 0, 0, 0.04); flex-shrink: 0; gap: 12px; user-select: none; cursor: default; }
+    .card-header .title { font-size: 0.95rem; font-weight: 600; color: #1e293b; letter-spacing: 0.01em; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .card-header .title i { font-size: 1.05rem; color: var(--current-theme-color); width: 1.2rem; text-align: center; transition: color 0.3s ease, filter 0.3s ease; }
+    
+    .jd-header-tabs { display: flex; align-items: center; gap: 8px; margin-left: 8px; }
+    .jd-header-tab { background: rgba(248, 250, 252, 0.8); border: 1px solid #e2e8f0; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; color: #64748b; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 4px; }
+    .jd-header-tab:hover { background: #ffffff; border-color: #cbd5e1; color: #1e293b; }
+    .jd-header-tab.active { background: var(--current-theme-color); border-color: var(--current-theme-color); color: #ffffff; box-shadow: 0 2px 6px rgba(230, 57, 70, 0.3); }
+
+    .tech-support-btn { background: #e6f7e6; border: 1px solid #b8e6b8; color: #15803d; padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; margin-left: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 4px; user-select: none; }
+    .tech-support-btn:hover { background: #d1f2d1; border-color: #a3e6a3; transform: translateY(-1px); box-shadow: 0 2px 6px rgba(21, 128, 61, 0.15); }
+    .tech-support-btn:active { transform: translateY(0); }
+
+    .action-buttons { display: flex; align-items: center; gap: 8px; }
+    
+    .icon-btn { background: transparent; border: none; width: 32px; height: 32px; border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #64748b; font-size: 1rem; transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1); background: rgba(241, 245, 249, 0.7); backdrop-filter: blur(2px); border: 1px solid rgba(255, 255, 255, 0.6); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02); }
+    .icon-btn:hover { background: #ffffff; color: #1e293b; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06); border-color: rgba(59, 130, 246, 0.2); }
+    .icon-btn:active { transform: translateY(0) scale(0.96); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04); }
+    .icon-btn.paste-btn:hover { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+    .icon-btn.regen-btn:hover { background: #f0fdf4; color: #16a34a; border-color: #bbf7d0; }
+    .icon-btn.clear-btn:hover { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+    
+    .text-area { flex: 1; width: 100%; border: none; outline: none; resize: none; padding: 18px 22px; font-size: 0.95rem; line-height: 1.65; color: #0f172a; background: #ffffff; font-family: inherit; overflow-y: auto; transition: background 0.2s; scrollbar-width: thin; scrollbar-color: #cbd5e1 #ffffff; min-height: 0; }
+    .text-area::placeholder { color: #b0c1d9; font-weight: 400; font-size: 0.9rem; letter-spacing: 0.01em; }
+    .text-area:focus { background: #ffffff; }
+    .output-textarea { background: #ffffff; font-size: 0.95rem; color: #1e293b; }
+    .output-textarea:focus { background: #fdfeff; }
+    
+    .text-area::-webkit-scrollbar { width: 5px; height: 5px; }
+    .text-area::-webkit-scrollbar-track { background: transparent; }
+    .text-area::-webkit-scrollbar-thumb { background: #d1dbe8; border-radius: 12px; border: 1px solid transparent; background-clip: padding-box; }
+    .text-area::-webkit-scrollbar-thumb:hover { background: #a8b8cc; border: 1px solid transparent; background-clip: padding-box; }
+    
+    .copy-btn { background: #f8fafc; border: 1px solid #e2e8f0; padding: 6px 14px; border-radius: 30px; font-size: 0.75rem; font-weight: 500; color: #475569; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); white-space: nowrap; flex-shrink: 0; font-family: inherit; line-height: 1.3; letter-spacing: 0.01em; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02); backdrop-filter: blur(2px); }
+    .copy-btn i { font-size: 0.78rem; transition: transform 0.2s; }
+    .copy-btn:hover { background: #ffffff; color: #1e293b; border-color: #cbd5e1; transform: translateY(-1px); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.04); }
+    .copy-btn:active { transform: translateY(0) scale(0.96); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04); }
+    .copy-btn.copied { background: #e6f7e6; color: #15803d; border-color: #b8e6b8; box-shadow: 0 2px 8px rgba(21, 128, 61, 0.08); }
+    .copy-btn.copied i { color: #15803d; transform: scale(1.05); }
+    
+    .footer { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 8px 0 4px; flex-shrink: 0; width: 100%; user-select: none; }
+    .footer .footer-line { flex: 1; max-width: 300px; height: 1px; background: linear-gradient(to right, transparent, #b6c6da, #b6c6da, transparent); border-radius: 1px; }
+    .footer .footer-text { font-size: 0.78rem; font-weight: 500; color: #7c8ea6; letter-spacing: 0.08em; white-space: nowrap; text-transform: uppercase; }
+    .footer .footer-text i { margin-right: 6px; color: var(--current-theme-color); font-size: 0.8rem; }
+    
+    /* 弹窗 */
+    .jd-modal-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(2px); display: flex; align-items: center; justify-content: center; z-index: 9999; opacity: 0; visibility: hidden; transition: all 0.25s ease; }
+    .jd-modal-overlay.active { opacity: 1; visibility: visible; }
+    .jd-modal { background: #ffffff; width: 780px; max-width: 90%; border-radius: 20px; box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.25); display: flex; flex-direction: column; overflow: hidden; transform: translateY(20px); transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
+    .jd-modal-overlay.active .jd-modal { transform: translateY(0); }
+    .jd-modal-header { padding: 16px 20px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; }
+    .jd-modal-title-input { font-size: 1.05rem; font-weight: 600; color: #1e293b; border: 1px solid transparent; background: transparent; outline: none; padding: 4px 8px; border-radius: 6px; width: 60%; transition: all 0.2s; }
+    .jd-modal-title-input:hover:not(:disabled), .jd-modal-title-input:focus:not(:disabled) { background: #ffffff; border-color: #cbd5e1; box-shadow: 0 0 0 3px rgba(230, 57, 70, 0.1); }
+    .jd-modal-title-input:disabled { cursor: default; color: #1e293b; }
+    .jd-modal-close { background: transparent; border: none; color: #94a3b8; font-size: 1.2rem; cursor: pointer; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 8px; transition: all 0.2s; }
+    .jd-modal-close:hover { background: #e2e8f0; color: #0f172a; }
+    .jd-modal-body { padding: 20px; max-height: 60vh; overflow-y: auto; }
+    
+    .modal-section-title { font-size: 0.95rem; font-weight: 600; color: #1e293b; margin: 16px 0 10px 0; display: flex; align-items: center; gap: 6px; }
+    .modal-section-title:first-child { margin-top: 0; }
+    .modal-section-title i { color: var(--current-theme-color); font-size: 0.9rem; }
+
+    .jd-modal-textarea { width: 100%; height: 200px; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; font-size: 0.95rem; line-height: 1.6; color: #1e293b; font-family: inherit; resize: vertical; outline: none; transition: border-color 0.2s; }
+    .jd-modal-textarea:focus { border-color: #e63946; box-shadow: 0 0 0 3px rgba(230, 57, 70, 0.1); }
+    
+    .jd-modal-table-wrap { overflow-x: auto; }
+    .jd-modal-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    .jd-modal-table th { background: #f1f5f9; color: #334155; font-weight: 600; padding: 8px 6px; border: 1px solid #e2e8f0; text-align: center; white-space: nowrap; }
+    .jd-modal-table td { padding: 4px; border: 1px solid #e2e8f0; }
+    .jd-modal-table td input { width: 100%; border: none; outline: none; background: transparent; padding: 6px 4px; font-size: 0.88rem; color: #1e293b; font-family: inherit; text-align: center; }
+    .jd-modal-table td input:focus { background: #fff7f7; box-shadow: inset 0 0 0 1px rgba(230, 57, 70, 0.35); border-radius: 4px; }
+    .jd-modal-table .row-del { background: transparent; border: none; color: #94a3b8; cursor: pointer; padding: 4px 6px; border-radius: 6px; transition: all 0.15s; }
+    .jd-modal-table .row-del:hover { background: #fef2f2; color: #dc2626; }
+    .jd-modal-table .row-del-cell { width: 34px; text-align: center; }
+    .jd-table-add-btn { margin-top: 12px; background: #f8fafc; border: 1px dashed #cbd5e1; color: #475569; padding: 8px 14px; border-radius: 8px; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s; }
+    .jd-table-add-btn:hover { background: #ffffff; border-color: #e63946; color: #e63946; }
+    
+    .config-row-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    .config-row-table th { background: #f1f5f9; color: #334155; font-weight: 600; padding: 8px 6px; border: 1px solid #e2e8f0; text-align: center; white-space: nowrap; }
+    .config-row-table td { padding: 4px; border: 1px solid #e2e8f0; }
+    .config-row-table td input { width: 100%; border: none; outline: none; background: transparent; padding: 6px 4px; font-size: 0.88rem; color: #1e293b; font-family: inherit; text-align: center; }
+    .config-row-table td input:focus { background: #fff7f7; box-shadow: inset 0 0 0 1px rgba(230, 57, 70, 0.35); border-radius: 4px; }
+    .config-row-table td input::placeholder { color: #b0c1d9; }
+    
+    /* 弹窗底部按钮 - 右下角 */
+    .jd-modal-footer { padding: 14px 20px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 10px; background: #f8fafc; }
+    .jd-btn { padding: 8px 18px; border-radius: 8px; font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: all 0.2s; border: none; }
+    .jd-btn-cancel { background: #ffffff; color: #475569; border: 1px solid #cbd5e1; }
+    .jd-btn-cancel:hover { background: #f1f5f9; }
+    .jd-btn-save { background: #e63946; color: #ffffff; box-shadow: 0 2px 6px rgba(230, 57, 70, 0.3); }
+    .jd-btn-save:hover { background: #d32f2f; box-shadow: 0 4px 10px rgba(230, 57, 70, 0.4); }
+    
+    @media (max-width: 900px) {
+      body { padding: 12px 16px; gap: 10px; overflow: auto; }
+      .shell { gap: 10px; }
+      .app { flex-direction: column; gap: 16px; flex: 0 1 auto; }
+      .right { flex: none; min-height: 500px; height: auto; }
+      .left { height: 380px; flex: none; }
+      .card-header { padding: 12px 18px; flex-wrap: wrap; }
+      .text-area { padding: 16px 18px; font-size: 0.9rem; }
+      .footer .footer-line { max-width: 80px; }
+      .footer .footer-text { font-size: 0.68rem; letter-spacing: 0.04em; }
+      .jd-header-tabs { margin-left: 0; width: 100%; overflow-x: auto; padding-bottom: 4px; }
+      .jd-header-tab { padding: 4px 10px; font-size: 0.75rem; flex-shrink: 0; }
+      .jd-modal { width: 95%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- 已移除 header.topbar 标题栏 -->
+
+    <div class="app">
+      <div class="card left">
+        <div class="card-header">
+          <div class="title">
+            <i class="fas fa-database"></i> 数据源
+            <div class="tech-support-btn" id="techSupportBtn" title="双击编辑网点信息">
+              网点信息配置
+            </div>
+          </div>
+          <div class="action-buttons">
+            <!-- 独立窗口按钮已移至删除按钮后面 -->
+            <button class="icon-btn paste-btn" id="pasteBtn" title="粘贴生成">
+              <i class="fas fa-paste"></i>
+            </button>
+            <button class="icon-btn regen-btn" id="regenBtn" title="重新生成">
+              <i class="fas fa-rotate-right"></i>
+            </button>
+            <button class="icon-btn clear-btn" id="clearBtn" title="清空">
+              <i class="fas fa-trash-can"></i>
+            </button>
+            <button class="icon-btn" id="openWindowBtn" title="独立窗口打开">
+              <i class="fas fa-clone"></i>
+            </button>
+          </div>
+        </div>
+        <textarea class="text-area" id="sourceInput" placeholder="在京东订单详情页面打开隐私，全选复制
+点击本输入框右上角“粘贴生成”图标，
+即可自动生成群公告和群名称，告别手搓！
+
+【使用说明】
+群公告中的预留网点信息的联系方式请双击“网点信息配置”
+网点联络人和专属客服，填写姓名电话
+技术支持填写属地师傅，目前以区县级匹配
+配置师傅信息将会根据订单所在地区的城市区县在群公告中的技术支持后展现
+如果没有配置属地师傅信息，则群公告中的技术支持将显示网点联络人的姓名电话
+————
+网点信息配置为前端本地化缓存，仅保存在当前电脑，刷新网页也不会丢失数据"></textarea>
+      </div>
+
+      <div class="right">
+        <div class="output-card" id="announcementCard">
+          <div class="card-header">
+            <div class="title">
+              <i class="fas fa-bullhorn"></i> 群公告
+              <div class="jd-header-tabs" id="jdHeaderTabs">
+                <div class="jd-header-tab active" data-id="1">通用</div>
+                <div class="jd-header-tab" data-id="2">吉利</div>
+              </div>
+            </div>
+            <button class="copy-btn" data-target="announcementOutput" id="copyAnnouncement">
+              <i class="fas fa-copy"></i> 复制
+            </button>
+          </div>
+          <textarea class="text-area output-textarea" id="announcementOutput" placeholder="双击上方小标签修改群公告小尾巴
+群公告将显示在这里..."></textarea>
+        </div>
+
+        <div class="output-card" id="groupNameCard">
+          <div class="card-header">
+            <div class="title">
+              <i class="fas fa-users"></i> 群名
+            </div>
+            <button class="copy-btn" data-target="groupNameOutput" id="copyGroupName">
+              <i class="fas fa-copy"></i> 复制
+            </button>
+          </div>
+          <textarea class="text-area output-textarea" id="groupNameOutput" placeholder="群名将显示在这里..."></textarea>
+        </div>
+
+        <div class="output-card" id="tableCard" style="display: none;">
+          <div class="card-header" id="normalTableHeader">
+            <div class="title">
+              <i class="fas fa-table"></i> 制表
+            </div>
+            <button class="copy-btn" data-target="tableOutput" id="copyTable">
+              <i class="fas fa-copy"></i> 复制
+            </button>
+          </div>
+          <textarea class="text-area output-textarea table-output" id="tableOutput" placeholder="表格数据将显示在这里..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <span class="footer-line"></span>
+      <span class="footer-text"><i class="fas fa-code"></i> Powered by XUGL</span>
+      <span class="footer-line"></span>
+    </footer>
+  </div>
+
+  <!-- 弹窗 -->
+  <div class="jd-modal-overlay" id="jdModalOverlay">
+    <div class="jd-modal">
+      <div class="jd-modal-header">
+        <input type="text" class="jd-modal-title-input" id="jdModalTitleInput" placeholder="输入标题..." maxlength="20">
+        <button class="jd-modal-close" id="jdModalCloseBtn"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="jd-modal-body">
+        <!-- 网点信息：单行四列 -->
+        <div class="modal-section-title" id="configSectionTitle"><i class="fas fa-building"></i> 网点信息</div>
+        <div class="jd-modal-table-wrap" id="configRowWrap">
+          <table class="config-row-table" id="configRowTable">
+            <thead>
+              <tr>
+                <th>网点联络人</th>
+                <th>专属客服</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><input type="text" id="configPhone" placeholder="请输入网点联络人的姓名电话，如：张三13800000000"></td>
+                <td><input type="text" id="configSupport" placeholder="请输入专属客服的姓名电话，如：李四13012345678"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 技术支持(属地师傅) -->
+        <div class="modal-section-title" id="techSectionTitle"><i class="fas fa-headset"></i> 技术支持[属地师傅]（城市区县请输入完整的行政区划名称，如:南京市 江宁区）</div>
+        <div class="jd-modal-table-wrap" id="jdModalTableWrap">
+          <table class="jd-modal-table" id="jdModalTable">
+            <thead>
+              <tr>
+                <th>城市</th>
+                <th>区县</th>
+                <th>姓名</th>
+                <th>电话</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="jdModalTableBody"></tbody>
+          </table>
+          <button class="jd-table-add-btn" id="jdTableAddRowBtn">
+            <i class="fas fa-plus"></i> 添加行
+          </button>
+        </div>
+
+        <!-- 普通文本编辑区域（仅通用/吉利标签使用） -->
+        <textarea class="jd-modal-textarea" id="modalTextEditor" style="display: none;" placeholder="输入群公告小尾巴..."></textarea>
+      </div>
+      <!-- 按钮在右下角 -->
+      <div class="jd-modal-footer">
+        <button class="jd-btn jd-btn-cancel" id="jdModalCancelBtn">取消</button>
+        <button class="jd-btn jd-btn-save" id="jdModalSaveBtn">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      const sourceInput = document.getElementById('sourceInput');
+      const announcementOutput = document.getElementById('announcementOutput');
+      const groupNameOutput = document.getElementById('groupNameOutput');
+      const tableOutput = document.getElementById('tableOutput');
+      
+      const jdHeaderTabElements = document.querySelectorAll('.jd-header-tab');
+      const techSupportBtn = document.getElementById('techSupportBtn');
+
+      const jdModalOverlay = document.getElementById('jdModalOverlay');
+      const jdModalTitleInput = document.getElementById('jdModalTitleInput');
+      const jdModalTableBody = document.getElementById('jdModalTableBody');
+      const jdTableAddRowBtn = document.getElementById('jdTableAddRowBtn');
+      const jdModalCloseBtn = document.getElementById('jdModalCloseBtn');
+      const jdModalCancelBtn = document.getElementById('jdModalCancelBtn');
+      const jdModalSaveBtn = document.getElementById('jdModalSaveBtn');
+      const modalTextEditor = document.getElementById('modalTextEditor');
+
+      // 网点配置
+      const configPhoneInput = document.getElementById('configPhone');
+      const configSupportInput = document.getElementById('configSupport');
+      const configSectionTitle = document.getElementById('configSectionTitle');
+      const configRowWrap = document.getElementById('configRowWrap');
+      const techSectionTitle = document.getElementById('techSectionTitle');
+
+      let currentEditingTabId = null;
+
+      const pasteBtn = document.getElementById('pasteBtn');
+      const regenBtn = document.getElementById('regenBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const openWindowBtn = document.getElementById('openWindowBtn');
+
+      const copyBtns = document.querySelectorAll('.copy-btn');
+
+      let currentJdTabId = '1';
+
+      /* ==================== 本地缓存 ==================== */
+      const STORAGE_KEY = 'jd_workorder_notes_v9';
+
+      // 0=网点信息配置，1=通用，2=吉利
+      const DEFAULT_NOTES = {
+        '0': { 
+          title: '网点信息配置', 
+          type: 'config', 
+          content: '',
+          config: { phone: '', support: '' }
+        },
+        '1': { 
+          title: '通用', 
+          type: 'text', 
+          content: '【本群服务时间】09:00-18:00 ；法定节假日正常提供服务；\n【问题反馈】若对我们的服务有任何不满联系项目经理电话：0527-80806203（网点联络人），或致电 400-610-3600 转 5\n【热线服务时间】09：00-18：00；法定节假日正常提供服务' 
+        },
+        '2': { 
+          title: '吉利', 
+          type: 'text', 
+          content: '【本群服务时间】09:00-12:00 、 13:30-20:00 ；法定节假日正常提供服务；\n【问题反馈】若对我们的服务有任何不满联系电话：***（网点联络人），或致电吉利安装专属电话：***' 
+        }
+      };
+
+      function loadNotes() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const obj = JSON.parse(saved);
+            const merged = {};
+            Object.keys(DEFAULT_NOTES).forEach(k => {
+              if (obj[k]) {
+                merged[k] = JSON.parse(JSON.stringify(DEFAULT_NOTES[k]));
+                if (obj[k].title) merged[k].title = obj[k].title;
+                if (obj[k].content !== undefined) merged[k].content = obj[k].content;
+                if (obj[k].config) merged[k].config = Object.assign({}, DEFAULT_NOTES[k].config || {}, obj[k].config);
+              } else {
+                merged[k] = JSON.parse(JSON.stringify(DEFAULT_NOTES[k]));
+              }
+            });
+            return merged;
+          }
+        } catch (e) { /* 回退默认 */ }
+        return JSON.parse(JSON.stringify(DEFAULT_NOTES));
+      }
+
+      function saveNotes() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(jdNotesData));
+        } catch (e) { /* 静默 */ }
+      }
+
+      const jdNotesData = loadNotes();
+
+      function refreshTabTitles() {
+        jdHeaderTabElements.forEach(tab => {
+          const id = tab.getAttribute('data-id');
+          if (jdNotesData[id]) tab.textContent = jdNotesData[id].title;
+        });
+      }
+      refreshTabTitles();
+
+      // 标签点击切换
+      jdHeaderTabElements.forEach(tab => {
+        tab.addEventListener('click', function() {
+          jdHeaderTabElements.forEach(t => t.classList.remove('active'));
+          this.classList.add('active');
+          currentJdTabId = this.getAttribute('data-id');
+          updateOutputs();
+        });
+
+        tab.addEventListener('dblclick', function(e) {
+          e.preventDefault();
+          openModalForTab(this.getAttribute('data-id'));
+        });
+      });
+
+      // 网点信息配置按钮
+      techSupportBtn.addEventListener('dblclick', function(e) {
+        e.preventDefault();
+        openModalForTab('0');
+      });
+
+      /* ============ 表格行操作 ============ */
+      function createTableRow(data) {
+        const tr = document.createElement('tr');
+        const keys = ['city', 'district', 'name', 'phone'];
+        keys.forEach(k => {
+          const td = document.createElement('td');
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.setAttribute('data-key', k);
+          input.value = data && data[k] ? data[k] : '';
+          td.appendChild(input);
+          tr.appendChild(td);
+        });
+        const delTd = document.createElement('td');
+        delTd.className = 'row-del-cell';
+        const delBtn = document.createElement('button');
+        delBtn.className = 'row-del';
+        delBtn.innerHTML = '<i class="fas fa-xmark"></i>';
+        delBtn.title = '删除此行';
+        delBtn.addEventListener('click', function() {
+          tr.remove();
+        });
+        delTd.appendChild(delBtn);
+        tr.appendChild(delTd);
+        return tr;
+      }
+
+      function parseTableContent(content) {
+        if (!content) return [];
+        return content.split('\n').map(line => {
+          const cols = line.split('|');
+          return { city: cols[0] || '', district: cols[1] || '', name: cols[2] || '', phone: cols[3] || '' };
+        }).filter(r => r.city || r.district || r.name || r.phone);
+      }
+
+      function renderTableRows(rows) {
+        jdModalTableBody.innerHTML = '';
+        const list = rows && rows.length ? rows : [{}, {}, {}];
+        list.forEach(r => jdModalTableBody.appendChild(createTableRow(r)));
+      }
+
+      jdTableAddRowBtn.addEventListener('click', function() {
+        jdModalTableBody.appendChild(createTableRow({}));
+      });
+
+      function readTableFromModal() {
+        const rows = [];
+        jdModalTableBody.querySelectorAll('tr').forEach(tr => {
+          const inputs = tr.querySelectorAll('input');
+          const row = { city: '', district: '', name: '', phone: '' };
+          inputs.forEach(inp => { row[inp.getAttribute('data-key')] = inp.value.trim(); });
+          if (row.city || row.district || row.name || row.phone) rows.push(row);
+        });
+        return rows;
+      }
+
+      function serializeTable(rows) {
+        return rows.map(r => [r.city, r.district, r.name, r.phone].join('|')).join('\n');
+      }
+
+      /* ============ 弹窗 ============ */
+      function openModalForTab(tabId) {
+        currentEditingTabId = tabId;
+        const note = jdNotesData[tabId];
+        
+        if (tabId === '0') {
+          jdModalTitleInput.value = '网点信息配置';
+          jdModalTitleInput.disabled = true;
+        } else {
+          jdModalTitleInput.value = note.title;
+          jdModalTitleInput.disabled = false;
+        }
+
+        const isConfig = tabId === '0';
+
+        // 显示/隐藏区域
+        configSectionTitle.style.display = isConfig ? 'flex' : 'none';
+        configRowWrap.style.display = isConfig ? 'block' : 'none';
+        techSectionTitle.style.display = isConfig ? 'flex' : 'none';
+        document.getElementById('jdModalTableWrap').style.display = isConfig ? 'block' : 'none';
+        modalTextEditor.style.display = isConfig ? 'none' : 'block';
+
+        if (isConfig) {
+          const cfg = note.config || { phone: '', support: '' };
+          configPhoneInput.value = cfg.phone || '';
+          configSupportInput.value = cfg.support || '';
+          const rows = parseTableContent(note.content || '');
+          renderTableRows(rows);
+        } else {
+          modalTextEditor.value = note.content || '';
+        }
+
+        jdModalOverlay.classList.add('active');
+      }
+
+      function closeModal() {
+        jdModalOverlay.classList.remove('active');
+        currentEditingTabId = null;
+      }
+
+      function saveModalData() {
+        if (!currentEditingTabId) return;
+        const note = jdNotesData[currentEditingTabId];
+
+        if (currentEditingTabId === '0') {
+          note.config = {
+            phone: configPhoneInput.value.trim(),
+            support: configSupportInput.value.trim()
+          };
+          note.content = serializeTable(readTableFromModal());
+          note.title = '网点信息配置';
+        } else {
+          const newTitle = jdModalTitleInput.value.trim() || '未命名';
+          note.title = newTitle;
+          note.content = modalTextEditor.value;
+        }
+
+        saveNotes();
+
+        jdHeaderTabElements.forEach(tab => {
+          if (tab.getAttribute('data-id') === currentEditingTabId) {
+            tab.textContent = note.title;
+          }
+        });
+
+        if (currentJdTabId === currentEditingTabId || currentEditingTabId === '0') {
+          updateOutputs();
+        }
+        closeModal();
+      }
+
+      jdModalCloseBtn.addEventListener('click', closeModal);
+      jdModalCancelBtn.addEventListener('click', closeModal);
+      jdModalSaveBtn.addEventListener('click', saveModalData);
+      jdModalOverlay.addEventListener('click', function(e) {
+        if (e.target === jdModalOverlay) closeModal();
+      });
+      document.querySelector('.jd-modal').addEventListener('click', function(e) {
+        e.stopPropagation();
+      });
+
+      /* ============ 工具函数 ============ */
+      // 提取手机号（11位数字，以1开头）
+      function extractMobile(text) {
+        if (!text) return '';
+        const m = text.match(/(1[3-9]\d{9})/);
+        return m ? m[1] : '';
+      }
+
+      /* ============ 技术支持匹配 ============ */
+      function parseRegion(region) {
+        if (!region) return { city: '', district: '' };
+        const parts = region.split(/[-－—\/]/).map(s => s.trim()).filter(Boolean);
+        let cityName = '';
+        let districtName = '';
+        parts.forEach(p => {
+          if (/市/.test(p) && !cityName) cityName = p.replace(/市$/, '');
+          if (/(区|县)/.test(p) && !districtName) districtName = p.replace(/(区|县)$/, '');
+        });
+        if (!cityName && parts.length) cityName = parts[0].replace(/(省|市)$/, '');
+        if (!districtName && parts.length > 1) districtName = parts[parts.length - 1].replace(/(区|县)$/, '');
+        return { city: cityName, district: districtName };
+      }
+
+      function matchTechSupport(region) {
+        const techNote = jdNotesData['0'];
+        if (!techNote || !techNote.content) return '';
+        const rows = parseTableContent(techNote.content);
+        if (!rows.length) return '';
+
+        const { city, district } = parseRegion(region);
+        const norm = s => (s || '').replace(/(省|市|区|县)$/, '').trim();
+
+        let hit = rows.find(r => {
+          const rc = norm(r.city), rd = norm(r.district);
+          return city && district && rc === norm(city) && rd === norm(district);
+        });
+        if (!hit && district) {
+          hit = rows.find(r => norm(r.district) === norm(district));
+        }
+        if (!hit && city) {
+          hit = rows.find(r => norm(r.city) === norm(city));
+        }
+        if (hit && (hit.name || hit.phone)) {
+          return [hit.name, hit.phone].filter(Boolean).join(' ');
+        }
+        return '';
+      }
+
+      /* ================= 京东规则辅助函数 ================= */
+      function getField(raw, label, isProductName = false) {
+        const re1 = new RegExp(label + '\\s*[:：]\\s*([^\\n\\r;；]*)');
+        const m1 = raw.match(re1);
+        if (m1) {
+          let val = m1[1].trim();
+          if (!isProductName) {
+            val = val.replace(/[\s,，;；].*/, '').trim();
+          }
+          if (val !== '' && !/^[a-zA-Z\u4e00-\u9fa5]+[:：]$/.test(val)) {
+            return val;
+          }
+        }
+        
+        const re2 = new RegExp(label + '\\s*\\n\\s*([^\\n\\r;；]+)');
+        const m2 = raw.match(re2);
+        if (m2) {
+          let val = m2[1].trim();
+          if (!isProductName) {
+            val = val.replace(/[\s,，;；].*/, '').trim();
+          }
+          if (val !== '' && !/^[a-zA-Z\u4e00-\u9fa5]+[:：]$/.test(val)) {
+            return val;
+          }
+        }
+        return '';
+      }
+
+      function normalizeDate(str) {
+        if (!str) return null;
+        const m = str.match(/(\d{4})[-/年.](\d{1,2})[-/月.](\d{1,2})/);
+        if (!m) return null;
+        return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      }
+
+      function fmtDate(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function calcBenefitEnd(purchaseDateStr, brand) {
+        const d = normalizeDate(purchaseDateStr);
+        if (!d) return '';
+        const isLynk = /领克/i.test(brand);
+        const years = isLynk ? 2 : 1;
+        const end = new Date(d.getFullYear() + years, d.getMonth(), d.getDate() - 1);
+        return fmtDate(end);
+      }
+
+      function removeRegionFromAddress(address, region) {
+        if (!address) return '';
+        if (!region) return address;
+        const parts = region.split(/[-－—]/).map(s => s.trim()).filter(Boolean);
+        let result = address;
+        parts.forEach(p => {
+          result = result.split(p).join('');
+          const short = p.replace(/(省|市|区|县|镇|街道)$/, '');
+          if (short && short !== p) result = result.split(short).join('');
+        });
+        return result.replace(/^[\s,，、-]+/, '').trim();
+      }
+
+      function extractPower(productName, rawPower) {
+        const fromName = (productName || '').match(/(\d+(?:\.\d+)?)\s*(?:kw|KW)/i);
+        if (fromName) return fromName[1] + 'KW';
+        
+        const fromField = (rawPower || '').match(/(\d+(?:\.\d+)?)\s*(?:kw|KW|千瓦)?/i);
+        if (fromField) return fromField[1] + 'KW';
+        return '';
+      }
+
+      function extractMeters(productName) {
+        const m = (productName || '').match(/(\d+)\s*米/);
+        return m ? m[1] + '米' : '';
+      }
+
+      function extractDistrict(region) {
+        if (!region) return '';
+        const parts = region.split(/[-－—]/).map(s => s.trim()).filter(Boolean);
+        const district = parts.find(p => /区|县/.test(p));
+        return district || (parts.length ? parts[parts.length - 1] : '');
+      }
+
+      function localizeBrand(brand) {
+        let b = brand || '';
+        if (/XIAOMI/i.test(b)) b = '小米';
+        else if (/CSG/i.test(b)) b = '科大';
+        return b;
+      }
+
+      function parseJingdong(raw) {
+        const serviceNo = getField(raw, '服务单号');
+        const merchantOrderNo = getField(raw, '商家订单号');
+        const orderSource = getField(raw, '订单来源');
+        const customerName = getField(raw, '客户姓名');
+        const customerPhone = getField(raw, '客户电话');
+        const region = getField(raw, '所在地区');
+        const rawAddress = getField(raw, '详细地址');
+        const address = removeRegionFromAddress(rawAddress, region);
+
+        const userWorkOrder = getField(raw, '用户工单号');
+        const buyerName = getField(raw, '购车人姓名');
+        const buyTime = getField(raw, '购车时间');
+        const carModel = getField(raw, '车辆型号');
+        const carBrand = getField(raw, '车辆品牌');
+        const vin = getField(raw, '车架号');
+
+        const productName = getField(raw, '商品名称', true);
+        const productBrand = getField(raw, '商品品牌');
+        const rawPower = getField(raw, '充电桩功率');
+
+        let serviceType = getField(raw, '服务类型');
+        if (!serviceType) {
+          if (/勘探并安装/.test(raw)) serviceType = '勘探并安装';
+          else if (/中小件送装一体/.test(raw)) serviceType = '中小件送装一体';
+        }
+
+        let brand = getField(raw, '服务品牌') || productBrand;
+        if (!brand) {
+          if (/极狐/.test(raw)) brand = '极狐';
+          else if (/吉利银河/.test(raw)) brand = '吉利银河';
+          else if (/XIAOMI|小米/i.test(raw)) brand = 'XIAOMI';
+          else if (/CSG/i.test(raw)) brand = 'CSG';
+        }
+
+        let serviceCategory = getField(raw, '服务类别');
+        if (!serviceCategory) {
+          if (/安装服务/.test(raw)) serviceCategory = '安装服务';
+          else if (/交流充电桩/.test(raw)) serviceCategory = '交流充电桩';
+        }
+
+        const power = extractPower(productName, rawPower);
+        const meters = extractMeters(productName);
+        const district = extractDistrict(region);
+
+        const isGeelyFamily = /吉利|银河|领克/i.test(orderSource) || /吉利|银河|领克/i.test(brand);
+        const benefitEnd = isGeelyFamily ? calcBenefitEnd(buyTime, orderSource || brand) : '';
+
+        const lines = [];
+        const push = (label, val) => {
+          if (val && String(val).trim() !== '' && !/^[a-zA-Z\u4e00-\u9fa5]+[:：]$/.test(val)) {
+            lines.push(`${label}：${val}`);
+          }
+        };
+
+        push('订单来源', orderSource);
+        push('服务单号', serviceNo);
+        push('服务类型', [serviceType, brand, serviceCategory].filter(Boolean).join('/'));
+        push('商家单号', merchantOrderNo);
+        push('客户姓名', customerName);
+        push('客户电话', customerPhone);
+        push('所在地区', region);
+        push('详细地址', address);
+        if (isGeelyFamily) {
+          push('用户工单号', userWorkOrder);
+          push('购车人姓名', buyerName);
+          push('购车时间', buyTime);
+          push('权益截止', benefitEnd);
+        }
+        push('车辆型号', carModel);
+        push('车辆品牌', carBrand);
+        push('车架号', vin);
+        push('商品名称', productName);
+
+        const announcement = lines.join('\n');
+
+        const groupBrand = localizeBrand(brand);
+
+        const groupParts = [];
+        if (groupBrand || power) groupParts.push(`${groupBrand}${power}`);
+        
+        if (customerName) {
+          groupParts.push(`${customerName}${meters}`);
+        } else if (meters) {
+          groupParts.push(meters);
+        }
+        
+        if (district) groupParts.push(district);
+        if (serviceCategory || serviceType) groupParts.push(serviceCategory || serviceType);
+        
+        const groupName = groupParts.filter(Boolean).join('-');
+
+        return {
+          announcement,
+          groupName,
+          table: '',
+          isGeelyFamily,
+          brand: groupBrand,
+          region
+        };
+      }
+
+      function parseSource(raw) {
+        if (!raw || raw.trim() === '') {
+          return { announcement: '', groupName: '', table: '', isGeelyFamily: false, brand: '', region: '' };
+        }
+        return parseJingdong(raw);
+      }
+
+      function updateOutputs() {
+        const raw = sourceInput.value;
+        const parsed = parseSource(raw);
+        
+        if (parsed.isGeelyFamily && currentJdTabId !== '2') {
+          currentJdTabId = '2';
+          jdHeaderTabElements.forEach(t => {
+            t.classList.toggle('active', t.getAttribute('data-id') === '2');
+          });
+        } 
+        else if (!parsed.isGeelyFamily && currentJdTabId === '2') {
+          currentJdTabId = '1';
+          jdHeaderTabElements.forEach(t => {
+            t.classList.toggle('active', t.getAttribute('data-id') === '1');
+          });
+        }
+
+        const activeNote = jdNotesData[currentJdTabId];
+        let noteText = '';
+        if (activeNote && activeNote.type === 'text') {
+          noteText = activeNote.content;
+        }
+
+        if (parsed.announcement) {
+          const parts = [];
+
+          const brandName = parsed.brand || '京东';
+          parts.push(`您好，我们是${brandName}授权充电桩安装服务商京东，我们是您本次充电桩安装的专属团队。\n以下是您的订单信息烦请确认:`);
+
+          parts.push(parsed.announcement);
+
+          // 根据当前标签处理小尾巴
+          const config = jdNotesData['0'] ? (jdNotesData['0'].config || {}) : {};
+          const netContact = config.phone || '';      // 网点联络人（姓名电话）
+          const supportContact = config.support || '';
+
+          let tail = noteText;
+
+          if (currentJdTabId === '1') {
+            // 通用标签：追加【人员信息】区域
+            const tech = matchTechSupport(parsed.region);
+            // 修改点：如果属地师傅未匹配到，回退为网点联络人
+            const techLine = tech ? `技术支持-${tech}` : (netContact ? `技术支持-${netContact}` : `技术支持-`);
+            const supportLine = supportContact ? `信息协调-${supportContact}` : `信息协调-`;
+            tail = `【人员信息】\n${techLine}\n${supportLine}\n${tail}`;
+          } else if (currentJdTabId === '2') {
+            // 吉利标签：替换 *** 为手机号
+            const netMobile = extractMobile(netContact);
+            const supportMobile = extractMobile(supportContact);
+            const parts2 = tail.split('***');
+            if (parts2.length >= 3) {
+              tail = parts2[0] + (netMobile || netContact || '***') + parts2[1] + (supportMobile || supportContact || '***') + parts2.slice(2).join('***');
+            }
+          }
+
+          if (tail) parts.push(tail);
+
+          announcementOutput.value = parts.join('\n');
+        } else {
+          announcementOutput.value = '';
+        }
+        
+        groupNameOutput.value = parsed.groupName;
+        tableOutput.value = '';
+        resetAllCopyBtns();
+      }
+
+      function resetAllCopyBtns() {
+        copyBtns.forEach(btn => {
+          btn.classList.remove('copied');
+          btn.innerHTML = '<i class="fas fa-copy"></i> 复制';
+        });
+      }
+
+      async function copyTextToClipboard(text) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (err) {
+          try {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            const success = document.execCommand('copy');
+            document.body.removeChild(textarea);
+            return success;
+          } catch (e) {
+            return false;
+          }
+        }
+      }
+
+      async function handleCopyClick(event) {
+        const btn = event.currentTarget;
+        const targetId = btn.getAttribute('data-target');
+        const targetEl = document.getElementById(targetId);
+        if (!targetEl) return;
+        const textToCopy = targetEl.value;
+
+        const success = await copyTextToClipboard(textToCopy);
+        if (success) {
+          btn.innerHTML = '<i class="fas fa-check"></i> 已复制';
+          btn.classList.add('copied');
+          setTimeout(() => {
+            if (btn.classList.contains('copied')) {
+              btn.classList.remove('copied');
+              btn.innerHTML = '<i class="fas fa-copy"></i> 复制';
+            }
+          }, 2000);
+        } else {
+          alert('复制失败，请手动选择文本复制');
+        }
+      }
+
+      async function pasteAndGenerate() {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (text) {
+            sourceInput.value = text;
+            updateOutputs();
+          } else {
+            updateOutputs();
+          }
+        } catch (err) {
+          alert('无法直接读取剪贴板，请手动粘贴到左侧文本框，然后点击重新生成。\n错误: ' + err.message);
+          updateOutputs();
+        }
+      }
+
+      function regenerate() {
+        updateOutputs();
+      }
+
+      function clearAll() {
+        sourceInput.value = '';
+        announcementOutput.value = '';
+        groupNameOutput.value = '';
+        tableOutput.value = '';
+        resetAllCopyBtns();
+        sourceInput.focus();
+      }
+
+      function openInNewWindow() {
+        saveNotes();
+        const htmlContent = document.documentElement.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank', 'width=1440,height=900,menubar=no,toolbar=no,location=no,status=no');
+      }
+
+      pasteBtn.addEventListener('click', pasteAndGenerate);
+      regenBtn.addEventListener('click', regenerate);
+      clearBtn.addEventListener('click', clearAll);
+      openWindowBtn.addEventListener('click', openInNewWindow);
+      copyBtns.forEach(btn => btn.addEventListener('click', handleCopyClick));
+
+      // 初始化
+      window.addEventListener('load', function() {
+        updateOutputs();
+      });
+
+    })();
+  </script>
+</body>
+</html>

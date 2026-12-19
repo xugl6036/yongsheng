@@ -1,390 +1,462 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge">
-  <title>到每家 · 工单数据转换</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>到每家 · 工单转化</title>
+  <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-      font-family: "Microsoft YaHei", "Segoe UI", Arial, sans-serif;
-    }
-
-    html, body {
-      height: 100%;
-      width: 100%;
-      overflow: hidden;
-      background: #eef2f7;
-    }
-
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif; }
+    html, body { height: 100%; overflow: hidden; }
     body {
-      padding: 12px 20px;
-      position: relative;
+      background: linear-gradient(145deg, #eef2f7 0%, #f8fafc 100%);
+      display: flex; flex-direction: column; align-items: center;
+      padding: 16px 24px; gap: 12px;
     }
-
-    /* 主容器绝对定位，规避 IE flex 兼容问题 */
-    .shell {
-      position: absolute;
-      top: 12px;
-      bottom: 12px;
-      left: 20px;
-      right: 20px;
-      max-width: 1440px;
-      margin: 0 auto;
+    :root { --current-theme-color: #86efac; }
+    .shell { width: 100%; max-width: 100%; display: flex; flex-direction: column; gap: 12px; flex: 1 1 auto; min-height: 0; }
+    .app { display: flex; width: 100%; gap: 20px; flex: 1 1 auto; min-height: 0; }
+    .card {
+      background: #ffffff; border-radius: 24px;
+      box-shadow: 0 20px 40px -12px rgba(0,0,0,0.12), 0 8px 24px -8px rgba(0,0,0,0.06);
+      display: flex; flex-direction: column; overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.5);
     }
-
-    /* ---------- 主区域：左右分栏 ---------- */
-    .app-container {
-      position: absolute;
-      top: 0;
-      bottom: 32px;
-      left: 0;
-      right: 0;
-    }
-
-    /* 左侧卡片 */
-    .card.left {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 0;
-      width: 49%;
-      background: #fff;
-      border-radius: 16px;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.05);
-      border: 1px solid #e2e8f0;
-      display: flex;
-      flex-direction: column;
-    }
-
-    /* 右侧容器 */
-    .right {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      right: 0;
-      width: 49%;
-    }
-
-    /* 右侧三个输出卡片纵向排列 */
+    .left { flex: 1; min-width: 0; }
+    .right { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
     .output-card {
-      position: absolute;
-      left: 0;
-      right: 0;
-      background: #fff;
-      border-radius: 16px;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.05);
-      border: 1px solid #e2e8f0;
-      display: flex;
-      flex-direction: column;
+      background: #ffffff; border-radius: 24px;
+      box-shadow: 0 12px 28px -12px rgba(0,0,0,0.1), 0 4px 16px -6px rgba(0,0,0,0.04);
+      border: 1px solid rgba(255,255,255,0.6);
+      display: flex; flex-direction: column; overflow: hidden; min-height: 0; flex-shrink: 0;
     }
-
-    /* 使用百分比严格划分 57% : 19% : 19% (留出 2% 间距) */
-    .output-card:nth-child(1) { top: 0; height: 57%; }
-    .output-card:nth-child(2) { top: 59%; height: 19%; }
-    .output-card:nth-child(3) { top: 80%; height: 20%; }
-
-    /* ---------- 卡片头部 ---------- */
+    .output-card:nth-child(1) { flex: 4; }
+    .output-card:nth-child(2) { flex: 1; }
     .card-header {
-      height: 48px;
-      line-height: 48px;
-      padding: 0 20px;
-      background: #f8fafc;
-      border-bottom: 1px solid #e2e8f0;
-      border-radius: 16px 16px 0 0;
-      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 22px;
+      background: linear-gradient(to bottom, #fbfdff, #f7fafd);
+      border-bottom: 1px solid rgba(0,0,0,0.04); flex-shrink: 0;
     }
-
-    .card-header .title {
-      float: left;
-      font-size: 14px;
-      font-weight: bold;
-      color: #1e293b;
-    }
-
-    .action-buttons {
-      float: right;
-    }
-
+    .card-header .title { font-size: 0.95rem; font-weight: 600; color: #1e293b; display: flex; align-items: center; gap: 8px; }
+    .card-header .title i { font-size: 1.05rem; color: var(--current-theme-color); }
+    .action-buttons { display: flex; align-items: center; gap: 8px; }
     .icon-btn {
-      background: #fff;
-      border: 1px solid #cbd5e1;
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
-      display: inline-block;
-      cursor: pointer;
-      color: #64748b;
-      font-size: 14px;
-      line-height: 26px;
-      text-align: center;
-      margin-left: 6px;
-      margin-top: 9px;
-      outline: none;
+      background: rgba(241,245,249,0.7); border: 1px solid rgba(255,255,255,0.6);
+      width: 32px; height: 32px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: #64748b; font-size: 1rem; transition: all 0.18s;
     }
-
-    .icon-btn:hover {
-      background: #eff6ff;
-      color: #2563eb;
-      border-color: #bfdbfe;
-    }
-
-    /* 独立窗口按钮 */
-    .icon-btn.open-window-btn:hover {
-      background: #ecfdf5;
-      color: #059669;
-      border-color: #a7f3d0;
-    }
-
-    /* ---------- 文本域 ---------- */
-    .textarea-wrapper {
-      flex: 1;
-      position: relative;
-      overflow: hidden;
-      border-radius: 0 0 16px 16px;
-    }
-
+    .icon-btn:hover { background: #ffffff; color: #1e293b; transform: translateY(-1px); }
+    .icon-btn.paste-btn:hover { background: #eff6ff; color: #2563eb; }
+    .icon-btn.regen-btn:hover { background: #f0fdf4; color: #16a34a; }
+    .icon-btn.clear-btn:hover { background: #fef2f2; color: #dc2626; }
+    .icon-btn.new-window-btn:hover { background: #f8fafc; color: #475569; }
     .text-area {
-      width: 100%;
-      height: 100%;
-      border: none;
-      outline: none;
-      resize: none;
-      padding: 16px 20px;
-      font-size: 14px;
-      line-height: 1.6;
-      color: #0f172a;
-      background: transparent;
-      overflow-y: auto;
-
-      /* HTA / IE 滚动条美化 */
-      scrollbar-arrow-color: #94a3b8;
-      scrollbar-face-color: #e2e8f0;
-      scrollbar-track-color: #f8fafc;
-      scrollbar-shadow-color: #e2e8f0;
-      scrollbar-highlight-color: #ffffff;
-      scrollbar-3dlight-color: #ffffff;
-      scrollbar-darkshadow-color: #cbd5e1;
+      flex: 1; width: 100%; border: none; outline: none; resize: none;
+      padding: 18px 22px; font-size: 0.95rem; line-height: 1.65;
+      color: #0f172a; background: #ffffff; overflow-y: auto; min-height: 0;
     }
-
-    .text-area::placeholder {
-      color: #94a3b8;
+    .group-name-area {
+      flex: 1; width: 100%; border: none; outline: none; resize: none;
+      padding: 18px 22px; font-size: 0.95rem; line-height: 1.65;
+      color: #0f172a; background: #ffffff;
+      white-space: nowrap; overflow-x: auto; overflow-y: hidden; min-height: 0;
     }
-
-    .table-output {
-      font-family: Consolas, "Courier New", monospace;
-      font-size: 13px;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
-    /* ---------- 复制按钮 ---------- */
     .copy-btn {
-      float: right;
-      background: #fff;
-      border: 1px solid #e2e8f0;
-      padding: 0 12px;
-      height: 28px;
-      line-height: 26px;
-      border-radius: 14px;
-      font-size: 12px;
-      font-weight: normal;
-      color: #475569;
-      cursor: pointer;
-      margin-top: 9px;
-      outline: none;
+      background: #f8fafc; border: 1px solid #e2e8f0; padding: 6px 14px;
+      border-radius: 30px; font-size: 0.75rem; font-weight: 500; color: #475569;
+      cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;
     }
-
-    .copy-btn:hover {
-      color: #1e293b;
-      border-color: #cbd5e1;
-    }
-
-    .copy-btn.copied {
-      background: #e6f7e6;
-      color: #15803d;
-      border-color: #b8e6b8;
-    }
-
-    /* ---------- 底部署名行 ---------- */
-    .footer {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      height: 20px;
-      line-height: 20px;
-      text-align: center;
-    }
-
-    .footer-text {
-      font-size: 12px;
-      color: #94a3b8;
+    .copy-btn:hover { background: #ffffff; color: #1e293b; transform: translateY(-1px); }
+    .copy-btn.copied { background: #e6f7e6; color: #15803d; border-color: #b8e6b8; }
+    .footer { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 8px 0 4px; flex-shrink: 0; }
+    .footer-line { flex: 1; max-width: 300px; height: 1px; background: linear-gradient(to right, transparent, #b6c6da, #b6c6da, transparent); }
+    .footer-text { font-size: 0.78rem; font-weight: 500; color: #7c8ea6; text-transform: uppercase; }
+    @media (max-width: 900px) {
+      html, body { overflow: auto; }
+      body { padding: 12px; }
+      .app { flex-direction: column; flex: none; }
+      .left { height: 300px; flex: none; }
+      .right { flex: none; height: auto; }
+      .output-card { flex: none; min-height: 150px; }
+      .output-card:nth-child(1) { flex: none; height: 320px; }
+      .output-card:nth-child(2) { flex: none; height: 90px; }
     }
   </style>
 </head>
 <body>
   <div class="shell">
-    <!-- 移除了顶部标题栏 -->
-
-    <!-- 主容器 -->
-    <div class="app-container">
+    <div class="app">
       <div class="card left">
         <div class="card-header">
-          <div class="title">🗄️ 数据源</div>
+          <div class="title"><i class="fas fa-database"></i> 数据源</div>
           <div class="action-buttons">
-            <button class="icon-btn" id="dmjPasteBtn" title="粘贴生成">📋</button>
-            <button class="icon-btn" id="dmjRegenBtn" title="重新生成">🔄</button>
-            <button class="icon-btn" id="dmjClearBtn" title="清空">🗑️</button>
-            <!-- 独立窗口图标位于最右侧 -->
-            <button class="icon-btn open-window-btn" id="openWindowBtn" title="独立窗口打开">🪟</button>
+            <button class="icon-btn paste-btn" id="pasteBtn" title="粘贴生成"><i class="fas fa-paste"></i></button>
+            <button class="icon-btn regen-btn" id="regenBtn" title="重新生成"><i class="fas fa-rotate-right"></i></button>
+            <button class="icon-btn clear-btn" id="clearBtn" title="清空"><i class="fas fa-trash-can"></i></button>
+            <button class="icon-btn new-window-btn" id="openWindowBtn" title="独立窗口打开"><i class="fas fa-clone"></i></button>
           </div>
         </div>
-        <div class="textarea-wrapper">
-          <textarea class="text-area" id="dmjSource" placeholder="在此粘贴到每家工单原始内容..."></textarea>
-        </div>
+        <textarea class="text-area" id="sourceInput" placeholder="粘贴到每家工单文本..."></textarea>
       </div>
 
       <div class="right">
         <div class="output-card">
           <div class="card-header">
-            <div class="title">📢 群公告</div>
-            <button class="copy-btn" data-target="dmjOut1">📋 复制</button>
+            <div class="title"><i class="fas fa-bullhorn"></i> 群公告</div>
+            <button class="copy-btn" data-target="announcementOutput"><i class="fas fa-copy"></i> 复制</button>
           </div>
-          <div class="textarea-wrapper">
-            <textarea class="text-area" id="dmjOut1" placeholder="群公告将显示在这里..."></textarea>
-          </div>
+          <textarea class="text-area output-textarea" id="announcementOutput" placeholder="群公告将显示在这里..."></textarea>
         </div>
+
         <div class="output-card">
           <div class="card-header">
-            <div class="title">👥 群名</div>
-            <button class="copy-btn" data-target="dmjOut2">📋 复制</button>
+            <div class="title"><i class="fas fa-users"></i> 群名</div>
+            <button class="copy-btn" data-target="groupNameOutput"><i class="fas fa-copy"></i> 复制</button>
           </div>
-          <div class="textarea-wrapper">
-            <textarea class="text-area" id="dmjOut2" placeholder="群名将显示在这里..."></textarea>
-          </div>
-        </div>
-        <div class="output-card">
-          <div class="card-header">
-            <div class="title">📊 制表</div>
-            <button class="copy-btn" data-target="dmjOut3">📋 复制</button>
-          </div>
-          <div class="textarea-wrapper">
-            <textarea class="text-area table-output" id="dmjOut3" placeholder="表格数据将显示在这里..."></textarea>
-          </div>
+          <textarea class="group-name-area" id="groupNameOutput" placeholder="群名将显示在这里..."></textarea>
         </div>
       </div>
     </div>
 
     <footer class="footer">
-      <span class="footer-text">⚡ Powered by XUGL</span>
+      <span class="footer-line"></span>
+      <span class="footer-text"><i class="fas fa-code"></i> Powered by XUGL</span>
+      <span class="footer-line"></span>
     </footer>
   </div>
 
   <script>
-    // HTA 兼容的剪贴板操作
-    function readClipboard() {
-      try { return window.clipboardData.getData('Text'); }
-      catch(e) { return ''; }
-    }
+    (function() {
+      const sourceInput = document.getElementById('sourceInput');
+      const announcementOutput = document.getElementById('announcementOutput');
+      const groupNameOutput = document.getElementById('groupNameOutput');
+      const pasteBtn = document.getElementById('pasteBtn');
+      const regenBtn = document.getElementById('regenBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const openWindowBtn = document.getElementById('openWindowBtn');
+      const copyBtns = document.querySelectorAll('.copy-btn');
 
-    function writeClipboard(text) {
-      try {
-        window.clipboardData.setData('Text', text);
-        return true;
-      } catch(e) {
+      function trimStr(s) { return s == null ? '' : String(s).replace(/^\s+|\s+$/g, ''); }
+
+      function dmjCleanAddress(rawAddr) {
+        if (!rawAddr) return '';
+        var addr = rawAddr.replace(/_/g, '').replace(/\s+/g, '');
+        var pm = addr.match(/^([\u4e00-\u9fa5]+省)/);
+        var province = pm ? pm[1] : '';
+        var afterProvince = province ? addr.substring(province.length) : addr;
+        var cm = afterProvince.match(/^([\u4e00-\u9fa5]+市)/);
+        var city = cm ? cm[1] : '';
+        var afterCity = city ? afterProvince.substring(city.length) : afterProvince;
+        var dm = afterCity.match(/^([\u4e00-\u9fa5]+[区县])/);
+        var district = dm ? dm[1] : '';
+        var afterDistrict = district ? afterCity.substring(district.length) : afterCity;
+        var ccm = afterDistrict.match(/^([\u4e00-\u9fa5]+市)/);
+        var countyCity = ccm ? ccm[1] : '';
+        var remainder = countyCity ? afterDistrict.substring(countyCity.length) : afterDistrict;
+        var countyOrDistrict = countyCity || district;
+        var fullPrefix = province + city + countyOrDistrict;
+        var provinceCity = province + city;
+        var cityCounty = city + countyOrDistrict;
+        var provinceCityDistrict = province + city + district;
+        var changed = true, guard = 0;
+        while (changed && guard < 100) {
+          guard++; changed = false;
+          if (fullPrefix && remainder.indexOf(fullPrefix) === 0) { remainder = remainder.substring(fullPrefix.length); changed = true; }
+          else if (provinceCityDistrict && remainder.indexOf(provinceCityDistrict) === 0) { remainder = remainder.substring(provinceCityDistrict.length); changed = true; }
+          else if (provinceCity && remainder.indexOf(provinceCity) === 0) { remainder = remainder.substring(provinceCity.length); changed = true; }
+          else if (cityCounty && remainder.indexOf(cityCounty) === 0) { remainder = remainder.substring(cityCounty.length); changed = true; }
+          else if (district && remainder.indexOf(district) === 0) { remainder = remainder.substring(district.length); changed = true; }
+          else if (countyCity && remainder.indexOf(countyCity) === 0) { remainder = remainder.substring(countyCity.length); changed = true; }
+        }
+        if (remainder.indexOf('城市') === 0) remainder = remainder.substring(2);
+        return province + city + countyOrDistrict + remainder;
+      }
+
+      function dmjExtractRegion(address) {
+        if (!address) return '';
+        var clean = address.replace(/\s+/g, '');
+        var prefectureCities = ['南京市','无锡市','徐州市','常州市','苏州市','南通市','连云港市','淮安市','盐城市','扬州市','镇江市','泰州市','宿迁市'];
+        var dm = clean.match(/([\u4e00-\u9fa5]{1,10}?[区县])/);
+        if (dm) return dm[1];
+        var cityMatches = clean.match(/[\u4e00-\u9fa5]{1,10}?市/g);
+        if (cityMatches) {
+          for (var i = cityMatches.length - 1; i >= 0; i--) {
+            if (prefectureCities.indexOf(cityMatches[i]) === -1) return cityMatches[i];
+          }
+        }
+        return '';
+      }
+
+      /* 关键修改：按原始地址行中的下划线提取第二与第三个 _ 之间的字段 */
+      function dmjExtractRegionFromUnderscores(rawAddress) {
+        if (!rawAddress) return '';
+        var parts = rawAddress.split('_');
+        if (parts.length >= 4) {
+          var seg = trimStr(parts[2]); // 索引2 = 第二个_和第三个_之间
+          if (seg) {
+            // 如果本身就是海陵区/泰兴市等直接返回；否则再兜底提取
+            if (/[\u4e00-\u9fa5]+[区县市]$/.test(seg)) return seg;
+            return dmjExtractRegion(seg) || seg;
+          }
+        }
+        return dmjExtractRegion(rawAddress);
+      }
+
+      function dmjSimplifyCompanyName(name) {
+        if (!name) return name;
+        var r = name.replace(/^\s+|\s+$/g, '');
+        r = r.replace(/有限责任公司$/, '').replace(/有限公司$/, '');
+        r = r.replace(/^[\u4e00-\u9fa5]+市/, '');
+        if (!r) return name.replace(/^\s+|\s+$/g, '');
+        return r;
+      }
+      function dmjIsCompanyName(name) {
+        if (!name) return false;
+        return /有限公司|有限责任公司|公司|厂|店|中心|合作社|集团/.test(name);
+      }
+      function dmjGetJihuSuffix(carOrder) {
+        if (!carOrder) return '';
+        var order = carOrder.replace(/^\s+|\s+$/g, '').toUpperCase();
+        if (order.indexOf('AF') === 0) return '智能';
+        if (order.indexOf('AC') === 0) return '刷卡';
+        if (order.indexOf('AA') === 0) return '问道';
+        return '';
+      }
+
+      function dmjGenerate(raw) {
+        if (!raw || trimStr(raw) === '') return { announcement: '', groupName: '' };
+        var lines = raw.split(/\r?\n/);
+        var data = {
+          systemOrder: '', carOrder: '', serviceType: '', brand: '',
+          customerName: '', phone: '', rawAddress: '', address: '',
+          isRepair: false, isGuangqi: false, region: ''
+        };
+
+        for (var i = 0; i < lines.length; i++) {
+          var line = lines[i].replace(/^\s+|\s+$/g, '');
+          if (!line) continue;
+
+          if (line.indexOf('系统订单号：') >= 0) {
+            data.systemOrder = line.replace('系统订单号：', '').replace(/^\s+|\s+$/g, '');
+            continue;
+          }
+          if (line.indexOf('车企订单号：') >= 0) {
+            data.carOrder = line.replace('车企订单号：', '').replace(/^\s+|\s+$/g, '');
+            continue;
+          }
+
+          var svc = line.match(/服务-(勘安|安装|维修|勘测|工程)/);
+          if (svc && !data.serviceType) {
+            data.serviceType = '服务-' + svc[1];
+            if (svc[1] === '维修') data.isRepair = true;
+            continue;
+          }
+
+          if (line.indexOf('品牌：') === 0) {
+            var brandRaw = line.replace('品牌：', '').replace(/^\s+|\s+$/g, '');
+            data.brand = brandRaw;
+            if (brandRaw.indexOf('广汽新能源') >= 0) data.isGuangqi = true;
+            continue;
+          }
+
+          // 地址行识别（含省+市，或含下划线）
+          if (!data.rawAddress && line.indexOf('省') >= 0 && line.indexOf('市') >= 0) {
+            data.rawAddress = line;
+            data.address = line;
+            continue;
+          }
+
+          if (!data.phone && /(\d{11})/.test(line)) {
+            var pm = line.match(/(\d{11})/);
+            if (pm) {
+              data.phone = pm[1];
+              var namePart = line.replace(pm[1], '').replace(/[,，\s]+$/, '').replace(/^\s+|\s+$/g, '');
+              if (namePart) data.customerName = namePart.replace(/^[\s\-—]+|[\s\-—]+$/g, '');
+              else if (i > 0) {
+                var prev = lines[i - 1].replace(/^\s+|\s+$/g, '');
+                if (prev && prev.indexOf('服务经理') < 0 && prev.indexOf('网点') < 0 &&
+                    prev.indexOf('服务兵') < 0 && prev.indexOf('工单结算') < 0 &&
+                    prev.indexOf('是否') < 0) data.customerName = prev;
+              }
+            }
+            continue;
+          }
+
+          if (!data.customerName && line.length < 40 &&
+              line.indexOf('省') < 0 && line.indexOf('市') < 0 && line.indexOf('区') < 0 &&
+              line.indexOf('系统订单') < 0 && line.indexOf('车企订单') < 0 &&
+              line.indexOf('服务-') < 0 && line.indexOf('品牌') < 0 &&
+              line.indexOf('服务经理') < 0 && line.indexOf('网点') < 0 &&
+              line.indexOf('服务兵') < 0 && line.indexOf('是否') < 0 &&
+              line.indexOf('工单结算') < 0 && line.indexOf('待安装') < 0 &&
+              line.indexOf('已取消') < 0 && line.indexOf('待勘测') < 0 &&
+              line.indexOf('待结算') < 0 && line.indexOf('网点已接单') < 0) {
+            if (!/^\d+$/.test(line)) data.customerName = line;
+            continue;
+          }
+        }
+
+        // 地址清洗用于公告展示
+        data.address = dmjCleanAddress(data.rawAddress);
+        // 区县提取：优先取原始地址中第二个_与第三个_之间
+        data.region = dmjExtractRegionFromUnderscores(data.rawAddress);
+
+        var brandRaw = data.brand || '';
+        var brandDisplay = brandRaw, isJihu = false;
+        if (brandRaw.indexOf('北汽极狐ARCFOX') >= 0 || brandRaw.indexOf('极狐') >= 0) {
+          brandDisplay = '极狐'; isJihu = true;
+        } else if (brandRaw.indexOf('广汽新能源') >= 0) brandDisplay = '广汽';
+        else if (brandRaw.indexOf('零跑') >= 0) brandDisplay = '零跑';
+        else if (brandRaw.indexOf('长安') >= 0) brandDisplay = '长安';
+        else if (brandRaw.indexOf('小米') >= 0) brandDisplay = '小米';
+        else if (brandRaw.indexOf('上汽维修') >= 0) brandDisplay = '上汽维修';
+
+        if (isJihu) {
+          var suffix = dmjGetJihuSuffix(data.carOrder);
+          if (suffix) brandDisplay = brandDisplay + suffix;
+        }
+
+        // 仅移除独立的“问道”后缀，不误删“-30米”
+        var nameDisplay = (data.customerName || '')
+          .replace(/\s*问道\s*/g, '')
+          .replace(/\s+/g, ' ')
+          .replace(/^\s+|\s+$/g, '');
+
+        var groupCustomer = nameDisplay || '客户';
+        if (dmjIsCompanyName(groupCustomer)) groupCustomer = dmjSimplifyCompanyName(groupCustomer);
+
+        var serviceDisplay = '';
+        if (data.serviceType) {
+          var st = data.serviceType;
+          if (st.indexOf('服务-') !== 0) st = '服务-' + st;
+          serviceDisplay = '到每家订单//' + st;
+        } else {
+          serviceDisplay = '到每家订单//服务-未知';
+        }
+
+        var isRepairService = data.isRepair || (data.serviceType && data.serviceType.indexOf('维修') >= 0);
+        var isGuangqiBrand = data.isGuangqi || brandRaw.indexOf('广汽新能源') >= 0;
+
+        var noticeLines = [];
+        noticeLines.push(serviceDisplay);
+        if (data.systemOrder) noticeLines.push('系统订单号：' + data.systemOrder);
+        if (data.carOrder) noticeLines.push('车企订单号：' + data.carOrder);
+
+        var namePart = nameDisplay || '客户';
+        var brandCustomerLine = '';
+        if (brandDisplay && namePart) {
+          brandCustomerLine = brandDisplay + '-' + namePart;
+          if (data.phone) brandCustomerLine += ' ' + data.phone;
+        } else if (data.phone) {
+          brandCustomerLine = namePart + ' ' + data.phone;
+        } else {
+          brandCustomerLine = (brandDisplay + '-' + namePart).replace(/-$/, '');
+        }
+        noticeLines.push(brandCustomerLine);
+        if (isGuangqiBrand) noticeLines.push('车架号：');
+        if (data.address) noticeLines.push(data.address);
+        else noticeLines.push('地址：');
+        if (isRepairService) noticeLines.push('#请查看扩展信息补充故障');
+
+        var announcement = noticeLines.join('\n');
+
+        var datePart = '';
+        var orderStr = data.systemOrder || '';
+        var fullDateMatch = orderStr.match(/2026(\d{2})(\d{2})/) || orderStr.match(/2026[-](\d{2})[-](\d{2})/);
+        if (fullDateMatch) {
+          datePart = parseInt(fullDateMatch[1], 10) + '/' + parseInt(fullDateMatch[2], 10);
+        } else {
+          var dashMatch = orderStr.match(/(\d{2})-(\d{2})$/);
+          if (dashMatch) datePart = parseInt(dashMatch[1], 10) + '/' + parseInt(dashMatch[2], 10);
+          else datePart = 'X/X';
+        }
+
+        var regionPart = data.region || '区域';
+        var serviceShort = data.serviceType ? data.serviceType.replace('服务-', '') : '安装';
+        if (!serviceShort) serviceShort = '安装';
+
+        var groupName = datePart + brandDisplay + regionPart + groupCustomer + serviceShort + '服务群';
+        return { announcement, groupName };
+      }
+
+      /* ========== UI 逻辑 ========== */
+      function updateOutputs() {
+        var raw = sourceInput.value;
+        if (!raw.trim()) { announcementOutput.value = ''; groupNameOutput.value = ''; return; }
+        var result = dmjGenerate(raw);
+        announcementOutput.value = result.announcement;
+        groupNameOutput.value = result.groupName;
+        resetAllCopyBtns();
+      }
+
+      function resetAllCopyBtns() {
+        copyBtns.forEach(btn => { btn.classList.remove('copied'); btn.innerHTML = '<i class="fas fa-copy"></i> 复制'; });
+      }
+
+      async function copyTextToClipboard(text) {
+        try { await navigator.clipboard.writeText(text); return true; }
+        catch (err) {
+          try {
+            var ta = document.createElement('textarea');
+            ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+            document.body.appendChild(ta); ta.select();
+            var ok = document.execCommand('copy');
+            document.body.removeChild(ta); return ok;
+          } catch (e) { return false; }
+        }
+      }
+
+      async function handleCopyClick(event) {
+        var btn = event.currentTarget;
+        var targetId = btn.getAttribute('data-target');
+        var targetEl = document.getElementById(targetId);
+        if (!targetEl) return;
+        var success = await copyTextToClipboard(targetEl.value);
+        if (success) {
+          btn.innerHTML = '<i class="fas fa-check"></i> 已复制';
+          btn.classList.add('copied');
+          setTimeout(() => {
+            if (btn.classList.contains('copied')) {
+              btn.classList.remove('copied');
+              btn.innerHTML = '<i class="fas fa-copy"></i> 复制';
+            }
+          }, 2000);
+        } else alert('复制失败，请手动选择文本复制');
+      }
+
+      async function pasteAndGenerate() {
         try {
-          var ta = document.createElement('textarea');
-          ta.value = text;
-          ta.style.position = 'fixed';
-          ta.style.left = '-9999px';
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          document.body.removeChild(ta);
-          return true;
-        } catch(ex) { return false; }
-      }
-    }
-
-    // 全局复制处理
-    function handleCopy(btn) {
-      var targetId = btn.getAttribute('data-target');
-      var targetEl = document.getElementById(targetId);
-      if (!targetEl || !targetEl.value) return;
-
-      if (writeClipboard(targetEl.value)) {
-        var oldText = btn.innerHTML;
-        btn.innerHTML = '✅ 已复制';
-        btn.className = 'copy-btn copied';
-        setTimeout(function() {
-          btn.className = 'copy-btn';
-          btn.innerHTML = oldText;
-        }, 2000);
-      } else {
-        alert('复制失败，请手动选择文本复制');
-      }
-    }
-
-    // 到每家规则占位（待接入）
-    function updateDMJ() {
-      var raw = document.getElementById('dmjSource').value;
-      var out1 = document.getElementById('dmjOut1');
-      var out2 = document.getElementById('dmjOut2');
-      var out3 = document.getElementById('dmjOut3');
-
-      if (!raw || raw.replace(/\s/g, '') === '') {
-        out1.value = ''; out2.value = ''; out3.value = '';
-        return;
+          if (!navigator.clipboard || !navigator.clipboard.readText) throw new Error('API not supported');
+          var text = await navigator.clipboard.readText();
+          if (text) { sourceInput.value = text; updateOutputs(); }
+        } catch (err) {
+          sourceInput.focus();
+          sourceInput.placeholder = '⚠️ 当前环境限制了自动读取。\n\n请直接在此按下 Ctrl+V 粘贴。';
+          setTimeout(() => { if (sourceInput.value.trim() === '') sourceInput.placeholder = '粘贴到每家工单文本...'; }, 4000);
+        }
       }
 
-      // TODO: 到每家解析规则待接入
-      out1.value = '';
-      out2.value = '';
-      out3.value = '';
-    }
-
-    // 独立窗口打开当前页面
-    function openInNewWindow() {
-      window.open(window.location.href, '_blank', 'width=1440,height=900,menubar=no,toolbar=no,location=no,status=no');
-    }
-
-    // 窗口加载完成后初始化绑定
-    window.onload = function() {
-      // 复制绑定
-      var copyBtns = document.getElementsByClassName('copy-btn');
-      for (var j = 0; j < copyBtns.length; j++) {
-        copyBtns[j].onclick = function() { handleCopy(this); };
+      function clearAll() {
+        sourceInput.value = ''; announcementOutput.value = ''; groupNameOutput.value = '';
+        resetAllCopyBtns(); sourceInput.placeholder = '粘贴到每家工单文本...'; sourceInput.focus();
       }
 
-      // 到每家事件
-      document.getElementById('dmjPasteBtn').onclick = function() {
-        var text = readClipboard();
-        if (text) document.getElementById('dmjSource').value = text;
-        updateDMJ();
-      };
-      document.getElementById('dmjRegenBtn').onclick = updateDMJ;
-      document.getElementById('dmjClearBtn').onclick = function() {
-        document.getElementById('dmjSource').value = '';
-        document.getElementById('dmjOut1').value = '';
-        document.getElementById('dmjOut2').value = '';
-        document.getElementById('dmjOut3').value = '';
-        document.getElementById('dmjSource').focus();
-      };
-      document.getElementById('openWindowBtn').onclick = openInNewWindow;
-
-      window.onresize();
-    };
-
-    // 窗口缩放自适应
-    window.onresize = function() {
-      var shell = document.getElementsByClassName('shell')[0];
-      if (shell) {
-        shell.style.height = (document.documentElement.clientHeight - 24) + 'px';
+      function openInNewWindow() {
+        var htmlContent = document.documentElement.outerHTML;
+        var blob = new Blob([htmlContent], { type: 'text/html' });
+        var url = URL.createObjectURL(blob);
+        window.open(url, '_blank', 'width=1440,height=900,menubar=no,toolbar=no,location=no,status=no');
       }
-    };
+
+      pasteBtn.addEventListener('click', pasteAndGenerate);
+      regenBtn.addEventListener('click', updateOutputs);
+      clearBtn.addEventListener('click', clearAll);
+      openWindowBtn.addEventListener('click', openInNewWindow);
+      copyBtns.forEach(btn => btn.addEventListener('click', handleCopyClick));
+      sourceInput.addEventListener('input', updateOutputs);
+    })();
   </script>
 </body>
 </html>

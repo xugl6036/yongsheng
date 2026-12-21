@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>竣工资料 · 涌晟电子表单域</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+            background-color: #f5f7fb;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .app {
+            width: 100%;
+            height: 100%;
+            max-width: 1920px;
+            max-height: 1080px;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+        }
+
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            height: 56px;
+            background: #ffffff;
+            border-bottom: 1px solid #e9ecf2;
+            flex-shrink: 0;
+        }
+
+        .top-left {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a2639;
+            letter-spacing: 0.3px;
+        }
+
+        .top-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .info-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #f0f3f8;
+            border: none;
+            cursor: pointer;
+            transition: 0.15s;
+            color: #3a4b62;
+        }
+
+        .info-btn:hover {
+            background: #e2e8f2;
+            color: #1a2639;
+        }
+
+        .info-btn svg {
+            width: 20px;
+            height: 20px;
+            stroke: currentColor;
+            stroke-width: 1.8;
+            fill: none;
+        }
+
+        .main-content {
+            display: flex;
+            flex: 1;
+            min-height: 0;
+            background: #f8fafd;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        .left-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            min-width: 0;
+            min-height: 0;
+        }
+
+        .input-area {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            background: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.02);
+            overflow: hidden;
+            border: 1px solid #eef1f7;
+            min-height: 0;
+        }
+
+        .input-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            border-bottom: 1px solid #eef1f7;
+        }
+
+        .input-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1e2a3a;
+            letter-spacing: 0.2px;
+        }
+
+        .input-icons {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .icon-btn {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.15s;
+            color: #5f6f82;
+        }
+
+        .icon-btn:hover {
+            background: #f0f3f9;
+            color: #1a2639;
+        }
+
+        .icon-btn svg {
+            width: 20px;
+            height: 20px;
+            stroke: currentColor;
+            stroke-width: 1.7;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .input-textarea {
+            width: 100%;
+            flex: 1;
+            border: none;
+            outline: none;
+            resize: none;
+            padding: 18px;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #1a2639;
+            background: transparent;
+            font-family: inherit;
+        }
+
+        .input-textarea::placeholder {
+            color: #b1bfd0;
+            font-weight: 400;
+        }
+
+        .display-area {
+            flex: 4;
+            display: flex;
+            flex-direction: column;
+            background: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.02);
+            border: 1px solid #eef1f7;
+            overflow: hidden;
+            min-height: 0;
+        }
+
+        .display-content {
+            flex: 1;
+            padding: 18px;
+            overflow: visible;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            min-height: 0;
+        }
+
+        .field-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 16px 24px;
+            align-items: baseline;
+        }
+
+        .field-item {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .field-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: #6b7b8f;
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+            text-transform: uppercase;
+            min-width: 70px;
+            flex-shrink: 0;
+        }
+
+        .field-value-input {
+            font-size: 15px;
+            font-weight: 500;
+            color: #0f1a2b;
+            background: transparent;
+            border: none;
+            border-bottom: 1px dashed #dae0e9;
+            padding: 4px 0;
+            min-width: 0;
+            flex: 1;
+            outline: none;
+            font-family: inherit;
+            transition: border-color 0.15s;
+            width: 100%;
+        }
+
+        .field-value-input:focus {
+            border-bottom-color: #1e2a3a;
+            border-bottom-style: solid;
+        }
+
+        .field-value-input::placeholder {
+            color: #b1bfd0;
+            font-weight: 400;
+        }
+
+        .full-width-item {
+            grid-column: 1 / -1;
+        }
+
+        .full-width-item .field-value-input {
+            border-bottom: 1px dashed #dae0e9;
+        }
+
+        .combo {
+            position: relative;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            min-width: 0;
+        }
+        .combo .field-value-input {
+            padding-right: 30px;
+        }
+        .combo-arrow {
+            position: absolute;
+            right: -6px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            color: #34455c;
+            padding: 0;
+            line-height: 1;
+        }
+        .combo-arrow:hover { color: #1a2639; }
+        .combo-arrow svg {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            stroke-width: 2.4;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            pointer-events: none;
+        }
+
+        .combo-menu {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: #fff;
+            border: 1px solid #e9ecf2;
+            border-radius: 10px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            z-index: 300;
+            max-height: 180px;
+            overflow-y: auto;
+            display: none;
+            margin-top: 4px;
+        }
+        .combo-menu.open { display: block; }
+        .combo-menu-item {
+            padding: 8px 12px;
+            font-size: 13px;
+            color: #1a2639;
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .combo-menu-item:hover { background: #f2f5fa; }
+        .combo-menu-empty {
+            padding: 8px 12px;
+            font-size: 12px;
+            color: #b1bfd0;
+        }
+
+        .extra-row {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            padding: 6px 0;
+        }
+
+        .extra-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #6b7b8f;
+            min-width: 70px;
+            flex-shrink: 0;
+        }
+
+        .extra-value-input {
+            font-size: 14px;
+            color: #0f1a2b;
+            border: none;
+            border-bottom: 1px dashed #dae0e9;
+            flex: 1;
+            padding: 4px 0;
+            min-height: 28px;
+            outline: none;
+            background: transparent;
+            font-family: inherit;
+            transition: border-color 0.15s;
+        }
+
+        .extra-value-input:focus {
+            border-bottom-color: #1e2a3a;
+            border-bottom-style: solid;
+        }
+
+        .extra-value-input::placeholder {
+            color: #b1bfd0;
+            font-weight: 400;
+        }
+
+        .action-bar {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 24px;
+            border-top: 1px solid #eef1f7;
+            background: #ffffff;
+            flex-shrink: 0;
+        }
+
+        .btn {
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-size: 13px;
+            font-weight: 500;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: 0.15s;
+            background: #ffffff;
+            color: #1f2a3a;
+            border-color: #d0d7e2;
+            letter-spacing: 0.3px;
+        }
+
+        .btn:hover {
+            background: #f2f5fa;
+            border-color: #b7c2d2;
+        }
+
+        .btn-primary {
+            background: #1e2a3a;
+            color: #ffffff;
+            border-color: #1e2a3a;
+        }
+
+        .btn-primary:hover {
+            background: #2f3e52;
+            border-color: #2f3e52;
+        }
+
+        .right-panel {
+            flex: 1;
+            background: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.02);
+            border: 1px solid #eef1f7;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .right-panel-content {
+            flex: 1;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            overflow-y: auto;
+            background: #fcfdff;
+        }
+
+        .brand-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .brand-card {
+            padding: 14px 12px;
+            border-radius: 14px;
+            border: 1px solid #e4e9f0;
+            background: #ffffff;
+            font-size: 14px;
+            font-weight: 500;
+            color: #34455c;
+            cursor: pointer;
+            text-align: center;
+            transition: 0.15s;
+            line-height: 1.35;
+        }
+
+        .brand-card:hover {
+            border-color: #9aa8bb;
+            background: #f7f9fc;
+        }
+
+        .brand-card.active {
+            border-color: #1e2a3a;
+            background: #1e2a3a;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(30, 42, 58, 0.18);
+        }
+
+        .pdf-viewer {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            align-items: center;
+            min-height: 0;
+        }
+
+        .pdf-page-canvas {
+            width: 100%;
+            border: 1px solid #e9ecf2;
+            border-radius: 8px;
+            background: #ffffff;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+
+        .pdf-status {
+            font-size: 13px;
+            color: #8a9bb0;
+            text-align: center;
+            padding: 20px;
+            line-height: 1.8;
+        }
+
+        .pdf-fallback-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            padding: 24px;
+            border: 1px dashed #d0d7e2;
+            border-radius: 14px;
+            background: #ffffff;
+            color: #6b7b8f;
+            font-size: 13px;
+            line-height: 1.7;
+            text-align: center;
+        }
+
+        .pdf-fallback-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .pdf-fallback-btn {
+            padding: 6px 14px;
+            border-radius: 30px;
+            border: 1px solid #d0d7e2;
+            background: #ffffff;
+            color: #1f2a3a;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .pdf-fallback-btn:hover {
+            background: #f2f5fa;
+        }
+
+        .pdf-fallback-btn.primary {
+            background: #1e2a3a;
+            border-color: #1e2a3a;
+            color: #ffffff;
+        }
+
+        .pdf-fallback-btn.primary:hover {
+            background: #2f3e52;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(2px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            visibility: hidden;
+            opacity: 0;
+            transition: 0.2s;
+        }
+
+        .modal-overlay.active {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .modal-box {
+            background: #ffffff;
+            border-radius: 28px;
+            padding: 28px 32px;
+            max-width: 420px;
+            width: 90%;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.15);
+            border: 1px solid #eef1f7;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1a2639;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #8a9bb0;
+            padding: 0 4px;
+            line-height: 1;
+        }
+
+        .modal-close:hover {
+            color: #1a2639;
+        }
+
+        .modal-text {
+            font-size: 15px;
+            line-height: 1.7;
+            color: #3a4b62;
+            background: #f8fafd;
+            padding: 20px;
+            border-radius: 16px;
+            border: 1px solid #e9ecf2;
+            word-break: break-word;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 18px;
+        }
+
+        .right-panel-content::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .right-panel-content::-webkit-scrollbar-track {
+            background: #f0f3f8;
+            border-radius: 6px;
+        }
+
+        .right-panel-content::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 6px;
+        }
+
+        .right-panel-content::-webkit-scrollbar-thumb:hover {
+            background: #a6b6ca;
+        }
+
+        @media (max-width: 1000px) {
+            .main-content {
+                flex-direction: column;
+            }
+            .left-panel {
+                flex: 1;
+            }
+            .right-panel {
+                display: none;
+            }
+        }
+
+        @media print {
+            html, body {
+                background: #ffffff !important;
+                height: auto !important;
+            }
+            .app, .modal-overlay, #pdfFileInput {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <div class="top-bar">
+            <div class="top-left">涌晟电子表单 · 文本域</div>
+            <div class="top-right">
+                <button class="info-btn" id="infoBtn" title="说明">
+                    <svg viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="M12 16v-4M12 8h.01" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="left-panel">
+                <div class="input-area">
+                    <div class="input-header">
+                        <span class="input-title">竣工资料</span>
+                        <div class="input-icons">
+                            <button class="icon-btn" id="pasteBtn" title="粘贴剪贴板内容">
+                                <svg viewBox="0 0 24 24">
+                                    <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
+                                    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                                    <path d="M9 12h6M9 16h6" />
+                                </svg>
+                            </button>
+                            <button class="icon-btn" id="refreshBtn" title="重新生成">
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M23 4v6h-6M1 20v-6h6" />
+                                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+                                </svg>
+                            </button>
+                            <button class="icon-btn" id="clearBtn" title="清空">
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M3 6h18M8 6V4h8v2M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M10 11v6M14 11v6" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <textarea class="input-textarea" id="inputTextarea" placeholder="请粘贴群公告/验收预览/制表内容…"></textarea>
+                </div>
+
+                <div class="display-area">
+                    <div class="display-content" id="displayContent">
+                        <div class="field-grid" id="fieldGrid">
+                            <div class="row">
+                                <div class="field-item">
+                                    <span class="field-label">服务商</span>
+                                    <div class="combo">
+                                        <input type="text" class="field-value-input" id="input-服务商" placeholder="null" autocomplete="off" />
+                                        <button type="button" class="combo-arrow" data-target="input-服务商" data-list="serviceList">
+                                            <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="field-item">
+                                    <span class="field-label">师傅姓名</span>
+                                    <input type="text" class="field-value-input" id="input-师傅姓名" placeholder="null" />
+                                </div>
+                                <div class="field-item">
+                                    <span class="field-label">师傅电话</span>
+                                    <input type="text" class="field-value-input" id="input-师傅电话" placeholder="null" />
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="field-item">
+                                    <span class="field-label">品牌</span>
+                                    <input type="text" class="field-value-input" id="input-品牌" placeholder="null" />
+                                </div>
+                                <div class="field-item">
+                                    <span class="field-label">车企单号</span>
+                                    <input type="text" class="field-value-input" id="input-车企单号" placeholder="null" />
+                                </div>
+                                <div class="field-item">
+                                    <span class="field-label">车架号</span>
+                                    <input type="text" class="field-value-input" id="input-车架号" placeholder="null" />
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="field-item">
+                                    <span class="field-label">客户姓名</span>
+                                    <input type="text" class="field-value-input" id="input-客户姓名" placeholder="null" />
+                                </div>
+                                <div class="field-item">
+                                    <span class="field-label">联系人</span>
+                                    <input type="text" class="field-value-input" id="input-联系人" placeholder="null" />
+                                </div>
+                                <div class="field-item">
+                                    <span class="field-label">联系方式</span>
+                                    <input type="text" class="field-value-input" id="input-联系方式" placeholder="null" />
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="field-item full-width-item">
+                                    <span class="field-label">安装地址</span>
+                                    <input type="text" class="field-value-input" id="input-安装地址" placeholder="null" />
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="field-item">
+                                    <span class="field-label">桩码</span>
+                                    <input type="text" class="field-value-input" id="input-桩码" placeholder="null" />
+                                </div>
+                                <div class="field-item">
+                                    <span class="field-label">安装日期</span>
+                                    <input type="text" class="field-value-input" id="input-安装日期" placeholder="null" />
+                                </div>
+                                <div class="field-item">
+                                    <span class="field-label">增项金额</span>
+                                    <input type="text" class="field-value-input" id="input-增项金额" placeholder="null" />
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="field-item">
+                                    <span class="field-label">线缆品牌</span>
+                                    <div class="combo">
+                                        <input type="text" class="field-value-input" id="input-线缆品牌" placeholder="null" autocomplete="off" />
+                                        <button type="button" class="combo-arrow" data-target="input-线缆品牌" data-list="brandList">
+                                            <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="field-item">
+                                    <span class="field-label">电缆型号</span>
+                                    <div class="combo">
+                                        <input type="text" class="field-value-input" id="input-电缆型号" placeholder="null" autocomplete="off" />
+                                        <button type="button" class="combo-arrow" data-target="input-电缆型号" data-list="modelList">
+                                            <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="field-item">
+                                    <span class="field-label">线缆米数</span>
+                                    <input type="text" class="field-value-input" id="input-线缆米数" placeholder="null" />
+                                </div>
+                            </div>
+                            <div class="extra-row">
+                                <span class="extra-label">增项明细1</span>
+                                <input type="text" class="extra-value-input" id="input-增项明细1" placeholder="null" />
+                            </div>
+                            <div class="extra-row">
+                                <span class="extra-label">增项明细2</span>
+                                <input type="text" class="extra-value-input" id="input-增项明细2" placeholder="null" />
+                            </div>
+                            <div class="extra-row">
+                                <span class="extra-label">增项明细3</span>
+                                <input type="text" class="extra-value-input" id="input-增项明细3" placeholder="null" />
+                            </div>
+                        </div>
+
+                        <datalist id="brandList">
+                            <option value="恒飞"></option>
+                            <option value="万马"></option>
+                            <option value="起帆"></option>
+                            <option value="上上"></option>
+                            <option value="沪卓"></option>
+                        </datalist>
+
+                        <datalist id="modelList">
+                            <option value="ZC-YJV 3×6"></option>
+                            <option value="ZC-YJV 3×10"></option>
+                        </datalist>
+
+                        <datalist id="serviceList">
+                            <option value="均胜群英"></option>
+                            <option value="上海妍伟"></option>
+                            <option value="开迈斯"></option>
+                        </datalist>
+                    </div>
+                    <div class="action-bar">
+                        <button class="btn btn-primary" id="previewBtn">载入信息</button>
+                        <button class="btn" id="printBtn">下载打印</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="right-panel">
+                <div class="right-panel-content" id="previewContent">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <input type="file" id="pdfFileInput" accept="application/pdf" multiple style="display:none" />
+
+    <div class="modal-overlay" id="infoModal">
+        <div class="modal-box">
+            <div class="modal-title">
+                <span>使用说明</span>
+                <button class="modal-close" id="modalCloseBtn">&times;</button>
+            </div>
+            <div class="modal-text">
+                复制群公告/验收预览/制表内容，粘贴到竣工资料，输出对应填充内容，选择对应品牌生成相应表单。
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="alertModal">
+        <div class="modal-box">
+            <div class="modal-title">
+                <span id="alertTitle">提示</span>
+                <button class="modal-close" id="alertCloseBtn">&times;</button>
+            </div>
+            <div class="modal-text" id="alertText"></div>
+            <div class="modal-actions">
+                <button class="btn btn-primary" id="alertOkBtn">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+    <script>
+        (function() {
+            const inputTextarea = document.getElementById('inputTextarea');
+            const pasteBtn = document.getElementById('pasteBtn');
+            const refreshBtn = document.getElementById('refreshBtn');
+            const clearBtn = document.getElementById('clearBtn');
+            const previewBtn = document.getElementById('previewBtn');
+            const printBtn = document.getElementById('printBtn');
+            const infoBtn = document.getElementById('infoBtn');
+            const infoModal = document.getElementById('infoModal');
+            const modalCloseBtn = document.getElementById('modalCloseBtn');
+            const previewContent = document.getElementById('previewContent');
+            const pdfFileInput = document.getElementById('pdfFileInput');
+
+            const alertModal = document.getElementById('alertModal');
+            const alertTitle = document.getElementById('alertTitle');
+            const alertText = document.getElementById('alertText');
+            const alertCloseBtn = document.getElementById('alertCloseBtn');
+            const alertOkBtn = document.getElementById('alertOkBtn');
+
+            function showAlert(message, title = '提示') {
+                alertTitle.textContent = title;
+                alertText.textContent = message;
+                alertModal.classList.add('active');
+            }
+
+            function closeAlert() {
+                alertModal.classList.remove('active');
+            }
+
+            alertCloseBtn.addEventListener('click', closeAlert);
+            alertOkBtn.addEventListener('click', closeAlert);
+            alertModal.addEventListener('click', (e) => {
+                if (e.target === alertModal) closeAlert();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeAlert();
+                    infoModal.classList.remove('active');
+                }
+            });
+
+            if (window.pdfjsLib) {
+                pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            }
+
+            const BRANDS = [
+                '均胜吉利',  '妍伟吉利', '长城', '长安', '马自达', '均悦充','奇瑞QQ',
+               '零跑', '小鹏', '开迈斯大众奥迪捷达', '开迈斯电商', '开迈斯红旗'
+            ];
+
+            const fieldKeys = [
+                '服务商', '品牌', '师傅姓名', '师傅电话',
+                '车企单号', '车架号', '客户姓名', '联系人', '联系方式',
+                '安装地址', '桩码', '安装日期', '增项金额',
+                '线缆品牌', '电缆型号', '线缆米数',
+                '增项明细1', '增项明细2', '增项明细3'
+            ];
+
+            const aliasMap = {
+                '前置单号': '车企单号',
+                '车企订单号': '车企单号',
+                '吉利单号': '车企单号',
+                '吉利工单编号': '车企单号',
+                '车架号/VIN': '车架号',
+                'VIN码': '车架号',
+                '车辆VIN': '车架号',
+                '车架号码': '车架号',
+                '客户名称': '客户姓名',
+                '客户手机号': '联系方式',
+                '联系人姓名': '联系人',
+                '客户地址': '安装地址',
+                '购车人姓名': '客户姓名',
+                '安装联系人姓名': '联系人',
+                '安装联系人手机号': '联系方式',
+                '安装师傅': '师傅姓名',
+                '安装完成日期': '安装日期',
+                '增项总计': '增项金额',
+                '增项收费': '增项金额',
+                '实收金额': '增项金额',
+                '实际电缆米数': '线缆米数',
+                '实际电缆长度-米': '线缆米数',
+                '充电桩编号': '桩码',
+                '充电桩编码': '桩码',
+                '设备编码': '桩码',
+                '电缆类型': '电缆型号',
+                '创建人': '服务商'
+            };
+
+            const looseMatchRules = [
+                { key: '客户姓名', patterns: ['车主姓名', '客户姓名', '购车人', '用户姓名'] },
+                { key: '联系方式', patterns: ['车主电话', '联系电话', '联系方式', '手机号', '客户手机'] },
+                { key: '车架号', patterns: ['VIN', '车架号'] },
+                { key: '安装地址', patterns: ['安装地址', '客户地址', '地址'] },
+                { key: '安装日期', patterns: ['安装日期', '安装完成日期'] },
+                { key: '桩码', patterns: ['充电桩编号', '桩码', '充电桩编码', '设备编码'] },
+                { key: '线缆米数', patterns: ['长度', '电缆米数', '线缆米数'] },
+                { key: '电缆型号', patterns: ['电缆型号', '电缆类型', '线缆型号', '敷设电缆型号'] },
+                { key: '增项金额', patterns: ['增项费用', '增项金额', '增项总计', '实收金额'] },
+                { key: '联系人', patterns: ['联系人'] },
+                { key: '服务商', patterns: ['施工单位', '服务商', '创建人'] },
+                { key: '车企单号', patterns: ['订单编号', '工单编号', '车企单号', '前置单号'] },
+                { key: '师傅姓名', patterns: ['师傅姓名', '安装师傅'] },
+                { key: '师傅电话', patterns: ['师傅电话', '安装师傅电话'] },
+                { key: '品牌', patterns: ['品牌', '车辆品牌', '车型名称'] },
+                { key: '线缆品牌', patterns: ['线缆品牌', '电缆品牌'] }
+            ];
+
+            let selectedBrand = '';
+            let lastRenderedCanvases = [];
+            let cachedOriginalPdf = { brand: '', bytes: null };
+            const localPdfMap = new Map();
+
+            function getFieldInput(key) {
+                return document.getElementById(`input-${key}`);
+            }
+
+            function resetAllFields() {
+                fieldKeys.forEach(key => {
+                    const el = getFieldInput(key);
+                    if (el) {
+                        el.value = '';
+                    }
+                });
+            }
+
+            function normalizeCableModel(v) {
+                const s = v.replace(/\s/g, '');
+                if (/3[*×xX]6/i.test(s)) return 'ZC-YJV 3×6';
+                if (/3[*×xX]10/i.test(s)) return 'ZC-YJV 3×10';
+                return v;
+            }
+
+            function toIntStr(s) {
+                const n = parseFloat(String(s).replace(/[^\d.]/g, ''));
+                return Number.isFinite(n) ? String(Math.round(n)) : '';
+            }
+
+            function isEmptyVal(v) {
+                return !v || /^(无|-)$/.test(v.trim());
+            }
+
+            function extractBrandFromServicePlan(v) {
+                if (!v) return '';
+                let s = String(v).trim();
+                s = s.replace(/^\d+[-—\s]*/, '').trim();
+                s = s.replace(/^[（(]\s*新\s*[)）]\s*/, '').trim();
+                s = s.replace(/^[-—\s]+/, '').trim();
+                s = s.replace(/^(安装套装|服务套餐|安装包|套餐)[:：]?\s*/, '').trim();
+
+                const m = s.match(/^(.+?)\s*\d+(?:\.\d+)?\s*kW/i);
+                if (!m) return '';
+                let b = m[1].trim();
+                b = b.replace(/^(安装套装|服务套餐|安装包|套餐)[:：]?\s*/, '').trim();
+                return b;
+            }
+
+            function extractBrandFromVehicleModel(v) {
+                if (!v) return '';
+                return String(v).split(/[\/\-\s]/)[0].trim();
+            }
+
+            function matchBrand(value, serviceVal) {
+                if (!value) return '';
+                const v = value.trim();
+                const exact = BRANDS.find(b => b === v);
+                if (exact) return exact;
+
+                const svc = serviceVal || '';
+                if (svc) {
+                    const svcKey = svc.includes('妍伟') ? '妍伟'
+                        : svc.includes('均胜') ? '均胜'
+                        : svc.includes('开迈斯') ? '开迈斯' : '';
+                    if (svcKey) {
+                        const combined = BRANDS.find(b => b.includes(svcKey) && b.includes(v));
+                        if (combined) return combined;
+                    }
+                }
+
+                const partial = BRANDS.find(b => b.includes(v) || v.includes(b));
+                return partial || '';
+            }
+
+            function setSelectedBrand(name) {
+                selectedBrand = name || '';
+                document.querySelectorAll('.brand-card').forEach(card => {
+                    card.classList.toggle('active', card.dataset.brand === selectedBrand);
+                });
+            }
+
+            function parseAndFill(text) {
+                if (!text || text.trim() === '') {
+                    resetAllFields();
+                    return;
+                }
+
+                const parsed = {};
+                let inExtra = false;
+                const extraLines = [];
+                const lines = text.split(/\r?\n/);
+
+                const firstLine = (lines.find(l => l.trim()) || '').trim();
+                if (firstLine.includes('妍伟') && !firstLine.includes('logo')) {
+                    parsed['服务商'] = '上海妍伟';
+                    const parts = firstLine.split(/\s+/).filter(Boolean);
+                    if (parts.length >= 2) {
+                        parsed['品牌'] = parts[parts.length - 1];
+                    }
+                }
+
+                if (!parsed['品牌'] && firstLine) {
+                    const b = extractBrandFromServicePlan(firstLine);
+                    if (b) parsed['品牌'] = b;
+                }
+
+                const pairKeys = [
+                    '工单编号', '购车人姓名', '客户地址', '吉利工单编号', '车架号',
+                    '安装联系人姓名', '安装联系人手机号', '车辆品牌', '车型名称',
+                    '充电桩编码', '安装完成日期', '实际电缆长度-米', '电缆类型',
+                    '创建人',
+                    '工单类型', '可用品牌', '可用仓库', '推进状态', '多级审核',
+                    '状态类型', '状态', '未安装原因', '团队', '购车人电话',
+                    '处理人', '协同人', '工单来源', '创建时间',
+                    '桩名称', '套包类型', '桩图',
+                    '分配服务商时间', '用户申请工单时间', '安装状态', '详细车位',
+                    '交车终端时间', '车辆类型', '内购单物料码', '桩配送方式',
+                    '用户备注', '运营备注', '是否可忽略证件照材料',
+                    '第一次驳回时间', '第二次驳回时间', '驳回原因', '拒绝原因',
+                    '用户取消申请的时间', '首联完成时间', '权益到期时间',
+                    '关闭来源', '浩瀚评价分数', '浩瀚评价内容', '客户催单次数',
+                    '最新催单时间', '完成时间', '归档时间', '更新时间',
+                    '出库单号', '出库仓库', '出库日期', '电源取电方式',
+                    '安装方式', '布线方式', '安装备注',
+                    '产品', '客户名称', '联系人', '联系人电话', '工单号',
+                    '优先级', '计划服务时间',
+                    '服务套餐', '车辆型号',
+                    '安装套装', '车型'
+                ];
+                const pairKeySet = new Set(pairKeys);
+                const isPairValueLine = new Set();
+                for (let i = 0; i < lines.length - 1; i++) {
+                    const cur = lines[i].trim();
+                    if (pairKeySet.has(cur)) {
+                        let val = '';
+                        for (let j = i + 1; j < lines.length; j++) {
+                            const t = lines[j].trim();
+                            if (!t) continue;
+                            val = t;
+                            isPairValueLine.add(j);
+                            break;
+                        }
+                        if (!isEmptyVal(val)) {
+                            if (cur === '购车人姓名') parsed['客户姓名'] = val;
+                            else if (cur === '客户地址') {
+                                if (val && val !== '产品' && val.length > 4) parsed['安装地址'] = val;
+                            }
+                            else if (cur === '吉利工单编号') parsed['车企单号'] = val;
+                            else if (cur === '车架号') parsed['车架号'] = val;
+                            else if (cur === '安装联系人姓名') parsed['联系人'] = val;
+                            else if (cur === '安装联系人手机号') parsed['联系方式'] = val;
+                            else if (cur === '车型名称' && val) parsed['品牌'] = val.split('/')[0].trim();
+                            else if (cur === '车辆品牌' && val && !parsed['品牌']) parsed['品牌'] = val;
+                            else if ((cur === '服务套餐' || cur === '安装套装') && val && !parsed['品牌']) {
+                                const b = extractBrandFromServicePlan(val);
+                                if (b) parsed['品牌'] = b;
+                            }
+                            else if (cur === '车辆型号' && val && !parsed['品牌']) {
+                                const b = extractBrandFromVehicleModel(val);
+                                if (b) parsed['品牌'] = b;
+                            }
+                            else if (cur === '充电桩编码') parsed['桩码'] = val;
+                            else if (cur === '安装完成日期') {
+                                const dm = val.match(/(\d{4}[-/]\d{1,2}[-/]\d{1,2})/);
+                                if (dm) parsed['安装日期'] = dm[1];
+                            }
+                            else if (cur === '实际电缆长度-米') {
+                                const nm = val.match(/(\d+(?:\.\d+)?)/);
+                                if (nm) parsed['线缆米数'] = toIntStr(nm[1]);
+                            }
+                            else if (cur === '电缆类型') {
+                                parsed['电缆型号'] = normalizeCableModel(val);
+                            }
+                            else if (cur === '创建人' && val.includes('妍伟')) {
+                                parsed['服务商'] = '上海妍伟';
+                            }
+                        }
+                    }
+                }
+
+                if (!parsed['品牌']) {
+                    for (let i = 0; i < lines.length - 1; i++) {
+                        if (lines[i].trim() === '车辆品牌') {
+                            let val = '';
+                            for (let j = i + 1; j < lines.length; j++) {
+                                const t = lines[j].trim();
+                                if (!t) continue;
+                                val = t;
+                                break;
+                            }
+                            if (!isEmptyVal(val)) {
+                                parsed['品牌'] = val;
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                const idxTable = lines.findIndex(l => l.trim() === '增项对象列表');
+                if (idxTable !== -1) {
+                    const tableLines = [];
+                    for (let i = idxTable + 1; i < lines.length; i++) {
+                        const t = lines[i].trim();
+                        if (/^默认总价/.test(t) || /^实收金额/.test(t)) break;
+                        if (t) tableLines.push(t);
+                    }
+                    const headerSet = new Set(['项目名称', '规格参数', '单位', '单价(元)', '数量', '总价(元)']);
+                    const cells = tableLines.filter(t => !headerSet.has(t));
+
+                    for (let i = 0; i + 5 < cells.length; i += 6) {
+                        const name = cells[i];
+                        const spec = cells[i + 1];
+                        const unit = cells[i + 2];
+                        const qty = cells[i + 4];
+                        const totalRaw = cells[i + 5];
+                        const totalInt = toIntStr(totalRaw);
+                        const qtyInt = toIntStr(qty);
+
+                        if (name && totalInt) {
+                            const specShown = (spec && spec.length <= 10) ? ` ${spec}` : '';
+                            extraLines.push(`${name}${specShown} ${qtyInt}${unit} ${totalInt}元`);
+                        }
+                    }
+                }
+
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i].trim();
+                    if (!line) continue;
+
+                    if (/^默认总价[:：]?/.test(line)) {
+                        let m = line.match(/￥?\s*([\d.]+)/);
+                        if (!m) {
+                            const next = (lines[i + 1] || '').trim();
+                            m = next.match(/￥?\s*([\d.]+)/);
+                        }
+                        if (m && parsed['增项金额'] === undefined) {
+                            parsed['增项金额'] = toIntStr(m[1]);
+                        }
+                    }
+
+                    if (/^实收金额[:：]?/.test(line)) {
+                        let m = line.match(/￥?\s*([\d.]+)/);
+                        if (!m) {
+                            const next = (lines[i + 1] || '').trim();
+                            m = next.match(/￥?\s*([\d.]+)/);
+                        }
+                        if (m) {
+                            parsed['增项金额'] = toIntStr(m[1]);
+                        }
+                    }
+                }
+
+                for (let idx = 0; idx < lines.length; idx++) {
+                    if (isPairValueLine.has(idx)) continue;
+                    const rawLine = lines[idx];
+                    const line = rawLine.trim();
+                    if (!line) continue;
+
+                    if (/^增项明细[:：]?\s*$/.test(line)) {
+                        inExtra = true;
+                        continue;
+                    }
+
+                    if (inExtra) {
+                        const nextKey = line.match(/^([^:：]+)[:：]/);
+                        const nk = nextKey ? nextKey[1].trim() : '';
+                        if (nextKey && (fieldKeys.includes(nk) || aliasMap[nk])) {
+                            inExtra = false;
+                        } else {
+                            extraLines.push(line);
+                            continue;
+                        }
+                    }
+
+                    const colonMatch = line.match(/^([^:：]+)[:：]\s*(.*)/);
+                    if (colonMatch) {
+                        const rawKey = colonMatch[1].trim();
+                        const key = aliasMap[rawKey] || (fieldKeys.includes(rawKey) ? rawKey : mapFieldNameToKey(rawKey)) || rawKey;
+                        const value = colonMatch[2].trim();
+
+                        if (isEmptyVal(value)) continue;
+
+                        if (['用户信息', '车主联系人电话', '购车人', '安装联系人'].includes(rawKey)) {
+                            const phoneMatch = value.match(/(1\d{10})/);
+                            if (phoneMatch) {
+                                const phone = phoneMatch[1];
+                                const namePart = value.replace(phone, '').trim();
+                                parsed['联系方式'] = phone;
+                                if (namePart) {
+                                    if (rawKey === '购车人') {
+                                        parsed['客户姓名'] = namePart;
+                                    } else {
+                                        parsed['联系人'] = namePart;
+                                        if (!parsed['客户姓名']) parsed['客户姓名'] = namePart;
+                                    }
+                                }
+                            } else {
+                                if (rawKey === '购车人' && value) {
+                                    parsed['客户姓名'] = value;
+                                } else if (rawKey === '安装联系人' && value) {
+                                    parsed['联系人'] = value;
+                                    if (!parsed['客户姓名']) parsed['客户姓名'] = value;
+                                }
+                            }
+                            continue;
+                        }
+
+                        if (fieldKeys.includes(key)) {
+                            let v = value;
+                            if (key === '安装日期') {
+                                const dm = v.match(/(\d{4}[-/]\d{1,2}[-/]\d{1,2})/);
+                                if (dm) v = dm[1];
+                            }
+                            if (key === '线缆米数' || key === '增项金额') {
+                                const nm = v.match(/(\d+(?:\.\d+)?)/);
+                                if (nm) v = toIntStr(nm[1]);
+                            }
+                            if (key === '电缆型号') {
+                                v = normalizeCableModel(v);
+                            }
+                            if (v !== '' || parsed[key] === undefined) {
+                                parsed[key] = v;
+                            }
+                        }
+
+                        if (rawKey === '增项实收') {
+                            const nm = value.match(/(\d+(?:\.\d+)?)/);
+                            if (nm) parsed['增项金额'] = toIntStr(nm[1]);
+                            continue;
+                        }
+
+                        if (rawKey === '车型名称' && value && !parsed['品牌']) {
+                            const carBrand = value.split('/')[0].trim();
+                            if (carBrand) parsed['品牌'] = carBrand;
+                        }
+
+                        if ((rawKey === '服务套餐' || rawKey === '安装套装') && value && !parsed['品牌']) {
+                            const b = extractBrandFromServicePlan(value);
+                            if (b) parsed['品牌'] = b;
+                        }
+
+                        if (rawKey === '车辆型号' && value && !parsed['品牌']) {
+                            const b = extractBrandFromVehicleModel(value);
+                            if (b) parsed['品牌'] = b;
+                        }
+                        continue;
+                    }
+
+                    if (line.includes('安装完成') && !parsed['安装日期']) {
+                        const dm = line.match(/(\d{4}[-/]\d{1,2}[-/]\d{1,2})/);
+                        if (dm) {
+                            parsed['安装日期'] = dm[1];
+                            continue;
+                        }
+                    }
+
+                    const vinMatch = line.match(/([A-HJ-NPR-Z0-9]{17})/);
+                    if (vinMatch && !parsed['车架号']) {
+                        const vin = vinMatch[1];
+                        const before = line.slice(0, vinMatch.index).trim();
+                        parsed['车架号'] = vin;
+                        if (before && !isEmptyVal(before) && !parsed['客户姓名']) {
+                            parsed['客户姓名'] = before;
+                        }
+                    }
+                }
+
+                extraLines.slice(0, 3).forEach((line, i) => {
+                    parsed[`增项明细${i + 1}`] = line;
+                });
+
+                fieldKeys.forEach(key => {
+                    const el = getFieldInput(key);
+                    if (el) {
+                        if (parsed[key] !== undefined && parsed[key] !== '' && !isEmptyVal(parsed[key])) {
+                            el.value = parsed[key];
+                        } else {
+                            el.value = '';
+                        }
+                    }
+                });
+
+                const serviceVal = parsed['服务商'];
+                const serviceInput = getFieldInput('服务商');
+                if (serviceVal && serviceInput) {
+                    const list = document.getElementById('serviceList');
+                    const opt = [...list.options].find(o =>
+                        o.value.includes(serviceVal) || serviceVal.includes(o.value)
+                    );
+                    if (opt) serviceInput.value = opt.value;
+                }
+
+                const matchedBrand = matchBrand(parsed['品牌'], parsed['服务商']);
+                if (matchedBrand) {
+                    setSelectedBrand(matchedBrand);
+                    loadBrandPdf(matchedBrand);
+                }
+            }
+
+            async function pasteFromClipboard() {
+                try {
+                    const text = await navigator.clipboard.readText();
+                    inputTextarea.value = text;
+                    parseAndFill(text);
+                } catch (err) {
+                    showAlert('无法读取剪贴板，请手动粘贴或检查权限。', '剪贴板读取失败');
+                    console.warn(err);
+                }
+            }
+
+            function refreshFromInput() {
+                const text = inputTextarea.value;
+                parseAndFill(text);
+            }
+
+            function clearAll() {
+                inputTextarea.value = '';
+                resetAllFields();
+                setSelectedBrand('');
+                lastRenderedCanvases = [];
+                renderBrandGrid();
+            }
+
+            function collectFieldValues() {
+                const data = {};
+                fieldKeys.forEach(key => {
+                    const el = getFieldInput(key);
+                    if (el) {
+                        data[key] = el.value.trim();
+                    }
+                });
+                return data;
+            }
+
+            function renderBrandGrid() {
+                const grid = document.createElement('div');
+                grid.className = 'brand-grid';
+                BRANDS.forEach(brand => {
+                    const card = document.createElement('div');
+                    card.className = 'brand-card';
+                    card.dataset.brand = brand;
+                    card.textContent = brand;
+                    if (brand === selectedBrand) card.classList.add('active');
+                    card.addEventListener('click', () => {
+                        setSelectedBrand(brand);
+                        loadBrandPdf(brand);
+                    });
+                    grid.appendChild(card);
+                });
+                previewContent.innerHTML = '';
+                previewContent.appendChild(grid);
+            }
+
+            function normalizePdfKey(name) {
+                return String(name || '').replace(/\.pdf$/i, '').trim();
+            }
+
+            async function fetchPdfBytes(brand) {
+                if (localPdfMap.has(brand)) {
+                    return localPdfMap.get(brand).slice(0);
+                }
+
+                if (cachedOriginalPdf.brand === brand && cachedOriginalPdf.bytes) {
+                    return cachedOriginalPdf.bytes.slice(0);
+                }
+
+                const fileName = `${brand}.pdf`;
+                const candidates = [
+                    `../files/form/${encodeURIComponent(fileName)}`,
+                    `../files/form/${encodeURI(fileName)}`,
+                    `../files/form/${fileName}`,
+                    `/files/form/${encodeURIComponent(fileName)}`,
+                    `/files/form/${encodeURI(fileName)}`,
+                    `files/form/${encodeURIComponent(fileName)}`,
+                    `./files/form/${encodeURIComponent(fileName)}`
+                ];
+
+                let lastErr = null;
+                for (const url of candidates) {
+                    try {
+                        const res = await fetch(url, { cache: 'no-store' });
+                        if (!res.ok) {
+                            lastErr = new Error(`HTTP ${res.status}`);
+                            continue;
+                        }
+                        const buf = await res.arrayBuffer();
+                        if (buf.byteLength < 4) {
+                            lastErr = new Error('文件为空');
+                            continue;
+                        }
+                        cachedOriginalPdf = { brand, bytes: buf.slice(0) };
+                        return buf;
+                    } catch (e) {
+                        lastErr = e;
+                    }
+                }
+                throw lastErr || new Error('Failed to fetch');
+            }
+
+            function mapFieldNameToKey(fieldName) {
+                if (!fieldName) return '';
+                if (aliasMap[fieldName]) return aliasMap[fieldName];
+                if (fieldKeys.includes(fieldName)) return fieldName;
+
+                for (const rule of looseMatchRules) {
+                    for (const p of rule.patterns) {
+                        if (fieldName.includes(p)) return rule.key;
+                    }
+                }
+                return '';
+            }
+
+            function drawTextInRect(ctx, text, rect, viewport, scale) {
+                const [x1, y1, x2, y2] = viewport.convertToViewportRectangle(rect);
+                const left = Math.min(x1, x2);
+                const top = Math.min(y1, y2);
+                const width = Math.abs(x2 - x1);
+                const height = Math.abs(y2 - y1);
+
+                if (width < 2 || height < 2) return;
+
+                const pad = Math.max(1, 1.2 * scale);
+                ctx.save();
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(left + pad, top + pad, Math.max(0, width - pad * 2), Math.max(0, height - pad * 2));
+
+                let fontSize = Math.min(12 * scale, Math.max(8 * scale, height * 0.58));
+                ctx.fillStyle = '#000000';
+                ctx.textBaseline = 'middle';
+                ctx.textAlign = 'left';
+
+                let drawText = String(text);
+                while (fontSize > 6 * scale) {
+                    ctx.font = `${fontSize}px "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "SimHei", sans-serif`;
+                    if (ctx.measureText(drawText).width <= width - pad * 2) break;
+                    fontSize -= 0.5 * scale;
+                }
+                ctx.font = `${fontSize}px "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "SimHei", sans-serif`;
+
+                let finalText = drawText;
+                while (finalText.length > 1 && ctx.measureText(finalText).width > width - pad * 2) {
+                    finalText = finalText.slice(0, -1);
+                }
+                ctx.fillText(finalText, left + pad, top + height / 2);
+                ctx.restore();
+            }
+
+            async function renderPdfBytes(bytes, brandName) {
+                const data = collectFieldValues();
+                const pdf = await pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
+
+                previewContent.innerHTML = '';
+                const viewer = document.createElement('div');
+                viewer.className = 'pdf-viewer';
+                previewContent.appendChild(viewer);
+
+                lastRenderedCanvases = [];
+                const scale = 1.6;
+
+                for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                    const page = await pdf.getPage(pageNum);
+                    const viewport = page.getViewport({ scale });
+
+                    const canvas = document.createElement('canvas');
+                    canvas.className = 'pdf-page-canvas';
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+                    viewer.appendChild(canvas);
+
+                    const ctx = canvas.getContext('2d');
+                    await page.render({ canvasContext: ctx, viewport }).promise;
+
+                    const annotations = await page.getAnnotations();
+                    annotations.forEach(annot => {
+                        if (annot.subtype !== 'Widget') return;
+                        const fieldName = annot.fieldName;
+                        if (!fieldName) return;
+                        const targetKey = mapFieldNameToKey(fieldName);
+                        if (!targetKey) return;
+                        const val = data[targetKey];
+                        if (val === undefined || val === '') return;
+                        if (!annot.rect) return;
+                        drawTextInRect(ctx, val, annot.rect, viewport, scale);
+                    });
+
+                    lastRenderedCanvases.push({
+                        canvas,
+                        widthPt: viewport.width / scale,
+                        heightPt: viewport.height / scale
+                    });
+                }
+            }
+
+            function renderFetchFailure(brand, err) {
+                const isFileProtocol = location.protocol === 'file:';
+                const tip = isFileProtocol
+                    ? `当前页面是以 file:// 打开的，浏览器不允许直接 fetch 本地文件。<br>可以直接把 ../files/form/ 里的 PDF 全部选中导入（一次多选），之后点击品牌即可直接加载。`
+                    : `未能通过相对路径 ../files/form/${brand}.pdf 读取文件（${err ? err.message : 'Failed to fetch'}）。<br>可以多选导入本地 PDF 文件，或确认文件是否存在于该路径。`;
+
+                previewContent.innerHTML = `
+                    <div class="pdf-fallback-box">
+                        <div>${tip}</div>
+                        <div class="pdf-fallback-actions">
+                            <button type="button" class="pdf-fallback-btn primary" id="batchImportPdfBtn">批量导入 PDF 文件（支持多选）</button>
+                            <button type="button" class="pdf-fallback-btn" id="singleImportPdfBtn">选择当前品牌 PDF</button>
+                        </div>
+                    </div>`;
+
+                const batchBtn = document.getElementById('batchImportPdfBtn');
+                if (batchBtn) {
+                    batchBtn.addEventListener('click', () => {
+                        pdfFileInput.value = '';
+                        pdfFileInput.click();
+                    });
+                }
+                const singleBtn = document.getElementById('singleImportPdfBtn');
+                if (singleBtn) {
+                    singleBtn.addEventListener('click', () => {
+                        pdfFileInput.value = '';
+                        pdfFileInput.click();
+                    });
+                }
+            }
+
+            async function loadBrandPdf(brand) {
+                if (!brand) return;
+                previewContent.innerHTML = '<div class="pdf-status">正在加载 PDF…</div>';
+
+                try {
+                    const bytes = await fetchPdfBytes(brand);
+                    await renderPdfBytes(bytes, brand);
+                } catch (err) {
+                    console.error(err);
+                    renderFetchFailure(brand, err);
+                }
+            }
+
+            async function renderPdf() {
+                if (!selectedBrand) {
+                    showAlert('请先选择品牌，再点击载入信息。', '未选择品牌');
+                    return;
+                }
+
+                const data = collectFieldValues();
+                const hasValue = Object.values(data).some(v => v !== '');
+                if (!hasValue) {
+                    showAlert('请先填写或粘贴内容，再点击载入信息。', '内容为空');
+                    return;
+                }
+
+                await loadBrandPdf(selectedBrand);
+            }
+
+            pdfFileInput.addEventListener('change', async function() {
+                const files = Array.from(this.files || []);
+                if (!files.length) return;
+
+                for (const file of files) {
+                    if (!/\.pdf$/i.test(file.name)) continue;
+                    const key = normalizePdfKey(file.name);
+                    const buf = await file.arrayBuffer();
+                    localPdfMap.set(key, buf.slice(0));
+                }
+
+                const targetBrand = selectedBrand || BRANDS[0];
+                if (!selectedBrand) {
+                    setSelectedBrand(targetBrand);
+                }
+
+                const bytes = localPdfMap.get(targetBrand);
+                if (!bytes) {
+                    previewContent.innerHTML = `<div class="pdf-fallback-box">已导入 ${localPdfMap.size} 个 PDF，但未找到「${targetBrand}.pdf」，请确认文件名与品牌名一致。</div>`;
+                    return;
+                }
+
+                try {
+                    await renderPdfBytes(bytes, targetBrand);
+                } catch (err) {
+                    console.error(err);
+                    previewContent.innerHTML = `<div class="pdf-status">PDF 解析失败：${err.message}</div>`;
+                }
+            });
+
+            async function printRenderedPdf() {
+                if (!lastRenderedCanvases.length) {
+                    showAlert('请先选择品牌并加载 PDF 预览，再点击下载打印。', '未加载预览');
+                    return;
+                }
+
+                const pdfDoc = await PDFLib.PDFDocument.create();
+
+                for (const item of lastRenderedCanvases) {
+                    const pngDataUrl = item.canvas.toDataURL('image/png');
+                    const base64 = pngDataUrl.split(',')[1];
+                    const bin = atob(base64);
+                    const bytes = new Uint8Array(bin.length);
+                    for (let i = 0; i < bin.length; i++) {
+                        bytes[i] = bin.charCodeAt(i);
+                    }
+                    const pngImage = await pdfDoc.embedPng(bytes);
+                    const page = pdfDoc.addPage([item.widthPt, item.heightPt]);
+                    page.drawImage(pngImage, {
+                        x: 0,
+                        y: 0,
+                        width: item.widthPt,
+                        height: item.heightPt
+                    });
+                }
+
+                const pdfBytes = await pdfDoc.save();
+                const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+                const url = URL.createObjectURL(blob);
+
+                const iframe = document.createElement('iframe');
+                iframe.style.position = 'fixed';
+                iframe.style.right = '0';
+                iframe.style.bottom = '0';
+                iframe.style.width = '0';
+                iframe.style.height = '0';
+                iframe.style.border = '0';
+                iframe.src = url;
+                document.body.appendChild(iframe);
+
+                iframe.onload = function() {
+                    setTimeout(() => {
+                        try {
+                            iframe.contentWindow.focus();
+                            iframe.contentWindow.print();
+                        } catch (e) {
+                            window.open(url, '_blank');
+                        }
+                        setTimeout(() => {
+                            URL.revokeObjectURL(url);
+                            iframe.remove();
+                        }, 20000);
+                    }, 300);
+                };
+            }
+
+            pasteBtn.addEventListener('click', pasteFromClipboard);
+            refreshBtn.addEventListener('click', refreshFromInput);
+            clearBtn.addEventListener('click', clearAll);
+            previewBtn.addEventListener('click', renderPdf);
+            printBtn.addEventListener('click', printRenderedPdf);
+
+            infoBtn.addEventListener('click', () => {
+                infoModal.classList.add('active');
+            });
+
+            modalCloseBtn.addEventListener('click', () => {
+                infoModal.classList.remove('active');
+            });
+
+            infoModal.addEventListener('click', (e) => {
+                if (e.target === infoModal) {
+                    infoModal.classList.remove('active');
+                }
+            });
+
+            let debounceTimer;
+            inputTextarea.addEventListener('input', function() {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(() => {
+                    parseAndFill(this.value);
+                }, 200);
+            });
+
+            function buildMenu(combo, listId, input, keyword = '') {
+                let menu = combo.querySelector('.combo-menu');
+                if (!menu) {
+                    menu = document.createElement('div');
+                    menu.className = 'combo-menu';
+                    combo.appendChild(menu);
+                }
+                const list = document.getElementById(listId);
+                const all = [...list.options].map(o => o.value);
+                const kw = keyword.trim().toLowerCase();
+                const filtered = kw
+                    ? all.filter(v => v.toLowerCase().includes(kw))
+                    : all;
+
+                menu.innerHTML = '';
+                if (filtered.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'combo-menu-empty';
+                    empty.textContent = '无匹配，可直接输入自定义';
+                    menu.appendChild(empty);
+                } else {
+                    filtered.forEach(v => {
+                        const item = document.createElement('div');
+                        item.className = 'combo-menu-item';
+                        item.textContent = v;
+                        item.addEventListener('click', () => {
+                            input.value = v;
+                            menu.classList.remove('open');
+                            input.focus();
+                        });
+                        menu.appendChild(item);
+                    });
+                }
+                return menu;
+            }
+
+            document.querySelectorAll('.combo-arrow').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const input = document.getElementById(btn.dataset.target);
+                    const listId = btn.dataset.list;
+                    const combo = btn.closest('.combo');
+
+                    document.querySelectorAll('.combo-menu.open').forEach(m => m.classList.remove('open'));
+
+                    const menu = buildMenu(combo, listId, input);
+                    menu.classList.toggle('open');
+                });
+            });
+
+            document.querySelectorAll('.combo .field-value-input').forEach(input => {
+                input.addEventListener('input', () => {
+                    const combo = input.closest('.combo');
+                    const arrow = combo.querySelector('.combo-arrow');
+                    const listId = arrow ? arrow.dataset.list : null;
+                    if (!listId) return;
+
+                    document.querySelectorAll('.combo-menu.open').forEach(m => m.classList.remove('open'));
+
+                    const menu = buildMenu(combo, listId, input, input.value);
+                    if (menu.querySelector('.combo-menu-item')) {
+                        menu.classList.add('open');
+                    }
+                });
+            });
+
+            document.addEventListener('click', () => {
+                document.querySelectorAll('.combo-menu.open').forEach(m => m.classList.remove('open'));
+            });
+
+            clearBtn.addEventListener('click', () => {
+                document.querySelectorAll('.combo-menu.open').forEach(m => m.classList.remove('open'));
+            });
+
+            renderBrandGrid();
+        })();
+    </script>
+</body>
+</html>

@@ -8,40 +8,23 @@
     <!-- 引入 FontAwesome 图标库 -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        /* 全局样式重置 */
+        /* ================= 全局重置 ================= */
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
         }
 
-        /* 🔒 禁止文本复制和光标出现 */
-        * {
-            -webkit-user-select: none; /* Safari */
-            -moz-user-select: none;    /* Firefox */
-            -ms-user-select: none;     /* IE10+ */
-            user-select: none;         /* 标准语法 */
-        }
-
-        /* 禁止光标显示在可交互元素上 (但点击功能保留) */
+        /* 可交互元素统一默认箭头光标，不出现手型/文本光标 */
         .menu-title,
         .sub-menu a,
-        .toggle-btn,
-        .breadcrumb {
-            cursor: default;   /* 消除手型/指针光标 */
-        }
-
-        /* 保证链接和按钮仍然能点击，但光标不变化 */
-        .sub-menu a,
-        .menu-title,
-        .toggle-btn {
-            cursor: default;   /* 强制默认箭头光标(但非文本光标) */
-        }
-
-        /* 确保 iframe 内不出现光标 / 不可选中 */
-        iframe {
-            pointer-events: auto;   /* 允许交互，但内部由嵌入页控制 */
+        .coming-soon {
+            cursor: default;
         }
 
         body {
@@ -49,7 +32,7 @@
             height: 100vh;
             background-color: #f0f2f5;
             overflow: hidden;
-            cursor: default;        /* 整个页面默认箭头，非文本光标 */
+            cursor: default;
         }
 
         /* ================= 左侧侧边栏 ================= */
@@ -73,6 +56,7 @@
             font-size: 18px;
             font-weight: bold;
             letter-spacing: 1px;
+            flex-shrink: 0;
         }
         .logo-area i {
             margin-right: 10px;
@@ -90,9 +74,9 @@
 
         /* 一级菜单 */
         .menu-item {
-            cursor: default;   /* 不使用手型 */
+            cursor: default;
         }
-        
+
         .menu-title {
             display: flex;
             align-items: center;
@@ -102,6 +86,10 @@
             font-size: 15px;
             font-weight: 500;
             cursor: default;
+            outline: none;
+        }
+        .menu-title:hover {
+            background-color: #1c2938;
         }
 
         .menu-title i.icon-left {
@@ -119,10 +107,14 @@
 
         /* 展开状态的一级菜单：绿色背景 */
         .menu-item.open > .menu-title {
-            background-color: #00d17d; 
+            background-color: #00d17d;
             color: #fff;
         }
-        
+
+        .menu-item.open > .menu-title:hover {
+            background-color: #00d17d;
+        }
+
         .menu-item.open > .menu-title .icon-right {
             transform: rotate(180deg);
         }
@@ -131,7 +123,7 @@
         .sub-menu {
             list-style: none;
             background-color: #1c2938;
-            display: none; 
+            display: none;
             padding: 10px 0;
         }
 
@@ -148,12 +140,12 @@
             text-decoration: none;
             font-size: 14px;
             transition: all 0.2s;
-            cursor: default;   /* 去掉手型指针 */
+            cursor: default;
         }
 
-        /* 二级菜单选中状态：与一级菜单同色系，但背景稍浅/半透明 */
+        /* 二级菜单选中状态 */
         .sub-menu li a.active-sub {
-            background-color: rgba(0, 209, 125, 0.7); 
+            background-color: rgba(0, 209, 125, 0.7);
             color: #fff;
             font-weight: 500;
         }
@@ -172,7 +164,6 @@
             overflow: hidden;
         }
 
-        /* 内容区域 — 去掉原先的 padding 和顶部栏后，占满整个右侧 */
         .content-body {
             flex: 1;
             padding: 15px;
@@ -197,9 +188,81 @@
             border: none;
         }
 
-        /* 可选的细微调整：内容区顶部的间距保持美观 */
-        .content-body {
-            padding: 15px; /* 保留四周间距，视觉更舒适；如希望完全无间距可改为0 */
+        /* iframe 加载占位 */
+        .iframe-loading {
+            position: absolute;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 12px;
+            background: #fff;
+            color: #8a98a8;
+            font-size: 13px;
+            z-index: 2;
+        }
+        .iframe-loading.show {
+            display: flex;
+        }
+        .iframe-loading .spinner {
+            width: 28px;
+            height: 28px;
+            border: 3px solid #e3e8ee;
+            border-top-color: #00d17d;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* 占位页（about:blank 替代） */
+        .coming-soon {
+            position: absolute;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 14px;
+            background: #fff;
+            color: #8a98a8;
+            font-size: 14px;
+            z-index: 3;
+        }
+        .coming-soon.show {
+            display: flex;
+        }
+        .coming-soon i {
+            font-size: 42px;
+            color: #cfd8e3;
+        }
+        .coming-soon .cs-title {
+            color: #5a6a7d;
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        /* 轻提示 */
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 40px;
+            transform: translateX(-50%) translateY(20px);
+            background: rgba(20, 31, 45, 0.92);
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 13px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s, transform 0.25s;
+            z-index: 999;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
         }
     </style>
 </head>
@@ -213,30 +276,30 @@
         </div>
 
         <ul class="menu-list" id="menuList">
-            <!-- 工作台 (默认展开并选中了数据看板) -->
+            <!-- 工作台（默认展开，第一个菜单项默认选中） -->
             <li class="menu-item open">
-                <div class="menu-title">
+                <div class="menu-title" role="button" tabindex="0" aria-expanded="true">
                     <i class="fa-solid fa-desktop icon-left"></i>
                     <span>工作台</span>
                     <i class="fa-solid fa-chevron-down icon-right"></i>
                 </div>
                 <ul class="sub-menu">
-                    <!-- 数据看板配置了指定的 URL 链接 -->
-                    <li><a href="#" class="active-sub" data-title="数据看板" data-url="https://www.kdocs.cn/wo/sl/v44Iydu?no_roaming=true">数据看板</a></li>
+                    <li><a href="#" class="active-sub" data-title="🎄圣诞快乐🎄" data-url="./pages/christmas-card.html">🎄圣诞快乐🎄</a></li>
+                    <li><a href="#" data-title="数据看板" data-url="https://www.kdocs.cn/wo/sl/v44Iydu?no_roaming=true">数据看板</a></li>
                     <li><a href="#" data-title="待办事项" data-url="./pages/todolist.html">待办事项</a></li>
                 </ul>
             </li>
 
             <!-- 效率 -->
             <li class="menu-item">
-                <div class="menu-title">
+                <div class="menu-title" role="button" tabindex="0" aria-expanded="false">
                     <i class="fa-solid fa-bolt icon-left"></i>
                     <span>效率</span>
                     <i class="fa-solid fa-chevron-down icon-right"></i>
                 </div>
                 <ul class="sub-menu">
                     <li><a href="#" data-title="快捷链接" data-url="./pages/hyperlink.html">快捷链接</a></li>
-                    <li><a href="#" data-title="各平台工单详情界面全选复制，粘贴于此" data-url="./pages/transform.html">工单提取</a></li>
+                    <li><a href="#" data-title="工单提取" data-url="./pages/transform.html">工单提取</a></li>
                     <li><a href="#" data-title="电子表单" data-url="./pages/form.html">电子表单</a></li>
                     <li><a href="#" data-title="快捷短语" data-url="about:blank">快捷短语</a></li>
                 </ul>
@@ -244,13 +307,13 @@
 
             <!-- 妍伟 -->
             <li class="menu-item">
-                <div class="menu-title">
+                <div class="menu-title" role="button" tabindex="0" aria-expanded="false">
                     <i class="fa-solid fa-charging-station icon-left"></i>
                     <span>妍伟</span>
                     <i class="fa-solid fa-chevron-down icon-right"></i>
                 </div>
                 <ul class="sub-menu">
-                    <li><a href="#" data-title="待办事项" data-url="./pages/yanweilist.html">整改回传</a></li>
+                    <li><a href="#" data-title="整改回传" data-url="./pages/yanweilist.html">整改回传</a></li>
                     <li><a href="#" data-title="妍伟照片·检漏·打包" data-url="./pages/chick.html">照片检查</a></li>
                     <li><a href="#" data-title="吉利话术" data-url="./pages/geely-script.html">吉利话术</a></li>
                 </ul>
@@ -258,7 +321,7 @@
 
             <!-- 开迈斯 -->
             <li class="menu-item">
-                <div class="menu-title">
+                <div class="menu-title" role="button" tabindex="0" aria-expanded="false">
                     <i class="fa-solid fa-charging-station icon-left"></i>
                     <span>开迈斯</span>
                     <i class="fa-solid fa-chevron-down icon-right"></i>
@@ -273,7 +336,7 @@
 
             <!-- 资料库 -->
             <li class="menu-item">
-                <div class="menu-title">
+                <div class="menu-title" role="button" tabindex="0" aria-expanded="false">
                     <i class="fa-solid fa-file-lines icon-left"></i>
                     <span>资料库</span>
                     <i class="fa-solid fa-chevron-down icon-right"></i>
@@ -287,7 +350,7 @@
 
             <!-- 修图坊 -->
             <li class="menu-item">
-                <div class="menu-title">
+                <div class="menu-title" role="button" tabindex="0" aria-expanded="false">
                     <i class="fa-solid fa-palette icon-left"></i>
                     <span>修图坊</span>
                     <i class="fa-solid fa-chevron-down icon-right"></i>
@@ -300,58 +363,130 @@
 
             <!-- 新手村 -->
             <li class="menu-item">
-                <div class="menu-title">
+                <div class="menu-title" role="button" tabindex="0" aria-expanded="false">
                     <i class="fa-solid fa-seedling icon-left"></i>
                     <span>新手村</span>
                     <i class="fa-solid fa-chevron-down icon-right"></i>
                 </div>
                 <ul class="sub-menu">
-                    <li><a href="#" data-title="各个品牌拍照回传要求" data-url="./pages/img-norm">拍照标准</a></li>
+                    <li><a href="#" data-title="各个品牌拍照回传要求" data-url="./pages/img-norm.html">拍照标准</a></li>
                 </ul>
             </li>
         </ul>
     </aside>
 
-    <!-- 右侧主体内容（无顶部栏，直接为内容区） -->
+    <!-- 右侧主体内容 -->
     <main class="main-content">
         <div class="content-body">
             <div class="iframe-container">
-                <!-- 默认加载数据看板链接 -->
-                <iframe id="contentIframe" src="https://www.kdocs.cn/wo/sl/v44Iydu?no_roaming=true" allowfullscreen></iframe>
+                <!-- 加载中占位 -->
+                <div class="iframe-loading" id="iframeLoading">
+                    <div class="spinner"></div>
+                    <span>正在加载…</span>
+                </div>
+
+                <!-- 占位页（about:blank 替代） -->
+                <div class="coming-soon" id="comingSoon">
+                    <i class="fa-solid fa-screwdriver-wrench"></i>
+                    <span class="cs-title" id="comingSoonTitle">功能建设中</span>
+                    <span>该模块暂未上线，敬请期待</span>
+                </div>
+
+                <!-- 默认加载第一个菜单项：圣诞快乐 -->
+                <iframe id="contentIframe" src="./pages/christmas-card.html" allowfullscreen></iframe>
             </div>
         </div>
     </main>
 
+    <!-- 轻提示 -->
+    <div class="toast" id="toast"></div>
+
     <!-- 交互脚本 -->
     <script>
-        const menuItems = document.querySelectorAll('.menu-item');
-        const subLinks = document.querySelectorAll('.sub-menu a');
-        const iframe = document.getElementById('contentIframe');
+        (function () {
+            const menuItems = document.querySelectorAll('.menu-item');
+            const subLinks = document.querySelectorAll('.sub-menu a');
+            const iframe = document.getElementById('contentIframe');
+            const loadingEl = document.getElementById('iframeLoading');
+            const comingSoonEl = document.getElementById('comingSoon');
+            const comingSoonTitleEl = document.getElementById('comingSoonTitle');
+            const toastEl = document.getElementById('toast');
 
-        // 1. 一级菜单手风琴逻辑（互斥展开，点击已展开项保持展开）
-        menuItems.forEach(item => {
-            const title = item.querySelector('.menu-title');
-            title.addEventListener('click', () => {
-                menuItems.forEach(otherItem => {
-                    otherItem.classList.toggle('open', otherItem === item);
+            let toastTimer = null;
+
+            /* ---------- 轻提示 ---------- */
+            function showToast(msg) {
+                toastEl.textContent = msg;
+                toastEl.classList.add('show');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2000);
+            }
+
+            /* ---------- 手风琴 ---------- */
+            function toggleMenu(item) {
+                const isOpen = item.classList.contains('open');
+                menuItems.forEach(other => {
+                    const shouldOpen = other === item && !isOpen;
+                    other.classList.toggle('open', shouldOpen);
+                    const title = other.querySelector('.menu-title');
+                    if (title) title.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+                });
+            }
+
+            menuItems.forEach(item => {
+                const title = item.querySelector('.menu-title');
+                title.addEventListener('click', () => toggleMenu(item));
+                // 键盘可达性：Enter / Space
+                title.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        toggleMenu(item);
+                    }
                 });
             });
-        });
 
-        // 2. 二级菜单点击：切换高亮、替换 iframe
-        subLinks.forEach(link => {
-            link.addEventListener('click', function(e) {
-                e.preventDefault(); 
-
-                // 切换高亮样式
-                subLinks.forEach(l => l.classList.remove('active-sub'));
-                this.classList.add('active-sub');
-
-                // 获取绑定的数据并替换右侧 iframe 的内容
-                const url = this.getAttribute('data-url');
-                iframe.src = url;
+            /* ---------- iframe 加载状态 ---------- */
+            iframe.addEventListener('load', () => {
+                loadingEl.classList.remove('show');
             });
-        });
+
+            /* ---------- 二级菜单点击 ---------- */
+            subLinks.forEach(link => {
+                link.addEventListener('click', function (e) {
+                    e.preventDefault();
+
+                    // 高亮切换
+                    subLinks.forEach(l => l.classList.remove('active-sub'));
+                    this.classList.add('active-sub');
+
+                    const url = this.getAttribute('data-url');
+                    const title = this.getAttribute('data-title') || this.textContent.trim();
+
+                    // 同步文档标题
+                    document.title = title + ' - 涌晟家充运维系统';
+
+                    // 占位页处理
+                    if (!url || url === 'about:blank') {
+                        comingSoonEl.classList.add('show');
+                        comingSoonTitleEl.textContent = title;
+                        iframe.src = 'about:blank';
+                        return;
+                    }
+
+                    // 正常加载
+                    comingSoonEl.classList.remove('show');
+                    loadingEl.classList.add('show');
+                    iframe.src = url;
+                });
+            });
+
+            /* ---------- 初始同步（第一个菜单项：圣诞快乐） ---------- */
+            const firstLink = subLinks[0];
+            if (firstLink) {
+                document.title = (firstLink.getAttribute('data-title') || '') + ' - 涌晟家充运维系统';
+            }
+            loadingEl.classList.add('show');
+        })();
     </script>
 </body>
 </html>

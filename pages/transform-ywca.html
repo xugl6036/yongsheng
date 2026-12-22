@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>平台工单数据转换工具</title>
+  <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    }
+
+    html, body { 
+      height: 100%; 
+      overflow: hidden;
+    }
+
+    body {
+      background: linear-gradient(145deg, #eef2f7 0%, #f8fafc 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 24px;
+      gap: 12px;
+    }
+
+    :root {
+      --color-yanwei: #86efac;
+      --current-theme-color: var(--color-yanwei);
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+
+    .app {
+      display: flex;
+      width: 100%;
+      gap: 20px;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 24px;
+      box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.12), 0 8px 24px -8px rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.5);
+    }
+
+    .left { flex: 1; min-width: 0; }
+    .right { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+
+    .output-card {
+      background: #ffffff;
+      border-radius: 24px;
+      box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.1), 0 4px 16px -6px rgba(0, 0, 0, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+      flex-shrink: 0;
+    }
+
+    .output-card:nth-child(1) { flex: 4; }
+    .output-card:nth-child(2) { flex: 1; }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 22px;
+      background: linear-gradient(to bottom, #fbfdff, #f7fafd);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+      flex-shrink: 0;
+    }
+
+    .card-header .title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-header .title i {
+      font-size: 1.05rem;
+      color: var(--current-theme-color);
+    }
+
+    .action-buttons {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: rgba(241, 245, 249, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      width: 32px;
+      height: 32px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #64748b;
+      font-size: 1rem;
+      transition: all 0.18s;
+    }
+
+    .icon-btn:hover {
+      background: #ffffff;
+      color: #1e293b;
+      transform: translateY(-1px);
+    }
+
+    .icon-btn.paste-btn:hover { background: #eff6ff; color: #2563eb; }
+    .icon-btn.regen-btn:hover { background: #f0fdf4; color: #16a34a; }
+    .icon-btn.clear-btn:hover { background: #fef2f2; color: #dc2626; }
+    .icon-btn.new-window-btn:hover { background: #f8fafc; color: #475569; }
+
+    .text-area {
+      flex: 1;
+      width: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 18px 22px;
+      font-size: 0.95rem;
+      line-height: 1.65;
+      color: #0f172a;
+      background: #ffffff;
+      overflow-y: auto;
+      min-height: 0;
+    }
+
+    .group-name-area {
+      flex: 1;
+      width: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 18px 22px;
+      font-size: 0.95rem;
+      line-height: 1.65;
+      color: #0f172a;
+      background: #ffffff;
+      white-space: nowrap;
+      overflow-x: auto;
+      overflow-y: hidden;
+      min-height: 0;
+    }
+
+    .copy-btn {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      padding: 6px 14px;
+      border-radius: 30px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #475569;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+    .copy-btn:hover { background: #ffffff; color: #1e293b; transform: translateY(-1px); }
+    .copy-btn.copied { background: #e6f7e6; color: #15803d; border-color: #b8e6b8; }
+
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 8px 0 4px;
+      flex-shrink: 0;
+    }
+    .footer-line {
+      flex: 1;
+      max-width: 300px;
+      height: 1px;
+      background: linear-gradient(to right, transparent, #b6c6da, #b6c6da, transparent);
+    }
+    .footer-text {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: #7c8ea6;
+      text-transform: uppercase;
+    }
+
+    @media (max-width: 900px) {
+      html, body {
+        overflow: auto;
+      }
+      body {
+        padding: 12px;
+      }
+      .app {
+        flex-direction: column;
+        flex: none;
+      }
+      .left {
+        height: 300px;
+        flex: none;
+      }
+      .right {
+        flex: none;
+        height: auto;
+      }
+      .output-card {
+        flex: none;
+        min-height: 150px;
+      }
+      .output-card:nth-child(1) { flex: none; height: 320px; }
+      .output-card:nth-child(2) { flex: none; height: 90px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="app">
+      <div class="card left">
+        <div class="card-header">
+          <div class="title">
+            <i class="fas fa-database"></i> 数据源
+          </div>
+          <div class="action-buttons">
+            <button class="icon-btn paste-btn" id="pasteBtn" title="粘贴生成">
+              <i class="fas fa-paste"></i>
+            </button>
+            <button class="icon-btn regen-btn" id="regenBtn" title="重新生成">
+              <i class="fas fa-rotate-right"></i>
+            </button>
+            <button class="icon-btn clear-btn" id="clearBtn" title="清空">
+              <i class="fas fa-trash-can"></i>
+            </button>
+            <button class="icon-btn new-window-btn" id="openWindowBtn" title="独立窗口打开">
+              <i class="fas fa-clone"></i>
+            </button>
+          </div>
+        </div>
+        <textarea class="text-area" id="sourceInput" placeholder="在长安家充工单系统工单详情页面全选复制，
+在此粘贴原始内容，
+点击右上角图标快速生成..."></textarea>
+      </div>
+
+      <div class="right">
+        <div class="output-card">
+          <div class="card-header">
+            <div class="title">
+              <i class="fas fa-bullhorn"></i> 群公告
+            </div>
+            <button class="copy-btn" data-target="announcementOutput">
+              <i class="fas fa-copy"></i> 复制
+            </button>
+          </div>
+          <textarea class="text-area output-textarea" id="announcementOutput" placeholder="群公告将显示在这里..."></textarea>
+        </div>
+
+        <div class="output-card">
+          <div class="card-header">
+            <div class="title">
+              <i class="fas fa-users"></i> 群名
+            </div>
+            <button class="copy-btn" data-target="groupNameOutput">
+              <i class="fas fa-copy"></i> 复制
+            </button>
+          </div>
+          <textarea class="group-name-area" id="groupNameOutput" placeholder="群名将显示在这里..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <span class="footer-line"></span>
+      <span class="footer-text"><i class="fas fa-code"></i> Powered by XUGL</span>
+      <span class="footer-line"></span>
+    </footer>
+  </div>
+
+  <script>
+    (function() {
+      const sourceInput = document.getElementById('sourceInput');
+      const announcementOutput = document.getElementById('announcementOutput');
+      const groupNameOutput = document.getElementById('groupNameOutput');
+
+      const pasteBtn = document.getElementById('pasteBtn');
+      const regenBtn = document.getElementById('regenBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const openWindowBtn = document.getElementById('openWindowBtn');
+      const copyBtns = document.querySelectorAll('.copy-btn');
+
+      const defaultPlaceholder = `在长安家充工单系统工单详情页面全选复制，
+在此粘贴原始内容，
+点击右上角图标快速生成...`;
+
+      // 长安工单字段白名单
+      const VALID_KEYS = [
+        '车企工单编号','工单类型','可用品牌','可用仓库','推进状态','多级审核','状态类型','状态',
+        '车主姓名','车主手机号','车架号','品牌','车辆型号','车系',
+        '安装联系人姓名','安装联系人手机号','客户地址','app订单编号','用户下单时间',
+        '权益到期时间','用户权益包名称','桩安装类型','商品编码','商品名称','工单创建备注',
+        '工单编号','团队','创建备注','处理人','协同人','工单来源','创建人','创建时间',
+        '完成时间','归档时间','更新时间'
+      ];
+
+      // 提取：按「字段名 / 下一行值」解析
+      function extractRawData(raw) {
+        let cleanRaw = raw;
+        const startIdx = raw.indexOf('工单信息');
+        if (startIdx !== -1) {
+          cleanRaw = raw.substring(startIdx + 4);
+        } else {
+          const secondIdx = raw.indexOf('车企工单编号');
+          if (secondIdx !== -1) cleanRaw = raw.substring(secondIdx);
+        }
+
+        const lines = cleanRaw.split(/\r?\n/).map(s => s.trim()).filter(s => s);
+        const data = {};
+        let skipSection = false;
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+
+          if (line.startsWith('动态信息') || line.startsWith('@') || line.startsWith('工单号：')) {
+            break;
+          }
+
+          if (line === '回执信息' || line === '结算信息' || line === '客户签名') {
+            skipSection = true;
+            continue;
+          }
+
+          if (skipSection) continue;
+
+          if (VALID_KEYS.includes(line) && i + 1 < lines.length) {
+            const val = lines[i + 1];
+            if (!VALID_KEYS.includes(val)) {
+              data[line] = val;
+              i++;
+            } else {
+              data[line] = '无';
+            }
+          }
+        }
+        return data;
+      }
+
+      // 转换：长安规则
+      function transformData(data) {
+        if (!data || !data['工单编号']) return { announcement: '', groupName: '' };
+
+        // ---- 拦截：只做长安 ----
+        const orderType = data['工单类型'] || '';
+        if (!orderType.includes('长安')) {
+          return {
+            announcement: '⚠️ 暂无规则，请核实工单类型',
+            groupName: ''
+          };
+        }
+
+        // ---- 字段取值 ----
+        const workOrderNo = data['工单编号'] || '';
+        const carCompanyNo = data['车企工单编号'] || '';
+        const ownerName = data['车主姓名'] || '';
+        const ownerPhone = data['车主手机号'] || '';
+        const installContact = data['安装联系人姓名'] || '';
+        const installPhone = data['安装联系人手机号'] || '';
+        const addressRaw = data['客户地址'] || '';
+        const carVIN = data['车架号'] || '';
+        const brand = data['品牌'] || '';
+        const carModel = data['车辆型号'] || '';
+        const applyTime = data['用户下单时间'] || '';
+        const rightEndTime = data['权益到期时间'] || '';
+        const productName = data['商品名称'] || '';
+        const createRemark = data['工单创建备注'] || '';
+
+        // ---- 地址拆分 ----
+        let province = '', city = '', district = '', detail = '';
+        const addrParts = addressRaw.split(/\s+/).filter(s => s);
+        if (addrParts.length >= 4) {
+          province = addrParts[0];
+          city = addrParts[1];
+          district = addrParts[2];
+          detail = addrParts.slice(3).join('');
+        } else {
+          const match = addressRaw.match(/^(.*?[省市自治区])(.*?[市州盟])(.*?[区县市旗])(.*)$/);
+          if (match) {
+            province = match[1];
+            city = match[2];
+            district = match[3];
+            detail = match[4];
+          } else {
+            province = addrParts[0] || '';
+            city = addrParts[1] || '';
+            district = addrParts[2] || '';
+            detail = addrParts[3] || '';
+          }
+        }
+        if (detail && province && detail.startsWith(province)) detail = detail.substring(province.length);
+        if (detail && city && detail.startsWith(city)) detail = detail.substring(city.length);
+        if (detail && district && detail.startsWith(district)) detail = detail.substring(district.length);
+
+        // ---- 车型：优先车辆型号，为「无」时用品牌 ----
+        const finalModel = (carModel && carModel !== '无') ? carModel : brand;
+
+        // ---- 权益到期：为「无」时不推算不显示 ----
+        const hasRightEnd = rightEndTime && rightEndTime !== '无' && rightEndTime !== '-';
+        const finalRightTime = hasRightEnd ? rightEndTime.split(' ')[0] : '';
+
+        // ---- 组装：群公告 ----
+        const annLines = [];
+        annLines.push('妍伟运营平台');
+        annLines.push('工单编号：' + workOrderNo);
+        annLines.push('安装联系人：' + installContact + installPhone);
+        annLines.push('客户地址：' + province + city + district + detail);
+        annLines.push('车企单号：' + carCompanyNo);
+        if (carVIN && carVIN !== '无') annLines.push('车架号：' + carVIN);
+
+        if (ownerName && ownerName !== '无') {
+          let buyerStr = '车主：' + ownerName;
+          if (ownerPhone && ownerPhone !== '无') {
+            buyerStr += '（' + ownerPhone + '）';
+          }
+          annLines.push(buyerStr);
+        }
+
+        // 购车时间 / 权益截止：权益截止为「无」时不显示该段
+        if (applyTime && applyTime !== '无') {
+          if (hasRightEnd) {
+            annLines.push('购车时间：' + applyTime.split(' ')[0] + '；权益截止：' + finalRightTime);
+          } else {
+            annLines.push('购车时间：' + applyTime.split(' ')[0]);
+          }
+        }
+
+        // 车型名称
+        annLines.push('车型名称：' + finalModel);
+
+        // 桩名称：取商品名称
+        annLines.push('桩名称：' + (productName && productName !== '无' ? productName : '无'));
+
+        // 运营备注：仅深蓝需要核验行驶证或发票
+        if (brand === '深蓝') {
+          const baseRemark = '深蓝需要核验行驶证或发票';
+          if (createRemark && createRemark !== '无') {
+            annLines.push('运营备注：' + baseRemark + ' // ' + createRemark);
+          } else {
+            annLines.push('运营备注：' + baseRemark);
+          }
+        }
+
+        const announcement = annLines.join('\n');
+
+        // ---- 组装：群名 ----
+        let m = '', d = '';
+        if (applyTime && applyTime !== '无') {
+          const dObj = new Date(applyTime.replace(/-/g, '/'));
+          if (!isNaN(dObj.getTime())) {
+            m = dObj.getMonth() + 1;
+            d = String(dObj.getDate()).padStart(2, '0');
+          }
+        }
+        const dateStr = m ? `${m}/${d}` : '';
+        const groupName = `${dateStr}妍伟·${finalModel}${district}${ownerName}安装服务群`;
+
+        return { announcement, groupName };
+      }
+
+      function updateOutputs() {
+        const raw = sourceInput.value;
+        if (!raw.trim()) {
+          announcementOutput.value = '';
+          groupNameOutput.value = '';
+          return;
+        }
+
+        const data = extractRawData(raw);
+        const result = transformData(data);
+
+        announcementOutput.value = result.announcement;
+        groupNameOutput.value = result.groupName;
+
+        resetAllCopyBtns();
+      }
+
+      function resetAllCopyBtns() {
+        copyBtns.forEach(btn => {
+          btn.classList.remove('copied');
+          btn.innerHTML = '<i class="fas fa-copy"></i> 复制';
+        });
+      }
+
+      async function copyTextToClipboard(text) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (err) {
+          try {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            const success = document.execCommand('copy');
+            document.body.removeChild(textarea);
+            return success;
+          } catch (e) {
+            return false;
+          }
+        }
+      }
+
+      async function handleCopyClick(event) {
+        const btn = event.currentTarget;
+        const targetId = btn.getAttribute('data-target');
+        const targetEl = document.getElementById(targetId);
+        if (!targetEl) return;
+
+        const textToCopy = targetEl.value;
+        const success = await copyTextToClipboard(textToCopy);
+
+        if (success) {
+          btn.innerHTML = '<i class="fas fa-check"></i> 已复制';
+          btn.classList.add('copied');
+
+          setTimeout(() => {
+            if (btn.classList.contains('copied')) {
+              btn.classList.remove('copied');
+              btn.innerHTML = '<i class="fas fa-copy"></i> 复制';
+            }
+          }, 2000);
+        } else {
+          alert('复制失败，请手动选择文本复制');
+        }
+      }
+
+      async function pasteAndGenerate() {
+        try {
+          if (!navigator.clipboard || !navigator.clipboard.readText) {
+            throw new Error('API not supported');
+          }
+          const text = await navigator.clipboard.readText();
+          if (text) {
+            sourceInput.value = text;
+            updateOutputs();
+          }
+        } catch (err) {
+          sourceInput.focus();
+          sourceInput.placeholder = '⚠️ 当前环境限制了自动读取。\n\n请直接在此按下 Ctrl+V (或右键粘贴)，\n系统会自动生成结果。';
+
+          setTimeout(() => {
+            if (sourceInput.value.trim() === '') {
+              sourceInput.placeholder = defaultPlaceholder;
+            }
+          }, 4000);
+        }
+      }
+
+      function clearAll() {
+        sourceInput.value = '';
+        announcementOutput.value = '';
+        groupNameOutput.value = '';
+        resetAllCopyBtns();
+        sourceInput.placeholder = defaultPlaceholder;
+        sourceInput.focus();
+      }
+
+      function openInNewWindow() {
+        const htmlContent = document.documentElement.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank', 'width=1440,height=900,menubar=no,toolbar=no,location=no,status=no');
+      }
+
+      pasteBtn.addEventListener('click', pasteAndGenerate);
+      regenBtn.addEventListener('click', updateOutputs);
+      clearBtn.addEventListener('click', clearAll);
+      openWindowBtn.addEventListener('click', openInNewWindow);
+
+      copyBtns.forEach(btn => {
+        btn.addEventListener('click', handleCopyClick);
+      });
+
+      sourceInput.addEventListener('input', updateOutputs);
+    })();
+  </script>
+</body>
+</html>

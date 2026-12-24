@@ -205,14 +205,13 @@ const DEFAULT_CABLE_MODEL='ZC-YJV 3×6';
 const ADDR_MIN=10,ADDR_MAX=20;
 const CAR_ORDER_PRIORITY='last';
 
-// 师傅缓存 key
 const CACHE_WORKER_NAME='ys_form_worker_name';
 const CACHE_WORKER_PHONE='ys_form_worker_phone';
 
 const aliasMap={'前置单号':'车企单号','车企订单号':'车企单号','吉利单号':'车企单号','吉利工单编号':'车企单号','工单编号':'车企单号','车架号/VIN':'车架号','VIN码':'车架号','车辆VIN':'车架号','车架号码':'车架号','客户名称':'客户姓名','客户手机号':'联系方式','联系人姓名':'联系人','客户地址':'安装地址','购车人姓名':'客户姓名','安装联系人姓名':'联系人','安装联系人手机号':'联系方式','安装师傅':'师傅姓名','安装完成日期':'安装日期','增项总计':'增项金额','增项收费':'增项金额','实收金额':'增项金额','实际电缆米数':'线缆米数','实际电缆长度-米':'线缆米数','充电桩编号':'桩码','充电桩编码':'桩码','设备编码':'桩码','电缆类型':'电缆型号','创建人':'服务商','品牌':'品牌型号','车型名称':'品牌型号','车辆品牌':'品牌型号','车辆型号':'品牌型号'};
 const looseMatchRules=[
 {key:'客户姓名',patterns:['车主姓名','客户姓名','购车人','用户姓名']},
-{key:'联系方式',patterns:['车主电话','联系电话','联系方式','手机号','客户手机']},
+{key:'联系方式',patterns:['车主电话','联系电话','联系方式','手机号','客户手机','联系人电话','车主联系人电话']},
 {key:'车架号',patterns:['VIN','车架号']},
 {key:'安装地址',patterns:['安装地址','客户地址','地址']},
 {key:'安装日期',patterns:['安装日期','安装完成日期']},
@@ -228,6 +227,21 @@ const looseMatchRules=[
 {key:'品牌型号',patterns:['品牌','车辆品牌','车型名称','车型','车辆型号']},
 {key:'线缆品牌',patterns:['线缆品牌','电缆品牌']}];
 
+// ===== 表驱动品牌识别 =====
+const XP_PREFIX_MAP={XP:{brand:'小鹏',service:'上海妍伟'}};
+const BRAND_WORD_MAP={
+  '小鹏':'小鹏',
+  '深蓝':'长安','启源':'长安','长安':'长安',
+  '长城':'长城','欧拉':'长城','魏派':'长城','魏':'长城','坦克':'长城','哈弗':'长城',
+  '吉利':'吉利系','吉利星愿':'吉利系','星愿':'吉利系','银河':'吉利系','领克':'吉利系',
+  '马自达':'马自达','零跑':'零跑','奇瑞QQ':'奇瑞QQ','奇瑞':'奇瑞QQ'
+};
+const OPENMAIS_WORDS=['大众','奥迪','捷达','红旗','电商'];
+const OPENMAIS_MAP={'大众':'开迈斯大众','奥迪':'开迈斯奥迪','捷达':'开迈斯捷达','红旗':'开迈斯红旗','电商':'开迈斯电商'};
+const GEELY_WORDS=['吉利','吉利星愿','星愿','银河','领克'];
+const CHANGAN_WORDS=['深蓝','启源','长安'];
+const GREATWALL_WORDS=['长城','欧拉','魏派','魏','坦克','哈弗'];
+
 let selectedBrand='',lastRenderedCanvases=[],cachedOriginalPdf={brand:'',bytes:null};
 const localPdfMap=new Map();
 
@@ -235,8 +249,24 @@ function getFieldInput(k){return document.getElementById('input-'+k)}
 function resetAllFields(){fieldKeys.forEach(k=>{const el=getFieldInput(k);if(el)el.value=''})}
 function normalizeCableModel(v){const s=String(v).replace(/\s/g,'');if(/3[*×xX]6/i.test(s))return 'ZC-YJV 3×6';if(/3[*×xX]10/i.test(s))return 'ZC-YJV 3×10';return v}
 function toIntStr(s){const n=parseFloat(String(s).replace(/[^\d.]/g,''));return Number.isFinite(n)?String(Math.round(n)):''}
-function isEmptyVal(v){return !v||/^(无|-)$/.test(String(v).trim())}
-function sanitizeAddress(v){return String(v||'').replace(/\s+/g,'')}
+function isEmptyVal(v){const s=String(v==null?'':v).trim();return !s||/^(无|null|-)$/i.test(s)}
+function sanitizeAddress(v){return String(v||'').replace(/\s+/g,'').replace(/-/g,'')}
+// 省市区去重：连续重复的省/市/区段去掉
+function dedupAddress(addr){
+  let s=String(addr||'');
+  // 去掉重复的“省市区”前缀，例如 江苏省无锡市滨湖区江苏省无锡市滨湖区...
+  const provCityDist=s.match(/^([\u4e00-\u9fa5]+省)?([\u4e00-\u9fa5]+市)?([\u4e00-\u9fa5]+[区县])?/);
+  if(provCityDist&&provCityDist[0]){
+    const prefix=provCityDist[0];
+    if(prefix.length>=4){
+      let rest=s.slice(prefix.length);
+      // 若 rest 以相同 prefix 开头，去掉重复
+      while(rest.startsWith(prefix)){rest=rest.slice(prefix.length)}
+      s=prefix+rest;
+    }
+  }
+  return s;
+}
 function validateAddress(addr,showTip){
   if(!addr)return;
   const len=addr.length;
@@ -244,13 +274,52 @@ function validateAddress(addr,showTip){
   if(len>ADDR_MAX){if(showTip)showAlert('安装地址共 '+len+' 个字（去空格后），地址冗余，请精简。','地址冗余');return '冗余'}
   return '';
 }
-function extractBrandFromServicePlan(v){if(!v)return '';let s=String(v).trim().replace(/^\d+[-—\s]*/,'').replace(/^[（(]\s*新\s*[)）]\s*/,'').replace(/^[-—\s]+/,'').replace(/^(安装套装|服务套餐|安装包|套餐)[:：]?\s*/,'').trim();const m=s.match(/^(.+?)\s*\d+(?:\.\d+)?\s*kW/i);if(!m)return '';return m[1].trim().replace(/^(安装套装|服务套餐|安装包|套餐)[:：]?\s*/,'').trim()}
-function extractBrandFromVehicleModel(v){if(!v)return '';return String(v).split(/[\/\-\s]/)[0].trim()}
-function matchBrand(value,serviceVal){if(!value)return '';const v=String(value).trim();const exact=BRANDS.find(b=>b===v);if(exact)return exact;const svc=serviceVal||'';if(svc){const svcKey=svc.includes('妍伟')?'妍伟':svc.includes('均胜')?'均胜':svc.includes('开迈斯')?'开迈斯':'';if(svcKey){const c=BRANDS.find(b=>b.includes(svcKey)&&b.includes(v));if(c)return c}}return BRANDS.find(b=>b.includes(v)||v.includes(b))||''}
+function extractBrandFromServicePlan(v){
+  if(!v)return '';
+  let s=String(v).trim().replace(/^\d+[-—\s]*/,'').replace(/^[（(]\s*新\s*[)）]\s*/,'').replace(/^[-—\s]+/,'').replace(/^(安装套装|服务套餐|安装包|套餐)[:：]?\s*/,'').trim();
+  const m=s.match(/^(.+?)\s*\d+(?:\.\d+)?\s*kW/i);
+  if(!m)return '';
+  return m[1].trim().replace(/^(安装套装|服务套餐|安装包|套餐)[:：]?\s*/,'').trim();
+}
+function extractBrandFromVehicleModel(v){
+  if(!v)return '';
+  // 整串保留，不再截取
+  return String(v).trim();
+}
+function matchBrand(value,serviceVal){
+  const svc=String(serviceVal||'');
+  const v=String(value||'').trim();
+  // 1. 服务商=开迈斯：按品牌词直取
+  if(svc.includes('开迈斯')){
+    for(const w of OPENMAIS_WORDS){if(v.includes(w))return OPENMAIS_MAP[w]}
+    return '';
+  }
+  // 2. 精确/包含匹配 BRANDS
+  if(v){
+    const exact=BRANDS.find(b=>b===v);
+    if(exact)return exact;
+    // 品牌词表
+    for(const [word,card] of Object.entries(BRAND_WORD_MAP)){
+      if(v.includes(word)){
+        if(card==='吉利系'){
+          if(svc.includes('妍伟'))return '妍伟吉利';
+          if(svc.includes('均胜'))return '均胜吉利';
+          return ''; // 服务商未出现不映射
+        }
+        return card;
+      }
+    }
+    const c=BRANDS.find(b=>b.includes(v)||v.includes(b));
+    if(c)return c;
+  }
+  // 3. 服务商回退
+  if(svc.includes('妍伟'))return '妍伟吉利';
+  if(svc.includes('均胜'))return '均胜吉利';
+  return '';
+}
 function setSelectedBrand(name){selectedBrand=name||'';document.querySelectorAll('.brand-card').forEach(c=>c.classList.toggle('active',c.dataset.brand===selectedBrand))}
 function mapFieldNameToKey(fn){if(!fn)return '';if(aliasMap[fn])return aliasMap[fn];if(fieldKeys.includes(fn))return fn;for(const r of looseMatchRules)for(const p of r.patterns)if(fn.includes(p))return r.key;return ''}
 
-// 师傅缓存读写
 function loadWorkerCache(){
   let name='',phone='';
   try{name=localStorage.getItem(CACHE_WORKER_NAME)||'';phone=localStorage.getItem(CACHE_WORKER_PHONE)||''}catch(e){}
@@ -266,50 +335,148 @@ function saveWorkerCacheFromField(){
   }catch(e){}
 }
 
+function isIgnoreLine(line){
+  const t=String(line||'').trim();
+  if(!t)return true;
+  if(/^(基本信息|家充-华东|创建渠道|商品名称|商品规格|是否带桩|权益到期时间|权益截止|购车时间|桩名称|套包类型|物料名称|安装套包|首联情况|专属客服在线时间|专属安装联系电话|充电桩安装官方热线)/.test(t))return true;
+  if(/^[（(]早上/.test(t))return true;
+  return false;
+}
+
 function parseAndFill(text){
   if(!text||text.trim()===''){resetAllFields();loadWorkerCache();return}
   const parsed={};let inExtra=false;const extraLines=[];const lines=text.split(/\r?\n/);
   const firstLine=(lines.find(l=>l.trim())||'').trim();
-  if(firstLine.includes('妍伟')&&!firstLine.includes('logo')){parsed['服务商']='上海妍伟';const parts=firstLine.split(/\s+/).filter(Boolean);if(parts.length>=2)parsed['品牌型号']=parts[parts.length-1]}
-  if(!parsed['品牌型号']&&firstLine){const b=extractBrandFromServicePlan(firstLine);if(b)parsed['品牌型号']=b}
+
+  // ===== 首行：XP 前缀 =====
+  const xpMatch=firstLine.match(/^(XP\w+)/i);
+  if(xpMatch){
+    parsed['车企单号']=xpMatch[1];
+    parsed['服务商']='上海妍伟';
+    parsed['品牌型号']='小鹏';
+  }
+
+  // 首行含妍伟：只设服务商，不再误设品牌型号
+  if(firstLine.includes('妍伟')&&!xpMatch){
+    parsed['服务商']='上海妍伟';
+  }
+
+  // 首行套餐品牌提取（非XP、非妍伟首行）
+  if(!xpMatch&&!firstLine.includes('妍伟')){
+    const b=extractBrandFromServicePlan(firstLine);
+    if(b&&!parsed['品牌型号']){
+      // 清理品牌串里的时间戳/括号
+      let clean=b.replace(/^\d{6,}[-—\s]*/,'').replace(/^[（(]\s*新\s*[)）]\s*/,'').trim();
+      parsed['品牌型号']=clean;
+    }
+  }
+
+  // 结构识别：开迈斯
+  let isOpenMais=false;
+  if(/车主联系人电话|联系人电话|车企订单号|一汽大众|一汽奥迪|专属安装联系电话/.test(text))isOpenMais=true;
+  if(isOpenMais&&!parsed['服务商'])parsed['服务商']='开迈斯';
 
   const pairKeys=['工单编号','购车人姓名','客户地址','吉利工单编号','车架号','安装联系人姓名','安装联系人手机号','车辆品牌','车型名称','充电桩编码','安装完成日期','实际电缆长度-米','电缆类型','创建人','工单类型','可用品牌','可用仓库','推进状态','多级审核','状态类型','状态','未安装原因','团队','购车人电话','处理人','协同人','工单来源','创建时间','桩名称','套包类型','桩图','分配服务商时间','用户申请工单时间','安装状态','详细车位','交车终端时间','车辆类型','内购单物料码','桩配送方式','用户备注','运营备注','是否可忽略证件照材料','第一次驳回时间','第二次驳回时间','驳回原因','拒绝原因','用户取消申请的时间','首联完成时间','权益到期时间','关闭来源','浩瀚评价分数','浩瀚评价内容','客户催单次数','最新催单时间','完成时间','归档时间','更新时间','出库单号','出库仓库','出库日期','电源取电方式','安装方式','布线方式','安装备注','产品','客户名称','联系人','联系人电话','工单号','优先级','计划服务时间','服务套餐','车辆型号','安装套装','车型'];
   const pairKeySet=new Set(pairKeys);const isPairValueLine=new Set();
-  for(let i=0;i<lines.length-1;i++){const cur=lines[i].trim();if(pairKeySet.has(cur)){let val='';for(let j=i+1;j<lines.length;j++){const t=lines[j].trim();if(!t)continue;val=t;isPairValueLine.add(j);break}
-    if(!isEmptyVal(val)){
-      if(cur==='购车人姓名')parsed['客户姓名']=val;
-      else if(cur==='客户地址'){const a=sanitizeAddress(val);if(a&&a!=='产品'&&a.length>0)parsed['安装地址']=a}
-      else if(cur==='吉利工单编号'||cur==='工单编号'){if(CAR_ORDER_PRIORITY==='first'){if(!parsed['车企单号'])parsed['车企单号']=val}else parsed['车企单号']=val}
-      else if(cur==='车架号')parsed['车架号']=val;
-      else if(cur==='安装联系人姓名')parsed['联系人']=val;
-      else if(cur==='安装联系人手机号')parsed['联系方式']=val;
-      else if(cur==='车型名称'&&val)parsed['品牌型号']=val.split('/')[0].trim();
-      else if(cur==='车辆品牌'&&val&&!parsed['品牌型号'])parsed['品牌型号']=val;
-      else if((cur==='服务套餐'||cur==='安装套装')&&val&&!parsed['品牌型号']){const b=extractBrandFromServicePlan(val);if(b)parsed['品牌型号']=b}
-      else if(cur==='车辆型号'&&val&&!parsed['品牌型号']){const b=extractBrandFromVehicleModel(val);if(b)parsed['品牌型号']=b}
-      else if(cur==='充电桩编码')parsed['桩码']=val;
-      else if(cur==='安装完成日期'){const dm=val.match(/(\d{4}[-/]\d{1,2}[-/]\d{1,2})/);if(dm)parsed['安装日期']=dm[1]}
-      else if(cur==='实际电缆长度-米'){const nm=val.match(/(\d+(?:\.\d+)?)/);if(nm)parsed['线缆米数']=toIntStr(nm[1])}
-      else if(cur==='电缆类型')parsed['电缆型号']=normalizeCableModel(val);
-      else if(cur==='创建人'&&val.includes('妍伟'))parsed['服务商']='上海妍伟';
-    }}}
+  for(let i=0;i<lines.length-1;i++){
+    const cur=lines[i].trim();
+    if(pairKeySet.has(cur)){
+      let val='';
+      for(let j=i+1;j<lines.length;j++){const t=lines[j].trim();if(!t)continue;val=t;isPairValueLine.add(j);break}
+      if(!isEmptyVal(val)){
+        if(cur==='购车人姓名')parsed['客户姓名']=val;
+        else if(cur==='客户地址'){const a=sanitizeAddress(val);if(a&&a!=='产品'&&a.length>0)parsed['安装地址']=a}
+        else if(cur==='吉利工单编号'||cur==='工单编号'){if(CAR_ORDER_PRIORITY==='first'){if(!parsed['车企单号'])parsed['车企单号']=val}else parsed['车企单号']=val}
+        else if(cur==='车架号')parsed['车架号']=val;
+        else if(cur==='安装联系人姓名')parsed['联系人']=val;
+        else if(cur==='安装联系人手机号')parsed['联系方式']=val;
+        else if(cur==='车型名称'&&val)parsed['品牌型号']=val.split('/')[0].trim();
+        else if(cur==='车辆品牌'&&val&&!parsed['品牌型号'])parsed['品牌型号']=val;
+        else if((cur==='服务套餐'||cur==='安装套装')&&val&&!parsed['品牌型号']){const b=extractBrandFromServicePlan(val);if(b)parsed['品牌型号']=b}
+        else if(cur==='车辆型号'&&val&&!parsed['品牌型号']){const b=extractBrandFromVehicleModel(val);if(b)parsed['品牌型号']=b}
+        else if(cur==='充电桩编码')parsed['桩码']=val;
+        else if(cur==='安装完成日期'){const dm=val.match(/(\d{4}[-/]\d{1,2}[-/]\d{1,2})/);if(dm)parsed['安装日期']=dm[1]}
+        else if(cur==='实际电缆长度-米'){const nm=val.match(/(\d+(?:\.\d+)?)/);if(nm)parsed['线缆米数']=toIntStr(nm[1])}
+        else if(cur==='电缆类型')parsed['电缆型号']=normalizeCableModel(val);
+        else if(cur==='创建人'&&val.includes('妍伟'))parsed['服务商']='上海妍伟';
+      }
+    }
+  }
 
-  if(!parsed['品牌型号']){for(let i=0;i<lines.length-1;i++){if(lines[i].trim()==='车辆品牌'){let val='';for(let j=i+1;j<lines.length;j++){const t=lines[j].trim();if(!t)continue;val=t;break}if(!isEmptyVal(val)){parsed['品牌型号']=val;break}}}}
+  // 裸行：姓名+11位手机号
+  const namePhoneRe=/^([\u4e00-\u9fa5A-Za-z·]+)(1\d{10})$/;
+  // 裸地址行
+  const addrRe=/^[\u4e00-\u9fa5].*(省|市|区|县).*$/;
 
+  // 增项对象列表
   const idxTable=lines.findIndex(l=>l.trim()==='增项对象列表');
-  if(idxTable!==-1){const tableLines=[];for(let i=idxTable+1;i<lines.length;i++){const t=lines[i].trim();if(/^默认总价/.test(t)||/^实收金额/.test(t))break;if(t)tableLines.push(t)}
+  if(idxTable!==-1){
+    const tableLines=[];
+    for(let i=idxTable+1;i<lines.length;i++){const t=lines[i].trim();if(/^默认总价/.test(t)||/^实收金额/.test(t))break;if(t)tableLines.push(t)}
     const headerSet=new Set(['项目名称','规格参数','单位','单价(元)','数量','总价(元)']);const cells=tableLines.filter(t=>!headerSet.has(t));
-    for(let i=0;i+5<cells.length;i+=6){const name=cells[i],spec=cells[i+1],unit=cells[i+2],qty=cells[i+4],totalRaw=cells[i+5];const totalInt=toIntStr(totalRaw),qtyInt=toIntStr(qty);if(name&&totalInt){const specShown=(spec&&spec.length<=10)?' '+spec:'';extraLines.push(name+specShown+' '+qtyInt+unit+' '+totalInt+'元')}}}
+    for(let i=0;i+5<cells.length;i+=6){
+      const name=cells[i],spec=cells[i+1],unit=cells[i+2],qty=cells[i+4],totalRaw=cells[i+5];
+      const totalInt=toIntStr(totalRaw),qtyInt=toIntStr(qty);
+      if(name&&totalInt){const specShown=(spec&&spec.length<=10)?' '+spec:'';extraLines.push(name+specShown+' '+qtyInt+unit+' '+totalInt+'元')}
+    }
+  }
 
-  for(let i=0;i<lines.length;i++){const line=lines[i].trim();if(!line)continue;
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i].trim();if(!line)continue;
     if(/^默认总价[:：]?/.test(line)){let m=line.match(/￥?\s*([\d.]+)/);if(!m){const next=(lines[i+1]||'').trim();m=next.match(/￥?\s*([\d.]+)/)}if(m&&parsed['增项金额']===undefined)parsed['增项金额']=toIntStr(m[1])}
-    if(/^实收金额[:：]?/.test(line)){let m=line.match(/￥?\s*([\d.]+)/);if(!m){const next=(lines[i+1]||'').trim();m=next.match(/￥?\s*([\d.]+)/)}if(m)parsed['增项金额']=toIntStr(m[1])}}
+    if(/^实收金额[:：]?/.test(line)){let m=line.match(/￥?\s*([\d.]+)/);if(!m){const next=(lines[i+1]||'').trim();m=next.match(/￥?\s*([\d.]+)/)}if(m)parsed['增项金额']=toIntStr(m[1])}
+  }
 
   for(let idx=0;idx<lines.length;idx++){
     if(isPairValueLine.has(idx))continue;
     const rawLine=lines[idx],line=rawLine.trim();if(!line)continue;
+    if(isIgnoreLine(line))continue;
+
+    // 增项明细
     if(/^增项明细[:：]?\s*$/.test(line)){inExtra=true;continue}
-    if(inExtra){const nextKey=line.match(/^([^:：]+)[:：]/);const nk=nextKey?nextKey[1].trim():'';if(nextKey&&(fieldKeys.includes(nk)||aliasMap[nk])){inExtra=false}else{extraLines.push(line);continue}}
+    if(inExtra){
+      const nextKey=line.match(/^([^:：]+)[:：]/);const nk=nextKey?nextKey[1].trim():'';
+      if(nextKey&&(fieldKeys.includes(nk)||aliasMap[nk])){inExtra=false}else{extraLines.push(line);continue}
+    }
+
+    // 裸行：姓名+11位手机号
+    const np=line.match(namePhoneRe);
+    if(np&&!parsed['客户姓名']&&!line.includes(':')){
+      parsed['客户姓名']=np[1];parsed['联系方式']=np[2];continue;
+    }
+
+    // 裸地址行
+    if(!line.includes(':')&&addrRe.test(line)&&line.length>=10&&!/^\d+$/.test(line)&&!line.startsWith('家充')){
+      const a=dedupAddress(sanitizeAddress(line));
+      if(a&&!parsed['安装地址']){parsed['安装地址']=a;continue}
+    }
+
+    // 裸行：姓名+VIN+品牌型号（无冒号）
+    if(!line.includes(':')){
+      const vinMatch=line.match(/([A-HJ-NPR-Z0-9]{17})/);
+      if(vinMatch){
+        const vin=vinMatch[1],before=line.slice(0,vinMatch.index).trim(),after=line.slice(vinMatch.index+vin.length).trim();
+        if(before&&!isEmptyVal(before)&&!parsed['客户姓名'])parsed['客户姓名']=before;
+        if(after&&!isEmptyVal(after)&&!parsed['品牌型号'])parsed['品牌型号']=after;
+        if(!parsed['车架号'])parsed['车架号']=vin;
+        continue;
+      }
+      // 裸行：姓名+品牌词+车型（无VIN）
+      const wordList=[...OPENMAIS_WORDS,...GEELY_WORDS,...CHANGAN_WORDS,...GREATWALL_WORDS,'小鹏','马自达','零跑'];
+      for(const w of wordList){
+        const pos=line.indexOf(w);
+        if(pos>0){
+          const namePart=line.slice(0,pos).trim();
+          const brandPart=line.slice(pos).trim();
+          if(namePart&&/^[\u4e00-\u9fa5A-Za-z·]+$/.test(namePart)&&!parsed['客户姓名'])parsed['客户姓名']=namePart;
+          if(brandPart&&!parsed['品牌型号'])parsed['品牌型号']=brandPart;
+          break;
+        }
+      }
+      continue;
+    }
+
+    // 冒号键值行
     const colonMatch=line.match(/^([^:：]+)[:：]\s*(.*)/);
     if(colonMatch){
       const rawKey=colonMatch[1].trim();
@@ -318,42 +485,49 @@ function parseAndFill(text){
       if(isEmptyVal(value))continue;
       if(['用户信息','车主联系人电话','购车人','安装联系人'].includes(rawKey)){
         const phoneMatch=value.match(/(1\d{10})/);
-        if(phoneMatch){const phone=phoneMatch[1],namePart=value.replace(phone,'').trim();parsed['联系方式']=phone;if(namePart){if(rawKey==='购车人')parsed['客户姓名']=namePart;else{parsed['联系人']=namePart;if(!parsed['客户姓名'])parsed['客户姓名']=namePart}}}
-        else{if(rawKey==='购车人'&&value)parsed['客户姓名']=value;else if(rawKey==='安装联系人'&&value){parsed['联系人']=value;if(!parsed['客户姓名'])parsed['客户姓名']=value}}
-        continue}
+        if(phoneMatch){
+          const phone=phoneMatch[1],namePart=value.replace(phone,'').trim();
+          parsed['联系方式']=phone;
+          if(namePart){
+            if(rawKey==='购车人')parsed['客户姓名']=namePart;
+            else if(rawKey==='用户信息'||rawKey==='安装联系人'){parsed['联系人']=namePart;if(!parsed['客户姓名'])parsed['客户姓名']=namePart}
+            else {parsed['客户姓名']=namePart;if(!parsed['联系人'])parsed['联系人']=namePart}
+          }
+        } else {
+          if(rawKey==='购车人'&&value)parsed['客户姓名']=value;
+          else if(rawKey==='安装联系人'&&value){parsed['联系人']=value;if(!parsed['客户姓名'])parsed['客户姓名']=value}
+        }
+        continue;
+      }
       if(fieldKeys.includes(key)){
         let v=value;
         if(key==='安装日期'){const dm=v.match(/(\d{4}[-/]\d{1,2}[-/]\d{1,2})/);if(dm)v=dm[1]}
         if(key==='线缆米数'||key==='增项金额'){const nm=v.match(/(\d+(?:\.\d+)?)/);if(nm)v=toIntStr(nm[1])}
         if(key==='电缆型号')v=normalizeCableModel(v);
-        if(key==='安装地址')v=sanitizeAddress(v);
+        if(key==='安装地址')v=dedupAddress(sanitizeAddress(v));
         if(key==='车企单号'){if(CAR_ORDER_PRIORITY==='first'){if(!parsed[key])parsed[key]=v}else parsed[key]=v;continue}
         if(v!==''||parsed[key]===undefined)parsed[key]=v;
       }
       if(rawKey==='增项实收'){const nm=value.match(/(\d+(?:\.\d+)?)/);if(nm)parsed['增项金额']=toIntStr(nm[1]);continue}
-      if(rawKey==='车型名称'&&value&&!parsed['品牌型号']){const carBrand=value.split('/')[0].trim();if(carBrand)parsed['品牌型号']=carBrand}
+      if(rawKey==='车型名称'&&value&&!parsed['品牌型号']){parsed['品牌型号']=value.split('/')[0].trim()}
       if((rawKey==='服务套餐'||rawKey==='安装套装')&&value&&!parsed['品牌型号']){const b=extractBrandFromServicePlan(value);if(b)parsed['品牌型号']=b}
-      if(rawKey==='车辆型号'&&value&&!parsed['品牌型号']){const b=extractBrandFromVehicleModel(value);if(b)parsed['品牌型号']=b}
-      continue}
-    if(line.includes('安装完成')&&!parsed['安装日期']){const dm=line.match(/(\d{4}[-/]\d{1,2}[-/]\d{1,2})/);if(dm){parsed['安装日期']=dm[1];continue}}
-    const vinMatch=line.match(/([A-HJ-NPR-Z0-9]{17})/);
-    if(vinMatch&&!parsed['车架号']){
-      const vin=vinMatch[1],before=line.slice(0,vinMatch.index).trim(),after=line.slice(vinMatch.index+vin.length).trim();
-      parsed['车架号']=vin;
-      if(before&&!isEmptyVal(before)&&!parsed['客户姓名'])parsed['客户姓名']=before;
-      if(after&&!isEmptyVal(after)&&!parsed['品牌型号'])parsed['品牌型号']=after;
+      if(rawKey==='车辆型号'&&value){parsed['品牌型号']=value.trim()}
+      if(rawKey==='车型'&&value){parsed['品牌型号']=value.replace(/\/+$/,'').trim()}
+      continue;
     }
+
+    if(line.includes('安装完成')&&!parsed['安装日期']){const dm=line.match(/(\d{4}[-/]\d{1,2}[-/]\d{1,2})/);if(dm){parsed['安装日期']=dm[1];continue}}
   }
 
   extraLines.slice(0,3).forEach((l,i)=>{parsed['增项明细'+(i+1)]=l});
 
-  // 先填充文本中有值的字段
+  // 填充字段
   fieldKeys.forEach(key=>{
     const el=getFieldInput(key);
     if(el){if(parsed[key]!==undefined&&parsed[key]!==''&&!isEmptyVal(parsed[key]))el.value=parsed[key];else el.value=''}
   });
 
-  // 师傅姓名/电话：若解析结果为空，则沿用缓存
+  // 师傅缓存
   if(!parsed['师傅姓名']||isEmptyVal(parsed['师傅姓名'])){
     const cachedName=localStorage.getItem(CACHE_WORKER_NAME)||'';
     const nEl=getFieldInput('师傅姓名');
@@ -364,7 +538,6 @@ function parseAndFill(text){
     const pEl=getFieldInput('师傅电话');
     if(pEl&&cachedPhone)pEl.value=cachedPhone;
   }
-  // 若本次解析到了新的师傅姓名/电话，写入缓存
   if(parsed['师傅姓名']&&!isEmptyVal(parsed['师傅姓名']))localStorage.setItem(CACHE_WORKER_NAME,parsed['师傅姓名']);
   if(parsed['师傅电话']&&!isEmptyVal(parsed['师傅电话']))localStorage.setItem(CACHE_WORKER_PHONE,parsed['师傅电话']);
 
@@ -377,7 +550,7 @@ function parseAndFill(text){
 
   const addrEl=getFieldInput('安装地址');
   if(addrEl&&addrEl.value){
-    addrEl.value=sanitizeAddress(addrEl.value);
+    addrEl.value=dedupAddress(sanitizeAddress(addrEl.value));
     validateAddress(addrEl.value,true);
   }
 
@@ -467,16 +640,12 @@ pdfFileInput.addEventListener('change',async function(){
   try{await renderPdfBytes(bytes,targetBrand)}catch(err){console.error(err);previewContent.innerHTML='<div class="pdf-status">PDF 解析失败：'+err.message+'</div>'}
 });
 
-// 下载打印：先弹缺失确认，用户选“无视缺失继续”后：
-// 若已有预览（lastRenderedCanvases 非空），直接用当前表单数据重新渲染当前品牌 PDF 再打印（自动同步补全的信息）；
-// 若尚未载入过预览，则自动载入当前选中品牌后打印。
 async function printRenderedPdf(){
   const missing=getMissingFields();
   const doPrint=async()=>{
     if(!selectedBrand){showAlert('请先选择品牌，再下载打印。','未选择品牌');return}
     const data=collectFieldValues();const hasValue=Object.values(data).some(v=>v!=='');
     if(!hasValue){showAlert('请先填写或粘贴内容，再下载打印。','内容为空');return}
-    // 无论之前是否载入过，都用当前最新表单值重新加载/渲染一次，保证补全的信息生效
     previewContent.innerHTML='<div class="pdf-status">正在加载 PDF…</div>';
     try{
       const bytes=await fetchPdfBytes(selectedBrand);
@@ -513,7 +682,6 @@ infoModal.addEventListener('click',e=>{if(e.target===infoModal)infoModal.classLi
 let debounceTimer;
 inputTextarea.addEventListener('input',function(){clearTimeout(debounceTimer);debounceTimer=setTimeout(()=>parseAndFill(this.value),200)});
 
-// 手动编辑师傅姓名/电话时同步更新缓存
 ['师傅姓名','师傅电话'].forEach(k=>{
   const el=getFieldInput(k);
   if(el)el.addEventListener('change',saveWorkerCacheFromField);
@@ -534,7 +702,6 @@ document.querySelectorAll('.combo .field-value-input').forEach(input=>{input.add
 document.addEventListener('click',()=>{document.querySelectorAll('.combo-menu.open').forEach(m=>m.classList.remove('open'))});
 clearBtn.addEventListener('click',()=>{document.querySelectorAll('.combo-menu.open').forEach(m=>m.classList.remove('open'))});
 
-// 初始化：载入师傅缓存 + 品牌网格
 loadWorkerCache();
 renderBrandGrid();
 })();

@@ -153,7 +153,7 @@
             position: relative;
         }
 
-        /* 多 iframe 池：每个 iframe 绝对定位叠放，默认隐藏 */
+        /* 多 iframe 池：直接可见，不再用 opacity 遮住加载过程 */
         .iframe-container iframe.page-frame {
             position: absolute;
             top: 0;
@@ -161,20 +161,16 @@
             width: 100%;
             height: 100%;
             border: none;
-            opacity: 0;
+            opacity: 1;
             visibility: hidden;
-            transition: opacity 0.2s ease;
             z-index: 1;
         }
         .iframe-container iframe.page-frame.active-frame {
-            opacity: 1;
             visibility: visible;
             z-index: 2;
         }
-        .iframe-container iframe.page-frame.ready-frame {
-            opacity: 1;
-        }
 
+        /* 顶部 2px 轻量加载条 */
         .iframe-loading {
             position: absolute;
             top: 0;
@@ -195,48 +191,7 @@
             100% { background-position: -200% 0; }
         }
 
-        .ext-loading-mask {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            background: rgba(255, 255, 255, 0.86);
-            backdrop-filter: blur(2px);
-            z-index: 7;
-            gap: 12px;
-            opacity: 0;
-            visibility: hidden;
-            transition: opacity 0.2s ease, visibility 0.2s ease;
-            pointer-events: none;
-        }
-        .ext-loading-mask.show {
-            opacity: 1;
-            visibility: visible;
-        }
-        .ext-spinner {
-            width: 42px;
-            height: 42px;
-            border: 4px solid #e2e9f2;
-            border-top-color: #00d17d;
-            border-radius: 50%;
-            animation: extSpin 0.9s linear infinite;
-        }
-        @keyframes extSpin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-        .ext-loading-text {
-            font-size: 14px;
-            color: #5a6a7d;
-            font-weight: 500;
-        }
-        .ext-loading-sub {
-            font-size: 12px;
-            color: #9aa9b9;
-        }
-
+        /* 占位页（about:blank / 加载失败） */
         .coming-soon {
             position: absolute;
             inset: 0;
@@ -389,7 +344,7 @@
 
             <li class="menu-item">
                 <div class="menu-title" role="button" tabindex="0" aria-expanded="false" aria-controls="submenu-photo">
-                    <i class="fa-solid fa-palette icon-left"></i>
+                    <i class="fa-solid fa-palette icon-left"></span>
                     <span>修图坊</span>
                     <i class="fa-solid fa-chevron-down icon-right"></i>
                 </div>
@@ -417,12 +372,6 @@
             <div class="iframe-container" id="iframeContainer">
                 <div class="iframe-loading" id="iframeLoading"></div>
 
-                <div class="ext-loading-mask" id="extLoadingMask">
-                    <div class="ext-spinner"></div>
-                    <div class="ext-loading-text" id="extLoadingText">正在加载外部页面</div>
-                    <div class="ext-loading-sub">正在打开，请稍候...</div>
-                </div>
-
                 <div class="coming-soon" id="comingSoon">
                     <i class="fa-solid fa-screwdriver-wrench"></i>
                     <span class="cs-title" id="comingSoonTitle">功能建设中</span>
@@ -441,8 +390,6 @@
             const subLinks = document.querySelectorAll('.sub-menu a');
             const container = document.getElementById('iframeContainer');
             const loadingEl = document.getElementById('iframeLoading');
-            const extLoadingMask = document.getElementById('extLoadingMask');
-            const extLoadingText = document.getElementById('extLoadingText');
             const comingSoonEl = document.getElementById('comingSoon');
             const comingSoonTitleEl = document.getElementById('comingSoonTitle');
             const comingSoonDescEl = document.getElementById('comingSoonDesc');
@@ -451,7 +398,6 @@
             const framePool = new Map(); // normalizedUrl -> { iframe, loaded, failed, extTimeout }
             let toastTimer = null;
             let currentUrl = null;
-            let currentTitle = '';
             let activeFrame = null;
 
             function showToast(msg) {
@@ -527,20 +473,10 @@
                 comingSoonDescEl.textContent = desc || '该模块暂未上线，敬请期待';
                 comingSoonEl.classList.add('show');
                 loadingEl.classList.remove('show');
-                extLoadingMask.classList.remove('show');
             }
 
             function hideComingSoon() {
                 comingSoonEl.classList.remove('show');
-            }
-
-            function showExtLoading(title) {
-                extLoadingText.textContent = title ? `正在打开「${title}」...` : '正在加载外部页面';
-                extLoadingMask.classList.add('show');
-            }
-
-            function hideExtLoading() {
-                extLoadingMask.classList.remove('show');
             }
 
             function clearExtTimeout(frameObj) {
@@ -560,7 +496,6 @@
                 }
             }
 
-            // 创建并加载一个 iframe（只创建一次）
             function getOrCreateFrame(normalizedUrl, rawUrl, title) {
                 if (framePool.has(normalizedUrl)) {
                     return framePool.get(normalizedUrl);
@@ -602,19 +537,14 @@
                     frameObj.failed = failed;
 
                     if (failed) {
-                        iframe.classList.remove('ready-frame');
                         if (currentUrl === normalizedUrl) {
                             showComingSoon('页面加载失败', '请检查路径是否正确：' + rawUrl);
                         }
                         return;
                     }
 
-                    iframe.classList.add('ready-frame');
-
-                    // 仅当前激活的 iframe 才关闭遮罩/加载条
                     if (currentUrl === normalizedUrl) {
                         loadingEl.classList.remove('show');
-                        hideExtLoading();
                         hideComingSoon();
                     }
                 });
@@ -623,15 +553,12 @@
                     clearExtTimeout(frameObj);
                     frameObj.loaded = true;
                     frameObj.failed = true;
-                    iframe.classList.remove('ready-frame');
                     if (currentUrl === normalizedUrl) {
                         loadingEl.classList.remove('show');
-                        hideExtLoading();
                         showComingSoon('页面加载失败', '请检查路径是否正确：' + rawUrl);
                     }
                 });
 
-                // 设置 src 触发加载
                 iframe.src = rawUrl;
 
                 return frameObj;
@@ -657,51 +584,36 @@
                     }
                 }
 
-                // about:blank / 未上线
                 if (!rawUrl || rawUrl === 'about:blank') {
                     if (activeFrame) {
                         activeFrame.classList.remove('active-frame');
                         activeFrame = null;
                     }
                     currentUrl = 'about:blank';
-                    currentTitle = title;
-                    hideExtLoading();
                     loadingEl.classList.remove('show');
                     showComingSoon(title, '该模块暂未上线，敬请期待');
                     return;
                 }
 
-                // 已有缓存 frame：直接切换显示，不重新加载
                 const existing = framePool.get(normalized);
                 if (existing) {
                     currentUrl = normalized;
-                    currentTitle = title;
                     setActiveFrame(existing);
 
                     if (existing.failed) {
-                        hideExtLoading();
                         loadingEl.classList.remove('show');
                         showComingSoon('页面加载失败', '请检查路径是否正确：' + rawUrl);
                     } else if (existing.loaded) {
                         hideComingSoon();
-                        hideExtLoading();
                         loadingEl.classList.remove('show');
                     } else {
-                        // 还在加载中
                         hideComingSoon();
                         loadingEl.classList.add('show');
-                        if (existing.isExt) {
-                            showExtLoading(title);
-                        } else {
-                            hideExtLoading();
-                        }
                     }
                     return;
                 }
 
-                // 首次创建
                 currentUrl = normalized;
-                currentTitle = title;
                 hideComingSoon();
                 loadingEl.classList.add('show');
 
@@ -709,14 +621,11 @@
                 setActiveFrame(frameObj);
 
                 if (frameObj.isExt) {
-                    showExtLoading(title);
                     frameObj.extTimeout = setTimeout(() => {
                         if (!frameObj.loaded && currentUrl === normalized) {
                             showToast('外链加载较慢，请检查网络或稍后重试');
                         }
                     }, 8000);
-                } else {
-                    hideExtLoading();
                 }
             }
 
@@ -763,9 +672,7 @@
 
             window.addEventListener('hashchange', syncFromHash);
 
-            /* ---------- 空闲预加载同源内部页面 ---------- */
             function idlePreloadSameOriginPages() {
-                // 收集所有同源内部页面（不含 about:blank 和外链）
                 const internalLinks = Array.from(subLinks).filter(link => {
                     const url = link.getAttribute('data-url');
                     if (!url || url === 'about:blank') return false;
@@ -776,7 +683,6 @@
                     return true;
                 });
 
-                // 当前已加载的跳过
                 const pending = internalLinks.filter(link => {
                     const normalized = normalizeUrl(link.getAttribute('data-url'));
                     return !framePool.has(normalized);
@@ -819,7 +725,6 @@
                 }
             }
 
-            // 首屏加载完成后，空闲时预加载其他同源内部页面
             window.addEventListener('load', () => {
                 setTimeout(idlePreloadSameOriginPages, 1200);
             });

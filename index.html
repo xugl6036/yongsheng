@@ -4,27 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>涌晟家充运维系统</title>
-    <link rel="icon" type="image/png" href="./favicon.png">
-    <!-- 引入 FontAwesome 图标库 -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" type="image/png" href="/favicon.png">
+
+    <!-- 预连接金山文档域名，提前完成 DNS 解析和 TLS 握手 -->
+    <link rel="preconnect" href="https://www.kdocs.cn" crossorigin>
+    <link rel="dns-prefetch" href="https://www.kdocs.cn">
+    <link rel="preconnect" href="https://kdocs.cn" crossorigin>
+    <link rel="dns-prefetch" href="https://kdocs.cn">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+          onerror="var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css';document.head.appendChild(l);this.onerror=null;">
     <style>
-        /* ================= 全局重置 ================= */
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            -webkit-user-select: none;
-            -moz-user-select: none;
-            -ms-user-select: none;
-            user-select: none;
-        }
-
-        /* 可交互元素统一默认箭头光标，不出现手型/文本光标 */
-        .menu-title,
-        .sub-menu a,
-        .coming-soon {
-            cursor: default;
         }
 
         body {
@@ -35,7 +30,6 @@
             cursor: default;
         }
 
-        /* ================= 左侧侧边栏 ================= */
         .sidebar {
             width: 240px;
             background-color: #141f2d;
@@ -44,9 +38,10 @@
             flex-direction: column;
             height: 100%;
             flex-shrink: 0;
+            user-select: none;
+            -webkit-user-select: none;
         }
 
-        /* 顶部 Logo 区 */
         .logo-area {
             height: 60px;
             background-color: #0d1621;
@@ -64,7 +59,6 @@
             font-size: 20px;
         }
 
-        /* 菜单列表 */
         .menu-list {
             list-style: none;
             overflow-y: auto;
@@ -72,10 +66,7 @@
         }
         .menu-list::-webkit-scrollbar { display: none; }
 
-        /* 一级菜单 */
-        .menu-item {
-            cursor: default;
-        }
+        .menu-item { cursor: default; }
 
         .menu-title {
             display: flex;
@@ -85,12 +76,11 @@
             transition: background-color 0.2s;
             font-size: 15px;
             font-weight: 500;
-            cursor: default;
+            cursor: pointer;
             outline: none;
         }
-        .menu-title:hover {
-            background-color: #1c2938;
-        }
+        .menu-title:hover { background-color: #1c2938; }
+        .menu-title:focus-visible { outline: 2px solid #00d17d; outline-offset: -2px; }
 
         .menu-title i.icon-left {
             width: 24px;
@@ -105,33 +95,21 @@
             transition: transform 0.3s;
         }
 
-        /* 展开状态的一级菜单：绿色背景 */
         .menu-item.open > .menu-title {
             background-color: #00d17d;
             color: #fff;
         }
+        .menu-item.open > .menu-title:hover { background-color: #00d17d; }
+        .menu-item.open > .menu-title .icon-right { transform: rotate(180deg); }
 
-        .menu-item.open > .menu-title:hover {
-            background-color: #00d17d;
-        }
-
-        .menu-item.open > .menu-title .icon-right {
-            transform: rotate(180deg);
-        }
-
-        /* 二级菜单容器 */
         .sub-menu {
             list-style: none;
             background-color: #1c2938;
             display: none;
             padding: 10px 0;
         }
+        .menu-item.open .sub-menu { display: block; }
 
-        .menu-item.open .sub-menu {
-            display: block;
-        }
-
-        /* 二级菜单项 */
         .sub-menu li a {
             display: flex;
             align-items: center;
@@ -140,23 +118,19 @@
             text-decoration: none;
             font-size: 14px;
             transition: all 0.2s;
-            cursor: default;
+            cursor: pointer;
         }
-
-        /* 二级菜单选中状态 */
         .sub-menu li a.active-sub {
             background-color: rgba(0, 209, 125, 0.7);
             color: #fff;
             font-weight: 500;
         }
-
-        /* 悬浮效果 */
         .sub-menu li a:hover:not(.active-sub) {
             color: #fff;
             background-color: #233548;
         }
+        .sub-menu li a:focus-visible { outline: 2px solid #00d17d; outline-offset: -2px; }
 
-        /* ================= 右侧主体内容 ================= */
         .main-content {
             flex: 1;
             display: flex;
@@ -179,45 +153,90 @@
             position: relative;
         }
 
-        .iframe-container iframe {
+        /* 多 iframe 池：每个 iframe 绝对定位叠放，默认隐藏 */
+        .iframe-container iframe.page-frame {
             position: absolute;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
             border: none;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease;
+            z-index: 1;
         }
-
-        /* iframe 加载占位 */
-        .iframe-loading {
-            position: absolute;
-            inset: 0;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            flex-direction: column;
-            gap: 12px;
-            background: #fff;
-            color: #8a98a8;
-            font-size: 13px;
+        .iframe-container iframe.page-frame.active-frame {
+            opacity: 1;
+            visibility: visible;
             z-index: 2;
         }
-        .iframe-loading.show {
-            display: flex;
-        }
-        .iframe-loading .spinner {
-            width: 28px;
-            height: 28px;
-            border: 3px solid #e3e8ee;
-            border-top-color: #00d17d;
-            border-radius: 50%;
-            animation: spin 0.8s linear infinite;
-        }
-        @keyframes spin {
-            to { transform: rotate(360deg); }
+        .iframe-container iframe.page-frame.ready-frame {
+            opacity: 1;
         }
 
-        /* 占位页（about:blank 替代） */
+        .iframe-loading {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #00d17d, transparent);
+            background-size: 200% 100%;
+            animation: loadingBar 1.2s infinite linear;
+            opacity: 0;
+            transition: opacity 0.15s;
+            z-index: 6;
+            pointer-events: none;
+        }
+        .iframe-loading.show { opacity: 1; }
+        @keyframes loadingBar {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .ext-loading-mask {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.86);
+            backdrop-filter: blur(2px);
+            z-index: 7;
+            gap: 12px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0.2s ease;
+            pointer-events: none;
+        }
+        .ext-loading-mask.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        .ext-spinner {
+            width: 42px;
+            height: 42px;
+            border: 4px solid #e2e9f2;
+            border-top-color: #00d17d;
+            border-radius: 50%;
+            animation: extSpin 0.9s linear infinite;
+        }
+        @keyframes extSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .ext-loading-text {
+            font-size: 14px;
+            color: #5a6a7d;
+            font-weight: 500;
+        }
+        .ext-loading-sub {
+            font-size: 12px;
+            color: #9aa9b9;
+        }
+
         .coming-soon {
             position: absolute;
             inset: 0;
@@ -229,11 +248,11 @@
             background: #fff;
             color: #8a98a8;
             font-size: 14px;
-            z-index: 3;
+            z-index: 5;
+            user-select: none;
+            -webkit-user-select: none;
         }
-        .coming-soon.show {
-            display: flex;
-        }
+        .coming-soon.show { display: flex; }
         .coming-soon i {
             font-size: 42px;
             color: #cfd8e3;
@@ -244,7 +263,6 @@
             font-size: 15px;
         }
 
-        /* 轻提示 */
         .toast {
             position: fixed;
             left: 50%;
@@ -259,162 +277,183 @@
             pointer-events: none;
             transition: opacity 0.25s, transform 0.25s;
             z-index: 999;
+            user-select: none;
+            -webkit-user-select: none;
         }
         .toast.show {
             opacity: 1;
             transform: translateX(-50%) translateY(0);
         }
+
+        @media (max-width: 768px) {
+            .sidebar { width: 64px; }
+            .logo-area { padding: 0; justify-content: center; }
+            .logo-area i { margin-right: 0; }
+            .logo-area span { display: none; }
+            .menu-title { padding: 16px 0; justify-content: center; }
+            .menu-title i.icon-left { margin-right: 0; }
+            .menu-title span,
+            .menu-title i.icon-right { display: none; }
+            .sub-menu {
+                position: static;
+                width: auto;
+                background-color: #1c2938;
+                box-shadow: none;
+                padding: 6px 0;
+            }
+            .sub-menu li a {
+                padding: 10px 6px;
+                font-size: 12px;
+                justify-content: center;
+                text-align: center;
+                white-space: normal;
+                line-height: 1.3;
+            }
+        }
     </style>
 </head>
 <body>
 
-    <!-- 左侧菜单栏 -->
     <aside class="sidebar">
         <div class="logo-area">
             <i class="fa-solid fa-bolt"></i>
             <span>涌晟家充运维系统</span>
         </div>
 
-        <ul class="menu-list" id="menuList">
-            <!-- 工作台（默认展开，第一个菜单项默认选中） -->
+        <ul class="menu-list" id="menuList" role="menu">
             <li class="menu-item open">
-                <div class="menu-title" role="button" tabindex="0" aria-expanded="true">
+                <div class="menu-title" role="button" tabindex="0" aria-expanded="true" aria-controls="submenu-workbench">
                     <i class="fa-solid fa-desktop icon-left"></i>
                     <span>工作台</span>
                     <i class="fa-solid fa-chevron-down icon-right"></i>
                 </div>
-                <ul class="sub-menu">
-                    <li><a href="#" class="active-sub" data-title="🎄圣诞快乐🎄" data-url="./pages/christmas-card.html">🎄圣诞快乐🎄</a></li>
-                    <li><a href="#" data-title="数据看板" data-url="https://www.kdocs.cn/wo/sl/v44Iydu?no_roaming=true">数据看板</a></li>
-                    <li><a href="#" data-title="待办事项" data-url="./pages/todolist.html">待办事项</a></li>
+                <ul class="sub-menu" id="submenu-workbench" role="menu">
+                    <li><a href="javascript:void(0)" role="menuitem" data-title="数据看板" data-url="https://www.kdocs.cn/wo/sl/v44Iydu?no_roaming=true">数据看板</a></li>
+                    <li><a href="javascript:void(0)" role="menuitem" data-title="待办事项" data-url="./pages/todolist.html">待办事项</a></li>
                 </ul>
             </li>
 
-            <!-- 效率 -->
             <li class="menu-item">
-                <div class="menu-title" role="button" tabindex="0" aria-expanded="false">
+                <div class="menu-title" role="button" tabindex="0" aria-expanded="false" aria-controls="submenu-efficiency">
                     <i class="fa-solid fa-bolt icon-left"></i>
                     <span>效率</span>
                     <i class="fa-solid fa-chevron-down icon-right"></i>
                 </div>
-                <ul class="sub-menu">
-                    <li><a href="#" data-title="快捷链接" data-url="./pages/hyperlink.html">快捷链接</a></li>
-                    <li><a href="#" data-title="工单提取" data-url="./pages/transform.html">工单提取</a></li>
-                    <li><a href="#" data-title="电子表单" data-url="./pages/form.html">电子表单</a></li>
-                    <li><a href="#" data-title="快捷短语" data-url="about:blank">快捷短语</a></li>
+                <ul class="sub-menu" id="submenu-efficiency" role="menu">
+                    <li><a href="javascript:void(0)" role="menuitem" data-title="快捷链接" data-url="./pages/hyperlink.html">快捷链接</a></li>
+                    <li><a href="javascript:void(0)" role="menuitem" data-title="工单提取" data-url="./pages/transform.html">工单提取</a></li>
+                    <li><a href="javascript:void(0)" role="menuitem" data-title="电子表单" data-url="./pages/form.html">电子表单</a></li>
+                    <li><a href="javascript:void(0)" role="menuitem" data-title="快捷短语" data-url="about:blank">快捷短语</a></li>
                 </ul>
             </li>
 
-            <!-- 妍伟 -->
             <li class="menu-item">
-                <div class="menu-title" role="button" tabindex="0" aria-expanded="false">
+                <div class="menu-title" role="button" tabindex="0" aria-expanded="false" aria-controls="submenu-yanwei">
                     <i class="fa-solid fa-charging-station icon-left"></i>
                     <span>妍伟</span>
                     <i class="fa-solid fa-chevron-down icon-right"></i>
                 </div>
-                <ul class="sub-menu">
-                    <li><a href="#" data-title="整改回传" data-url="./pages/yanweilist.html">整改回传</a></li>
-                    <li><a href="#" data-title="妍伟照片·检漏·打包" data-url="./pages/chick.html">照片检查</a></li>
-                    <li><a href="#" data-title="吉利话术" data-url="./pages/geely-script.html">吉利话术</a></li>
+                <ul class="sub-menu" id="submenu-yanwei" role="menu">
+                    <li><a href="javascript:void(0)" role="menuitem" data-title="整改回传" data-url="./pages/yanweilist.html">整改回传</a></li>
+                    <li><a href="javascript:void(0)" role="menuitem" data-title="照片检查" data-url="./pages/chick.html">照片检查</a></li>
+                    <li><a href="javascript:void(0)" role="menuitem" data-title="吉利话术" data-url="./pages/geely-script.html">吉利话术</a></li>
                 </ul>
             </li>
 
-            <!-- 开迈斯 -->
             <li class="menu-item">
-                <div class="menu-title" role="button" tabindex="0" aria-expanded="false">
+                <div class="menu-title" role="button" tabindex="0" aria-expanded="false" aria-controls="submenu-cams">
                     <i class="fa-solid fa-charging-station icon-left"></i>
                     <span>开迈斯</span>
                     <i class="fa-solid fa-chevron-down icon-right"></i>
                 </div>
-                <ul class="sub-menu">
-                    <li><a href="#" data-title="待办事项" data-url="./pages/cams-todolist.html">待办事项</a></li>
-                    <li><a href="#" data-title="订单列表" data-url="./pages/cams-orders.html">订单列表</a></li>
-                    <li><a href="#" data-title="资料回传" data-url="./pages/cams-upload.html">资料回传</a></li>
-                    <li><a href="#" data-title="培训文档" data-url="./pages/cams-training.html">培训文档</a></li>
+                <ul class="sub-menu" id="submenu-cams" role="menu">
+                    <li><a href="javascript:void(0)" role="menuitem" data-title="待办事项" data-url="./pages/cams-todolist.html">待办事项</a></li>
+                    <li><a href="javascript:void(0)" role="menuitem" data-title="订单列表" data-url="./pages/cams-orders.html">订单列表</a></li>
+                    <li><a href="javascript:void(0)" role="menuitem" data-title="资料回传" data-url="./pages/cams-upload.html">资料回传</a></li>
+                    <li><a href="javascript:void(0)" role="menuitem" data-title="培训文档" data-url="./pages/cams-training.html">培训文档</a></li>
                 </ul>
             </li>
 
-            <!-- 资料库 -->
             <li class="menu-item">
-                <div class="menu-title" role="button" tabindex="0" aria-expanded="false">
+                <div class="menu-title" role="button" tabindex="0" aria-expanded="false" aria-controls="submenu-docs">
                     <i class="fa-solid fa-file-lines icon-left"></i>
                     <span>资料库</span>
                     <i class="fa-solid fa-chevron-down icon-right"></i>
                 </div>
-                <ul class="sub-menu">
-                    <li><a href="#" data-title="桩企规范" data-url="./pages/oem-norm.html">桩企规范</a></li>
-                    <li><a href="#" data-title="故障灯语" data-url="https://www.kdocs.cn/l/ccja29zyhZ4E">故障灯语</a></li>
-                    <li><a href="#" data-title="共享文档" data-url="https://kdocs.cn/join/ghupznq?f=101\r\n">共享文档</a></li>
+                <ul class="sub-menu" id="submenu-docs" role="menu">
+                    <li><a href="javascript:void(0)" role="menuitem" data-title="桩企规范" data-url="./pages/oem-norm.html">桩企规范</a></li>
+                    <li><a href="javascript:void(0)" role="menuitem" data-title="故障灯语" data-url="https://www.kdocs.cn/l/ccja29zyhZ4E">故障灯语</a></li>
+                    <li><a href="javascript:void(0)" role="menuitem" data-title="共享文档" data-url="https://kdocs.cn/join/ghupznq?f=101">共享文档</a></li>
                 </ul>
             </li>
 
-            <!-- 修图坊 -->
             <li class="menu-item">
-                <div class="menu-title" role="button" tabindex="0" aria-expanded="false">
+                <div class="menu-title" role="button" tabindex="0" aria-expanded="false" aria-controls="submenu-photo">
                     <i class="fa-solid fa-palette icon-left"></i>
                     <span>修图坊</span>
                     <i class="fa-solid fa-chevron-down icon-right"></i>
                 </div>
-                <ul class="sub-menu">
-                    <li><a href="#" data-title="图片编辑" data-url="./pages/image-edit.html">图片编辑</a></li>
-                    <li><a href="#" data-title="工程水印" data-url="./pages/watermark.html">工程水印</a></li>
+                <ul class="sub-menu" id="submenu-photo" role="menu">
+                    <li><a href="javascript:void(0)" role="menuitem" data-title="图片编辑" data-url="./pages/image-edit.html">图片编辑</a></li>
+                    <li><a href="javascript:void(0)" role="menuitem" data-title="工程水印" data-url="./pages/watermark.html">工程水印</a></li>
                 </ul>
             </li>
 
-            <!-- 新手村 -->
             <li class="menu-item">
-                <div class="menu-title" role="button" tabindex="0" aria-expanded="false">
+                <div class="menu-title" role="button" tabindex="0" aria-expanded="false" aria-controls="submenu-newbie">
                     <i class="fa-solid fa-seedling icon-left"></i>
                     <span>新手村</span>
                     <i class="fa-solid fa-chevron-down icon-right"></i>
                 </div>
-                <ul class="sub-menu">
-                    <li><a href="#" data-title="各个品牌拍照回传要求" data-url="./pages/img-norm.html">拍照标准</a></li>
+                <ul class="sub-menu" id="submenu-newbie" role="menu">
+                    <li><a href="javascript:void(0)" role="menuitem" data-title="拍照标准" data-url="./pages/img-norm.html">拍照标准</a></li>
                 </ul>
             </li>
         </ul>
     </aside>
 
-    <!-- 右侧主体内容 -->
     <main class="main-content">
         <div class="content-body">
-            <div class="iframe-container">
-                <!-- 加载中占位 -->
-                <div class="iframe-loading" id="iframeLoading">
-                    <div class="spinner"></div>
-                    <span>正在加载…</span>
+            <div class="iframe-container" id="iframeContainer">
+                <div class="iframe-loading" id="iframeLoading"></div>
+
+                <div class="ext-loading-mask" id="extLoadingMask">
+                    <div class="ext-spinner"></div>
+                    <div class="ext-loading-text" id="extLoadingText">正在加载外部页面</div>
+                    <div class="ext-loading-sub">正在打开，请稍候...</div>
                 </div>
 
-                <!-- 占位页（about:blank 替代） -->
                 <div class="coming-soon" id="comingSoon">
                     <i class="fa-solid fa-screwdriver-wrench"></i>
                     <span class="cs-title" id="comingSoonTitle">功能建设中</span>
-                    <span>该模块暂未上线，敬请期待</span>
+                    <span id="comingSoonDesc">该模块暂未上线，敬请期待</span>
                 </div>
-
-                <!-- 默认加载第一个菜单项：圣诞快乐 -->
-                <iframe id="contentIframe" src="./pages/christmas-card.html" allowfullscreen></iframe>
+                <!-- iframe 池会动态插入这里 -->
             </div>
         </div>
     </main>
 
-    <!-- 轻提示 -->
     <div class="toast" id="toast"></div>
 
-    <!-- 交互脚本 -->
     <script>
         (function () {
             const menuItems = document.querySelectorAll('.menu-item');
             const subLinks = document.querySelectorAll('.sub-menu a');
-            const iframe = document.getElementById('contentIframe');
+            const container = document.getElementById('iframeContainer');
             const loadingEl = document.getElementById('iframeLoading');
+            const extLoadingMask = document.getElementById('extLoadingMask');
+            const extLoadingText = document.getElementById('extLoadingText');
             const comingSoonEl = document.getElementById('comingSoon');
             const comingSoonTitleEl = document.getElementById('comingSoonTitle');
+            const comingSoonDescEl = document.getElementById('comingSoonDesc');
             const toastEl = document.getElementById('toast');
 
+            const framePool = new Map(); // normalizedUrl -> { iframe, loaded, failed, extTimeout }
             let toastTimer = null;
+            let currentUrl = null;
+            let currentTitle = '';
+            let activeFrame = null;
 
-            /* ---------- 轻提示 ---------- */
             function showToast(msg) {
                 toastEl.textContent = msg;
                 toastEl.classList.add('show');
@@ -422,7 +461,36 @@
                 toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2000);
             }
 
-            /* ---------- 手风琴 ---------- */
+            function normalizeUrl(url) {
+                if (!url || url === 'about:blank') return 'about:blank';
+                try {
+                    return new URL(url, location.href).href;
+                } catch (e) {
+                    return url;
+                }
+            }
+
+            function getLinkTitle(link) {
+                return link.getAttribute('data-title') || link.textContent.trim();
+            }
+
+            function getParentMenuName(link) {
+                const menuItem = link.closest('.menu-item');
+                if (!menuItem) return '';
+                const span = menuItem.querySelector('.menu-title span');
+                return span ? span.textContent.trim() : '';
+            }
+
+            function getUniqueHashName(link) {
+                const title = getLinkTitle(link);
+                const sameNameLinks = Array.from(subLinks).filter(l => getLinkTitle(l) === title);
+                if (sameNameLinks.length > 1) {
+                    const parentName = getParentMenuName(link);
+                    return parentName ? parentName + '·' + title : title;
+                }
+                return title;
+            }
+
             function toggleMenu(item) {
                 const isOpen = item.classList.contains('open');
                 menuItems.forEach(other => {
@@ -433,10 +501,19 @@
                 });
             }
 
+            function openMenu(item) {
+                if (!item || item.classList.contains('open')) return;
+                menuItems.forEach(other => {
+                    const shouldOpen = other === item;
+                    other.classList.toggle('open', shouldOpen);
+                    const title = other.querySelector('.menu-title');
+                    if (title) title.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+                });
+            }
+
             menuItems.forEach(item => {
                 const title = item.querySelector('.menu-title');
                 title.addEventListener('click', () => toggleMenu(item));
-                // 键盘可达性：Enter / Space
                 title.addEventListener('keydown', (e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
@@ -445,47 +522,307 @@
                 });
             });
 
-            /* ---------- iframe 加载状态 ---------- */
-            iframe.addEventListener('load', () => {
+            function showComingSoon(title, desc) {
+                comingSoonTitleEl.textContent = title;
+                comingSoonDescEl.textContent = desc || '该模块暂未上线，敬请期待';
+                comingSoonEl.classList.add('show');
                 loadingEl.classList.remove('show');
-            });
+                extLoadingMask.classList.remove('show');
+            }
 
-            /* ---------- 二级菜单点击 ---------- */
-            subLinks.forEach(link => {
-                link.addEventListener('click', function (e) {
-                    e.preventDefault();
+            function hideComingSoon() {
+                comingSoonEl.classList.remove('show');
+            }
 
-                    // 高亮切换
-                    subLinks.forEach(l => l.classList.remove('active-sub'));
-                    this.classList.add('active-sub');
+            function showExtLoading(title) {
+                extLoadingText.textContent = title ? `正在打开「${title}」...` : '正在加载外部页面';
+                extLoadingMask.classList.add('show');
+            }
 
-                    const url = this.getAttribute('data-url');
-                    const title = this.getAttribute('data-title') || this.textContent.trim();
+            function hideExtLoading() {
+                extLoadingMask.classList.remove('show');
+            }
 
-                    // 同步文档标题
-                    document.title = title + ' - 涌晟家充运维系统';
+            function clearExtTimeout(frameObj) {
+                if (frameObj && frameObj.extTimeout) {
+                    clearTimeout(frameObj.extTimeout);
+                    frameObj.extTimeout = null;
+                }
+            }
 
-                    // 占位页处理
-                    if (!url || url === 'about:blank') {
-                        comingSoonEl.classList.add('show');
-                        comingSoonTitleEl.textContent = title;
-                        iframe.src = 'about:blank';
+            function setActiveFrame(frameObj) {
+                if (activeFrame && activeFrame !== frameObj.iframe) {
+                    activeFrame.classList.remove('active-frame');
+                }
+                activeFrame = frameObj ? frameObj.iframe : null;
+                if (activeFrame) {
+                    activeFrame.classList.add('active-frame');
+                }
+            }
+
+            // 创建并加载一个 iframe（只创建一次）
+            function getOrCreateFrame(normalizedUrl, rawUrl, title) {
+                if (framePool.has(normalizedUrl)) {
+                    return framePool.get(normalizedUrl);
+                }
+
+                const iframe = document.createElement('iframe');
+                iframe.className = 'page-frame';
+                iframe.allowFullscreen = true;
+                iframe.dataset.url = normalizedUrl;
+
+                const frameObj = {
+                    iframe,
+                    loaded: false,
+                    failed: false,
+                    isExt: /^https?:\/\//.test(rawUrl),
+                    title,
+                    extTimeout: null
+                };
+
+                framePool.set(normalizedUrl, frameObj);
+                container.appendChild(iframe);
+
+                iframe.addEventListener('load', () => {
+                    clearExtTimeout(frameObj);
+                    if (iframe.src === 'about:blank') return;
+
+                    let failed = false;
+                    try {
+                        const doc = iframe.contentDocument;
+                        if (doc && doc.body && doc.body.innerHTML.trim() === '' &&
+                            doc.location && doc.location.href !== 'about:blank') {
+                            failed = true;
+                        }
+                    } catch (e) {
+                        // 跨域，视为正常
+                    }
+
+                    frameObj.loaded = true;
+                    frameObj.failed = failed;
+
+                    if (failed) {
+                        iframe.classList.remove('ready-frame');
+                        if (currentUrl === normalizedUrl) {
+                            showComingSoon('页面加载失败', '请检查路径是否正确：' + rawUrl);
+                        }
                         return;
                     }
 
-                    // 正常加载
-                    comingSoonEl.classList.remove('show');
-                    loadingEl.classList.add('show');
-                    iframe.src = url;
+                    iframe.classList.add('ready-frame');
+
+                    // 仅当前激活的 iframe 才关闭遮罩/加载条
+                    if (currentUrl === normalizedUrl) {
+                        loadingEl.classList.remove('show');
+                        hideExtLoading();
+                        hideComingSoon();
+                    }
+                });
+
+                iframe.addEventListener('error', () => {
+                    clearExtTimeout(frameObj);
+                    frameObj.loaded = true;
+                    frameObj.failed = true;
+                    iframe.classList.remove('ready-frame');
+                    if (currentUrl === normalizedUrl) {
+                        loadingEl.classList.remove('show');
+                        hideExtLoading();
+                        showComingSoon('页面加载失败', '请检查路径是否正确：' + rawUrl);
+                    }
+                });
+
+                // 设置 src 触发加载
+                iframe.src = rawUrl;
+
+                return frameObj;
+            }
+
+            function loadLink(link, updateHash) {
+                subLinks.forEach(l => l.classList.remove('active-sub'));
+                link.classList.add('active-sub');
+
+                const rawUrl = link.getAttribute('data-url');
+                const title = getLinkTitle(link);
+                const normalized = normalizeUrl(rawUrl);
+
+                if (updateHash) {
+                    const uniqueName = getUniqueHashName(link);
+                    const hashVal = encodeURIComponent(uniqueName);
+                    if (hashVal) {
+                        if (location.hash.slice(1) !== hashVal) {
+                            location.hash = hashVal;
+                        }
+                    } else if (location.hash) {
+                        history.replaceState(null, '', location.pathname + location.search);
+                    }
+                }
+
+                // about:blank / 未上线
+                if (!rawUrl || rawUrl === 'about:blank') {
+                    if (activeFrame) {
+                        activeFrame.classList.remove('active-frame');
+                        activeFrame = null;
+                    }
+                    currentUrl = 'about:blank';
+                    currentTitle = title;
+                    hideExtLoading();
+                    loadingEl.classList.remove('show');
+                    showComingSoon(title, '该模块暂未上线，敬请期待');
+                    return;
+                }
+
+                // 已有缓存 frame：直接切换显示，不重新加载
+                const existing = framePool.get(normalized);
+                if (existing) {
+                    currentUrl = normalized;
+                    currentTitle = title;
+                    setActiveFrame(existing);
+
+                    if (existing.failed) {
+                        hideExtLoading();
+                        loadingEl.classList.remove('show');
+                        showComingSoon('页面加载失败', '请检查路径是否正确：' + rawUrl);
+                    } else if (existing.loaded) {
+                        hideComingSoon();
+                        hideExtLoading();
+                        loadingEl.classList.remove('show');
+                    } else {
+                        // 还在加载中
+                        hideComingSoon();
+                        loadingEl.classList.add('show');
+                        if (existing.isExt) {
+                            showExtLoading(title);
+                        } else {
+                            hideExtLoading();
+                        }
+                    }
+                    return;
+                }
+
+                // 首次创建
+                currentUrl = normalized;
+                currentTitle = title;
+                hideComingSoon();
+                loadingEl.classList.add('show');
+
+                const frameObj = getOrCreateFrame(normalized, rawUrl, title);
+                setActiveFrame(frameObj);
+
+                if (frameObj.isExt) {
+                    showExtLoading(title);
+                    frameObj.extTimeout = setTimeout(() => {
+                        if (!frameObj.loaded && currentUrl === normalized) {
+                            showToast('外链加载较慢，请检查网络或稍后重试');
+                        }
+                    }, 8000);
+                } else {
+                    hideExtLoading();
+                }
+            }
+
+            subLinks.forEach(link => {
+                link.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    loadLink(this, true);
                 });
             });
 
-            /* ---------- 初始同步（第一个菜单项：圣诞快乐） ---------- */
-            const firstLink = subLinks[0];
-            if (firstLink) {
-                document.title = (firstLink.getAttribute('data-title') || '') + ' - 涌晟家充运维系统';
+            function syncFromHash() {
+                const raw = location.hash.slice(1);
+                if (!raw) {
+                    const firstLink = subLinks[0];
+                    if (!firstLink) return;
+                    openMenu(firstLink.closest('.menu-item'));
+                    loadLink(firstLink, false);
+                    return;
+                }
+
+                let target;
+                try {
+                    target = decodeURIComponent(raw);
+                } catch (e) {
+                    target = raw;
+                }
+
+                let matched = Array.from(subLinks).find(l => getUniqueHashName(l) === target);
+                if (!matched) {
+                    matched = Array.from(subLinks).find(l => getLinkTitle(l) === target);
+                }
+                if (!matched) {
+                    const normTarget = normalizeUrl(target);
+                    matched = Array.from(subLinks).find(l => normalizeUrl(l.getAttribute('data-url')) === normTarget);
+                }
+
+                if (matched) {
+                    openMenu(matched.closest('.menu-item'));
+                    loadLink(matched, false);
+                } else {
+                    showToast('未找到对应菜单项');
+                }
             }
-            loadingEl.classList.add('show');
+
+            window.addEventListener('hashchange', syncFromHash);
+
+            /* ---------- 空闲预加载同源内部页面 ---------- */
+            function idlePreloadSameOriginPages() {
+                // 收集所有同源内部页面（不含 about:blank 和外链）
+                const internalLinks = Array.from(subLinks).filter(link => {
+                    const url = link.getAttribute('data-url');
+                    if (!url || url === 'about:blank') return false;
+                    if (/^https?:\/\//.test(url)) {
+                        const normalized = normalizeUrl(url);
+                        return normalized.startsWith(location.origin + '/');
+                    }
+                    return true;
+                });
+
+                // 当前已加载的跳过
+                const pending = internalLinks.filter(link => {
+                    const normalized = normalizeUrl(link.getAttribute('data-url'));
+                    return !framePool.has(normalized);
+                });
+
+                if (!pending.length) return;
+
+                let index = 0;
+                const preloadNext = () => {
+                    if (index >= pending.length) return;
+                    const link = pending[index++];
+                    const rawUrl = link.getAttribute('data-url');
+                    const normalized = normalizeUrl(rawUrl);
+                    if (!framePool.has(normalized)) {
+                        getOrCreateFrame(normalized, rawUrl, getLinkTitle(link));
+                    }
+                    if ('requestIdleCallback' in window) {
+                        requestIdleCallback(preloadNext, { timeout: 1000 });
+                    } else {
+                        setTimeout(preloadNext, 200);
+                    }
+                };
+
+                if ('requestIdleCallback' in window) {
+                    requestIdleCallback(preloadNext, { timeout: 1500 });
+                } else {
+                    setTimeout(preloadNext, 800);
+                }
+            }
+
+            document.title = '涌晟家充运维系统';
+
+            if (location.hash) {
+                syncFromHash();
+            } else {
+                const firstLink = subLinks[0];
+                if (firstLink) {
+                    openMenu(firstLink.closest('.menu-item'));
+                    loadLink(firstLink, false);
+                }
+            }
+
+            // 首屏加载完成后，空闲时预加载其他同源内部页面
+            window.addEventListener('load', () => {
+                setTimeout(idlePreloadSameOriginPages, 1200);
+            });
         })();
     </script>
 </body>

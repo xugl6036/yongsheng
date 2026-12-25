@@ -50,17 +50,31 @@ html,body{height:100%;width:100%;background:#f5f7fb;display:flex;justify-content
 .extra-value-input{font-size:14px;color:#0f1a2b;border:none;border-bottom:1px dashed #dae0e9;flex:1;padding:4px 0;min-height:28px;outline:none;background:transparent;font-family:inherit;transition:border-color .15s}
 .extra-value-input:focus{border-bottom-color:#1e2a3a;border-bottom-style:solid}
 .extra-value-input::placeholder{color:#b1bfd0;font-weight:400}
-.action-bar{display:flex;justify-content:flex-end;align-items:center;gap:12px;padding:14px 24px;border-top:1px solid #eef1f7;background:#fff;flex-shrink:0}
+.action-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 24px;border-top:1px solid #eef1f7;background:#fff;flex-shrink:0}
+.action-left{flex:1;min-width:0;display:flex;align-items:center}
+.progress-box{width:100%;max-width:420px;display:flex;flex-direction:column;gap:5px}
+.progress-text{font-size:12px;color:#6b7b8f;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.progress-bar{width:100%;height:6px;background:#eef1f7;border-radius:6px;overflow:hidden}
+.progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#1e2a3a,#4a6282);border-radius:6px;transition:width .25s ease}
+.progress-fill.done{background:linear-gradient(90deg,#1f8a5b,#3bb07c)}
+.action-right{display:flex;align-items:center;gap:12px;flex-shrink:0}
 .btn{padding:8px 20px;border-radius:40px;font-size:13px;font-weight:500;border:1px solid transparent;cursor:pointer;transition:.15s;background:#fff;color:#1f2a3a;border-color:#d0d7e2;letter-spacing:.3px}
 .btn:hover{background:#f2f5fa;border-color:#b7c2d2}
 .btn-primary{background:#1e2a3a;color:#fff;border-color:#1e2a3a}
 .btn-primary:hover{background:#2f3e52;border-color:#2f3e52}
 .right-panel{flex:1;background:#fff;border-radius:20px;box-shadow:0 6px 16px rgba(0,0,0,.02);border:1px solid #eef1f7;display:flex;flex-direction:column;overflow:hidden}
 .right-panel-content{flex:1;padding:18px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;background:#fcfdff}
-.brand-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.brand-card{padding:14px 12px;border-radius:14px;border:1px solid #e4e9f0;background:#fff;font-size:14px;font-weight:500;color:#34455c;cursor:pointer;text-align:center;transition:.15s;line-height:1.35}
+.brand-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.brand-card{padding:14px 10px;border-radius:14px;border:1px solid #e4e9f0;background:#fff;font-size:13px;font-weight:500;color:#34455c;cursor:pointer;text-align:center;transition:.15s;line-height:1.35;display:flex;align-items:center;justify-content:center;gap:7px;min-width:0}
 .brand-card:hover{border-color:#9aa8bb;background:#f7f9fc}
 .brand-card.active{border-color:#1e2a3a;background:#1e2a3a;color:#fff;box-shadow:0 4px 12px rgba(30,42,58,.18)}
+.brand-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;background:#d4dce6;transition:.2s}
+.brand-dot.ok{background:#22a06b;box-shadow:0 0 0 2px rgba(34,160,107,.16)}
+.brand-dot.fail{background:#9aa6b5;box-shadow:0 0 0 2px rgba(154,166,181,.16)}
+.brand-dot.loading{background:#f0b34a;animation:pulse 1s infinite ease-in-out}
+@keyframes pulse{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1.1)}}
+.brand-card.active .brand-dot.ok{background:#7df0b9;box-shadow:0 0 0 2px rgba(125,240,185,.28)}
+.brand-card.active .brand-dot.fail{background:#cbd5e1;box-shadow:0 0 0 2px rgba(203,213,225,.25)}
 .pdf-viewer{flex:1;display:flex;flex-direction:column;gap:12px;align-items:center;min-height:0}
 .pdf-page-canvas{width:100%;border:1px solid #e9ecf2;border-radius:8px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.04)}
 .pdf-status{font-size:13px;color:#8a9bb0;text-align:center;padding:20px;line-height:1.8}
@@ -108,6 +122,9 @@ html,body{height:100%;width:100%;background:#f5f7fb;display:flex;justify-content
             <button class="icon-btn" id="refreshBtn" title="重新生成">
               <svg viewBox="0 0 24 24"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
             </button>
+            <button class="icon-btn" id="reloadPdfBtn" title="重新加载更新文件">
+              <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/><path d="M12 8v4l3 2"/></svg>
+            </button>
             <button class="icon-btn" id="clearBtn" title="清空">
               <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M10 11v6M14 11v6"/></svg>
             </button>
@@ -153,8 +170,16 @@ html,body{height:100%;width:100%;background:#f5f7fb;display:flex;justify-content
           <datalist id="serviceList"><option value="均胜群英"></option><option value="上海妍伟"></option><option value="开迈斯"></option></datalist>
         </div>
         <div class="action-bar">
-          <button class="btn btn-primary" id="previewBtn">载入信息</button>
-          <button class="btn" id="printBtn">下载打印</button>
+          <div class="action-left">
+            <div class="progress-box">
+              <div class="progress-text" id="pdfProgressText">PDF 缓存：准备中…</div>
+              <div class="progress-bar"><div class="progress-fill" id="pdfProgressFill"></div></div>
+            </div>
+          </div>
+          <div class="action-right">
+            <button class="btn btn-primary" id="previewBtn">载入信息</button>
+            <button class="btn" id="printBtn">下载打印</button>
+          </div>
         </div>
       </div>
     </div>
@@ -168,7 +193,7 @@ html,body{height:100%;width:100%;background:#f5f7fb;display:flex;justify-content
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 (function(){
-const inputTextarea=document.getElementById('inputTextarea'),pasteBtn=document.getElementById('pasteBtn'),refreshBtn=document.getElementById('refreshBtn'),clearBtn=document.getElementById('clearBtn'),previewBtn=document.getElementById('previewBtn'),printBtn=document.getElementById('printBtn'),infoBtn=document.getElementById('infoBtn'),infoModal=document.getElementById('infoModal'),modalCloseBtn=document.getElementById('modalCloseBtn'),previewContent=document.getElementById('previewContent'),pdfFileInput=document.getElementById('pdfFileInput'),alertModal=document.getElementById('alertModal'),alertTitle=document.getElementById('alertTitle'),alertText=document.getElementById('alertText'),alertCloseBtn=document.getElementById('alertCloseBtn'),alertActions=document.getElementById('alertActions');
+const inputTextarea=document.getElementById('inputTextarea'),pasteBtn=document.getElementById('pasteBtn'),refreshBtn=document.getElementById('refreshBtn'),clearBtn=document.getElementById('clearBtn'),previewBtn=document.getElementById('previewBtn'),printBtn=document.getElementById('printBtn'),infoBtn=document.getElementById('infoBtn'),infoModal=document.getElementById('infoModal'),modalCloseBtn=document.getElementById('modalCloseBtn'),previewContent=document.getElementById('previewContent'),pdfFileInput=document.getElementById('pdfFileInput'),alertModal=document.getElementById('alertModal'),alertTitle=document.getElementById('alertTitle'),alertText=document.getElementById('alertText'),alertCloseBtn=document.getElementById('alertCloseBtn'),alertActions=document.getElementById('alertActions'),reloadPdfBtn=document.getElementById('reloadPdfBtn'),pdfProgressText=document.getElementById('pdfProgressText'),pdfProgressFill=document.getElementById('pdfProgressFill');
 
 function showAlert(m,t='提示'){
   alertTitle.textContent=t;
@@ -207,6 +232,78 @@ const CAR_ORDER_PRIORITY='last';
 
 const CACHE_WORKER_NAME='ys_form_worker_name';
 const CACHE_WORKER_PHONE='ys_form_worker_phone';
+
+/* ---------- IndexedDB 持久化缓存 ---------- */
+const IDB_NAME='ys_form_pdf_cache',IDB_STORE='pdfs',IDB_VERSION=1;
+let idbPromise=null;
+function openIdb(){
+  if(idbPromise)return idbPromise;
+  idbPromise=new Promise((resolve,reject)=>{
+    if(!('indexedDB' in window)){resolve(null);return}
+    const req=indexedDB.open(IDB_NAME,IDB_VERSION);
+    req.onupgradeneeded=e=>{const db=e.target.result;if(!db.objectStoreNames.contains(IDB_STORE))db.createObjectStore(IDB_STORE)};
+    req.onsuccess=e=>resolve(e.target.result);
+    req.onerror=()=>{resolve(null)};
+  });
+  return idbPromise;
+}
+async function idbGet(key){
+  const db=await openIdb();if(!db)return null;
+  return new Promise(resolve=>{
+    try{
+      const tx=db.transaction(IDB_STORE,'readonly'),req=tx.objectStore(IDB_STORE).get(key);
+      req.onsuccess=()=>resolve(req.result||null);
+      req.onerror=()=>resolve(null);
+    }catch(e){resolve(null)}
+  });
+}
+async function idbPut(key,val){
+  const db=await openIdb();if(!db)return;
+  return new Promise(resolve=>{
+    try{
+      const tx=db.transaction(IDB_STORE,'readwrite');tx.objectStore(IDB_STORE).put(val,key);
+      tx.oncomplete=()=>resolve();tx.onerror=()=>resolve();
+    }catch(e){resolve()}
+  });
+}
+async function idbClear(){
+  const db=await openIdb();if(!db)return;
+  return new Promise(resolve=>{
+    try{
+      const tx=db.transaction(IDB_STORE,'readwrite');tx.objectStore(IDB_STORE).clear();
+      tx.oncomplete=()=>resolve();tx.onerror=()=>resolve();
+    }catch(e){resolve()}
+  });
+}
+
+/* ---------- 进度 & 品牌圆点状态 ---------- */
+let progressState={total:BRANDS.length,done:0,cached:0,failed:0,loading:false};
+const brandStatus={}; // 'loading' | 'ok' | 'fail' | undefined
+
+function updateBrandDot(brand,status){
+  brandStatus[brand]=status;
+  const card=document.querySelector('.brand-card[data-brand="'+brand+'"]');
+  if(!card)return;
+  const dot=card.querySelector('.brand-dot');
+  if(!dot)return;
+  dot.classList.remove('ok','fail','loading');
+  if(status==='ok')dot.classList.add('ok');
+  else if(status==='fail')dot.classList.add('fail');
+  else if(status==='loading')dot.classList.add('loading');
+}
+
+function updateProgressUI(extraText){
+  const {total,done,cached,failed,loading}=progressState;
+  const pct=total?Math.round((done/total)*100):0;
+  pdfProgressFill.style.width=pct+'%';
+  pdfProgressFill.classList.toggle('done',!loading&&done>=total&&failed===0);
+  if(extraText){pdfProgressText.textContent=extraText;return}
+  if(loading){
+    pdfProgressText.textContent='正在缓存 PDF：'+done+' / '+total+'（本地缓存 '+cached+' 个'+(failed?('，失败 '+failed):'')+'）';
+  }else{
+    pdfProgressText.textContent='PDF 缓存完成：'+cached+' / '+total+' 已缓存'+(failed?('（'+failed+' 个获取失败，可点击顶部重新加载）'):'');
+  }
+}
 
 const aliasMap={'前置单号':'车企单号','车企订单号':'车企单号','吉利单号':'车企单号','吉利工单编号':'车企单号','工单编号':'车企单号','车架号/VIN':'车架号','VIN码':'车架号','车辆VIN':'车架号','车架号码':'车架号','客户名称':'客户姓名','客户手机号':'联系方式','联系人姓名':'联系人','客户地址':'安装地址','购车人姓名':'客户姓名','安装联系人姓名':'联系人','安装联系人手机号':'联系方式','安装师傅':'师傅姓名','安装完成日期':'安装日期','增项总计':'增项金额','增项收费':'增项金额','实收金额':'增项金额','实际电缆米数':'线缆米数','实际电缆长度-米':'线缆米数','充电桩编号':'桩码','充电桩编码':'桩码','设备编码':'桩码','电缆类型':'电缆型号','创建人':'服务商','品牌':'品牌型号','车型名称':'品牌型号','车辆品牌':'品牌型号','车辆型号':'品牌型号'};
 const looseMatchRules=[
@@ -552,17 +649,107 @@ function refreshFromInput(){parseAndFill(inputTextarea.value)}
 function clearAll(){inputTextarea.value='';resetAllFields();loadWorkerCache();setSelectedBrand('');lastRenderedCanvases=[];renderBrandGrid()}
 function collectFieldValues(){const data={};fieldKeys.forEach(k=>{const el=getFieldInput(k);if(el)data[k]=el.value.trim()});return data}
 
-function renderBrandGrid(){const grid=document.createElement('div');grid.className='brand-grid';BRANDS.forEach(brand=>{const card=document.createElement('div');card.className='brand-card';card.dataset.brand=brand;card.textContent=brand;if(brand===selectedBrand)card.classList.add('active');card.addEventListener('click',()=>{setSelectedBrand(brand);loadBrandPdf(brand)});grid.appendChild(card)});previewContent.innerHTML='';previewContent.appendChild(grid)}
+function renderBrandGrid(){
+  const grid=document.createElement('div');grid.className='brand-grid';
+  BRANDS.forEach(brand=>{
+    const card=document.createElement('div');
+    card.className='brand-card';
+    card.dataset.brand=brand;
+    if(brand===selectedBrand)card.classList.add('active');
+    const dot=document.createElement('span');
+    dot.className='brand-dot';
+    const st=brandStatus[brand];
+    if(st==='ok')dot.classList.add('ok');
+    else if(st==='fail')dot.classList.add('fail');
+    else if(st==='loading')dot.classList.add('loading');
+    const txt=document.createElement('span');
+    txt.textContent=brand;
+    card.appendChild(dot);card.appendChild(txt);
+    card.addEventListener('click',()=>{setSelectedBrand(brand);loadBrandPdf(brand)});
+    grid.appendChild(card);
+  });
+  previewContent.innerHTML='';previewContent.appendChild(grid);
+}
 function normalizePdfKey(name){return String(name||'').replace(/\.pdf$/i,'').trim()}
 
-async function fetchPdfBytes(brand){
-  if(localPdfMap.has(brand))return localPdfMap.get(brand).slice(0);
-  if(cachedOriginalPdf.brand===brand&&cachedOriginalPdf.bytes)return cachedOriginalPdf.bytes.slice(0);
+/* ---------- PDF 获取（内存 → IndexedDB → 网络），支持强制刷新 ---------- */
+async function fetchPdfBytes(brand,forceReload=false){
+  if(!forceReload){
+    if(localPdfMap.has(brand))return localPdfMap.get(brand).slice(0);
+    if(cachedOriginalPdf.brand===brand&&cachedOriginalPdf.bytes)return cachedOriginalPdf.bytes.slice(0);
+    const idbVal=await idbGet(brand);
+    if(idbVal instanceof ArrayBuffer&&idbVal.byteLength>4){
+      localPdfMap.set(brand,idbVal.slice(0));
+      cachedOriginalPdf={brand,bytes:idbVal.slice(0)};
+      return idbVal.slice(0);
+    }
+  }
   const fileName=brand+'.pdf';
   const candidates=['../files/form/'+encodeURIComponent(fileName),'../files/form/'+encodeURI(fileName),'../files/form/'+fileName,'/files/form/'+encodeURIComponent(fileName),'/files/form/'+encodeURI(fileName),'files/form/'+encodeURIComponent(fileName),'./files/form/'+encodeURIComponent(fileName)];
   let lastErr=null;
-  for(const url of candidates){try{const res=await fetch(url,{cache:'no-store'});if(!res.ok){lastErr=new Error('HTTP '+res.status);continue}const buf=await res.arrayBuffer();if(buf.byteLength<4){lastErr=new Error('文件为空');continue}cachedOriginalPdf={brand,bytes:buf.slice(0)};return buf}catch(e){lastErr=e}}
+  for(const url of candidates){
+    try{
+      const res=await fetch(url,{cache:forceReload?'reload':'no-store'});
+      if(!res.ok){lastErr=new Error('HTTP '+res.status);continue}
+      const buf=await res.arrayBuffer();
+      if(buf.byteLength<4){lastErr=new Error('文件为空');continue}
+      cachedOriginalPdf={brand,bytes:buf.slice(0)};
+      localPdfMap.set(brand,buf.slice(0));
+      await idbPut(brand,buf.slice(0));
+      return buf;
+    }catch(e){lastErr=e}
+  }
   throw lastErr||new Error('Failed to fetch');
+}
+
+/* ---------- 预加载全部 PDF（刷新不重复加载） ---------- */
+async function preloadAllPdfs(forceReload=false){
+  if(progressState.loading)return;
+  progressState={total:BRANDS.length,done:0,cached:0,failed:0,loading:true};
+  BRANDS.forEach(b=>{updateBrandDot(b,'loading')});
+  updateProgressUI();
+  let cursor=0;
+  const concurrency=4;
+  const workers=Array.from({length:concurrency},async()=>{
+    while(true){
+      const idx=cursor++;
+      if(idx>=BRANDS.length)break;
+      const brand=BRANDS[idx];
+      try{
+        const buf=await fetchPdfBytes(brand,forceReload);
+        if(buf&&buf.byteLength>4){
+          progressState.cached++;
+          updateBrandDot(brand,'ok');
+        }else{
+          progressState.failed++;
+          updateBrandDot(brand,'fail');
+        }
+      }catch(err){
+        progressState.failed++;
+        updateBrandDot(brand,'fail');
+        console.warn('预加载失败：'+brand,err);
+      }finally{
+        progressState.done++;
+        updateProgressUI();
+      }
+    }
+  });
+  await Promise.all(workers);
+  progressState.loading=false;
+  updateProgressUI();
+}
+
+async function reloadAllPdfs(){
+  if(progressState.loading){showAlert('正在加载中，请稍候…','提示');return}
+  localPdfMap.clear();
+  cachedOriginalPdf={brand:'',bytes:null};
+  await idbClear();
+  BRANDS.forEach(b=>updateBrandDot(b,'loading'));
+  progressState={total:BRANDS.length,done:0,cached:0,failed:0,loading:true};
+  updateProgressUI('已清空缓存，正在重新拉取全部 PDF…');
+  await preloadAllPdfs(true);
+  if(selectedBrand){try{await loadBrandPdf(selectedBrand)}catch(e){}}
+  showAlert('PDF 文件已重新加载。','更新完成');
 }
 
 function drawTextInRect(ctx,text,rect,viewport,scale){
@@ -598,6 +785,7 @@ async function renderPdfBytes(bytes,brandName){
 }
 
 function renderFetchFailure(brand,err){
+  updateBrandDot(brand,'fail');
   const isFileProtocol=location.protocol==='file:';
   const tip=isFileProtocol?'当前页面是以 file:// 打开的，浏览器不允许直接 fetch 本地文件。<br>可以直接把 ../files/form/ 里的 PDF 全部选中导入（一次多选），之后点击品牌即可直接加载。':'未能通过相对路径 ../files/form/'+brand+'.pdf 读取文件（'+(err?err.message:'Failed to fetch')+'）。<br>可以多选导入本地 PDF 文件，或确认文件是否存在于该路径。';
   previewContent.innerHTML='<div class="pdf-fallback-box"><div>'+tip+'</div><div class="pdf-fallback-actions"><button type="button" class="pdf-fallback-btn primary" id="batchImportPdfBtn">批量导入 PDF 文件（支持多选）</button><button type="button" class="pdf-fallback-btn" id="singleImportPdfBtn">选择当前品牌 PDF</button></div></div>';
@@ -605,7 +793,19 @@ function renderFetchFailure(brand,err){
   const singleBtn=document.getElementById('singleImportPdfBtn');if(singleBtn)singleBtn.addEventListener('click',()=>{pdfFileInput.value='';pdfFileInput.click()});
 }
 
-async function loadBrandPdf(brand){if(!brand)return;previewContent.innerHTML='<div class="pdf-status">正在加载 PDF…</div>';try{const bytes=await fetchPdfBytes(brand);await renderPdfBytes(bytes,brand)}catch(err){console.error(err);renderFetchFailure(brand,err)}}
+async function loadBrandPdf(brand){
+  if(!brand)return;
+  previewContent.innerHTML='<div class="pdf-status">正在加载 PDF…</div>';
+  try{
+    const bytes=await fetchPdfBytes(brand);
+    updateBrandDot(brand,'ok');
+    await renderPdfBytes(bytes,brand);
+  }catch(err){
+    console.error(err);
+    updateBrandDot(brand,'fail');
+    renderFetchFailure(brand,err);
+  }
+}
 
 async function renderPdf(){
   if(!selectedBrand){showAlert('请先选择品牌，再点击载入信息。','未选择品牌');return}
@@ -616,7 +816,14 @@ async function renderPdf(){
 
 pdfFileInput.addEventListener('change',async function(){
   const files=Array.from(this.files||[]);if(!files.length)return;
-  for(const file of files){if(!/\.pdf$/i.test(file.name))continue;const key=normalizePdfKey(file.name);const buf=await file.arrayBuffer();localPdfMap.set(key,buf.slice(0))}
+  for(const file of files){
+    if(!/\.pdf$/i.test(file.name))continue;
+    const key=normalizePdfKey(file.name);
+    const buf=await file.arrayBuffer();
+    localPdfMap.set(key,buf.slice(0));
+    await idbPut(key,buf.slice(0));
+    updateBrandDot(key,'ok');
+  }
   const targetBrand=selectedBrand||BRANDS[0];if(!selectedBrand)setSelectedBrand(targetBrand);
   const bytes=localPdfMap.get(targetBrand);
   if(!bytes){previewContent.innerHTML='<div class="pdf-fallback-box">已导入 '+localPdfMap.size+' 个 PDF，但未找到「'+targetBrand+'.pdf」，请确认文件名与品牌名一致。</div>';return}
@@ -658,6 +865,7 @@ refreshBtn.addEventListener('click',refreshFromInput);
 clearBtn.addEventListener('click',clearAll);
 previewBtn.addEventListener('click',renderPdf);
 printBtn.addEventListener('click',printRenderedPdf);
+reloadPdfBtn.addEventListener('click',reloadAllPdfs);
 infoBtn.addEventListener('click',()=>infoModal.classList.add('active'));
 modalCloseBtn.addEventListener('click',()=>infoModal.classList.remove('active'));
 infoModal.addEventListener('click',e=>{if(e.target===infoModal)infoModal.classList.remove('active')});
@@ -687,6 +895,7 @@ clearBtn.addEventListener('click',()=>{document.querySelectorAll('.combo-menu.op
 
 loadWorkerCache();
 renderBrandGrid();
+preloadAllPdfs(false);
 })();
 </script>
 </body>

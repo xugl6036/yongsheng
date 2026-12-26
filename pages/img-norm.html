@@ -170,7 +170,6 @@
         }
         .stage-title::after { content: ''; flex: 1; height: 1px; background: #ece7df; }
 
-        /* 恢复原版 4 列卡片尺寸，不拉伸变形 */
         .task-list {
             display: flex;
             flex-wrap: wrap;
@@ -300,6 +299,8 @@
         let parsedBrands = [];
         let activeBrandElement = null;
         let currentBrandDetail = null;
+        // 缓存版本号：页面刷新时保持默认空，仅点击重新加载时更新
+        let cacheBuster = '';
 
         const brandMatrix = document.getElementById('brandMatrix');
         const rightPanel = document.getElementById('rightPanel');
@@ -323,12 +324,22 @@
             statusText.textContent = text || (ok ? '图库加载完成' : '图库加载失败');
         }
 
+        // 给图片 URL 追加缓存版本参数（仅在有 cacheBuster 时）
+        function withCacheBuster(url) {
+            if (!url || url.startsWith('data:')) return url;
+            if (!cacheBuster) return url;
+            const sep = url.includes('?') ? '&' : '?';
+            return `${url}${sep}v=${cacheBuster}`;
+        }
+
+        // 重新加载：强制更新 cacheBuster，绕过缓存
         reloadStatusBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             reloadStatusBtn.classList.add('spinning');
             setImageLoadStatus(true, '正在重新加载...');
+            cacheBuster = Date.now().toString(); // 关键：仅点击重新加载时改变版本号
             setTimeout(() => {
-                checkImagesStatus();
+                checkImagesStatus(true); // true 表示强制重新加载
                 reloadStatusBtn.classList.remove('spinning');
                 showToast('已重新检测图库');
             }, 400);
@@ -404,7 +415,7 @@
         window.openImageViewer = function(src, title) {
             if (!src) return;
             viewerImg.style.display = 'block';
-            viewerImg.src = src;
+            viewerImg.src = withCacheBuster(src);
             viewerCaption.textContent = title;
             imageViewer.classList.add('show');
         };
@@ -540,10 +551,11 @@
             renderMatrix();
             loadingOverlay.style.opacity = '0';
             setTimeout(() => { loadingOverlay.style.display = 'none'; }, 300);
-            checkImagesStatus();
+            checkImagesStatus(false); // 首次加载/刷新不清除缓存
         }
 
-        function checkImagesStatus() {
+        // forceReload=true 时使用 cacheBuster 强制绕过缓存；否则普通加载走浏览器缓存
+        function checkImagesStatus(forceReload = false) {
             const allImgs = [];
             parsedBrands.forEach(b => {
                 Object.values(b.stages).forEach(tasks => {
@@ -554,8 +566,11 @@
             let failed = false;
             let loaded = 0;
             let finished = false;
+            setImageLoadStatus(true, '正在加载图库...');
             allImgs.forEach(src => {
                 const img = new Image();
+                // 只有强制重新加载时才追加 cacheBuster，普通刷新走默认缓存
+                const targetSrc = forceReload ? withCacheBuster(src) : src;
                 img.onload = () => {
                     loaded++;
                     if (!failed && !finished && loaded === allImgs.length) {
@@ -569,9 +584,8 @@
                         setImageLoadStatus(false, '图库加载失败');
                     }
                 };
-                img.src = src;
+                img.src = targetSrc;
             });
-            setImageLoadStatus(true, '正在加载图库...');
         }
 
         localXlsxInput.addEventListener('change', async (e) => {
@@ -732,7 +746,7 @@
 
                     let imageHTML = '';
                     if (task.img && task.img.trim() !== '') {
-                        imageHTML = `<img src="${task.img}" class="task-thumb-img" alt="${task.name}" 
+                        imageHTML = `<img src="${withCacheBuster(task.img)}" class="task-thumb-img" alt="${task.name}" 
                             onerror="this.parentElement.innerHTML='<div class=\'placeholder-demo\'><svg viewBox=\'0 0 24 24\' stroke=\'currentColor\'><rect x=\'3\' y=\'3\' width=\'18\' height=\'18\' rx=\'2\' ry=\'2\'/><circle cx=\'8.5\' cy=\'8.5\' r=\'1.5\'/><polyline points=\'21 15 16 10 5 21\'/></svg><span>暂无示例图</span></div>';">`;
                     } else {
                         imageHTML = `<div class="placeholder-demo">
@@ -799,7 +813,7 @@
                                 <div style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
                                     <div style="width: 100%; aspect-ratio: 3 / 4; border-radius: 8px; border: 1px solid #e8e2d9; background-color: #f9f7f4; overflow: hidden; display: flex; align-items: center; justify-content: center;">
                                         ${task.img && task.img.trim() !== '' ?
-                                            `<img src="${task.img}" style="width: 100%; height: 100%; object-fit: cover; display: block;" crossorigin="anonymous" />` :
+                                            `<img src="${withCacheBuster(task.img)}" style="width: 100%; height: 100%; object-fit: cover; display: block;" crossorigin="anonymous" />` :
                                             `<div style="display:flex;flex-direction:column;align-items:center;color:#b3a698;font-size:12px;gap:4px;"><svg viewBox="0 0 24 24" width="24" height="24" stroke="#c2b2a0" fill="none" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg><span>暂无示例图</span></div>`
                                         }
                                     </div>

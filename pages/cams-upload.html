@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CMAS · 照片收集工具（四阶段合并PDF）</title>
+<title>CAMS · 照片收集工具（四阶段合并PDF）</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
@@ -569,7 +569,7 @@ const NEW_AUDI_VW_DATA = {
     {id:'form_install_1', title:'充电墙盒安装报告', sub:'表格清晰，填写完整，书写工整', pair:'install', required:true},
     {id:'form_install_2', title:'充电墙盒安装报告', sub:'表格清晰，填写完整，书写工整', pair:'install', required:false},
     
-    {id:'form_extra_1', title:'充电墙盒增项费用确认单', sub:'表格清晰，填写完整，书写工整', pair:'extra', required:false},
+    {id:'form_extra_1', title:'充电墙盒增项费用确认单', sub:'表格清晰，填写完整，书写工整', pair:'extra', required:true},
     {id:'form_extra_2', title:'充电墙盒增项费用确认单', sub:'表格清晰，填写完整，书写工整', pair:'extra', required:false},
     
     {id:'form_notice_1', title:'安装服务告知函', sub:'表格清晰，填写完整，书写工整', group:'notice', required:false},
@@ -632,7 +632,7 @@ let currentCatKey = null;
 let currentUploadItemId = null;
 let store = {};
 let pdfMode = 'all';
-const STORAGE_KEY = 'cmas_photo_store_v2';
+const STORAGE_KEY = 'cams_photo_store_v2';
 
 /* DOM */
 const brandSelectBtn = document.getElementById('brandSelectBtn');
@@ -901,7 +901,7 @@ function renderGuideEmptyState(){
   photoGrid.innerHTML = `
     <div class="empty-state">
       <div class="guide-icon">${GUIDE_ICON_SVG}</div>
-      <div class="guide-title">欢迎使用 CMAS 照片收集工具</div>
+      <div class="guide-title">欢迎使用 CAMS 照片收集工具</div>
       <div class="guide-desc">请在左上角<b>下拉选择品牌</b>，选择后将默认进入首个分类，随后可按分类上传照片并生成报告。</div>
       <div class="steps">
         <div class="step active">

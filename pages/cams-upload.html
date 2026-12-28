@@ -509,12 +509,12 @@ const OLD_BRANDS_DATA = {
     survey_report: [
       {id:'sr1', title:'CAMS 墙盒安装服务勘测报告', sub:'表格清晰，填写完整，书写工整', required:true},
       {id:'sr2', title:'CAMS 墙盒安装服务勘测报告', sub:'表格清晰，填写完整，书写工整', required:false},
-      {id:'sr3', title:'CAMS 墙盒安装服务勘测报告', sub:'表格清晰，填写完整，书写工整', required:false},
-      {id:'sr4', title:'CAMS 墙盒安装服务勘测报价单', sub:'表格清晰，填写完整，书写工整', required:true},
+      {id:'sr3', title:'CAMS 墙盒安装服务勘测报价单', sub:'表格清晰，填写完整，书写工整', required:true},
+      {id:'sr4', title:'CAMS 墙盒安装服务勘测报价单', sub:'表格清晰，填写完整，书写工整', required:false},
       {id:'sr5', title:'现场信号确认函', sub:'墙盒是必须 RSRP＞-95，SINR≥16，才可以稳定在线，两项必须同时符合', required:false},
       {id:'sr6', title:'电源点风险告知含', sub:'国网电、物业电、工厂电、自家电、等', required:false},
-      {id:'sr7', title:'施工风险识别评估', sub:'表格清晰，填写完整，书写工整', required:true},
-      {id:'sr8', title:'每日安全确认表', sub:'表格清晰，填写完整，书写工整', required:true}
+      {id:'sr7', title:'施工风险识别评估', sub:'表格清晰，填写完整，书写工整', required:false},
+      {id:'sr8', title:'每日安全确认表', sub:'表格清晰，填写完整，书写工整', required:false}
     ],
     survey_photo: [
       {id:'sp1', title:'1、取电点', sub:'取电点方位，火零地线、参数清晰', required:true},
@@ -1150,7 +1150,7 @@ function getOrderNo(){
   return orderNumberInput.value.trim();
 }
 
-/* ==================== PDF 生成核心 ==================== */
+/* ==================== PDF 生成核心（支持 全部 / 逐页 两模式） ==================== */
 async function generatePDF(){
   if (!currentBrandKey){ showToast('请先选择品牌'); return; }
   const orderNo = getOrderNo();
@@ -1158,22 +1158,18 @@ async function generatePDF(){
 
   if (!(await checkCompletenessAll())) return;
 
-  loadingText.textContent = '正在生成合并 PDF...';
+  const isAllMode = pdfMode === 'all';
+  loadingText.textContent = isAllMode ? '正在生成合并 PDF...' : '正在按阶段生成 PDF...';
   loadingOverlay.classList.add('active');
 
   try {
     const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
-    const pageWidth = doc.internal.pageSize.getWidth();
-    const pageHeight = doc.internal.pageSize.getHeight();
-    const margin = 15;
-    const contentWidth = pageWidth - margin * 2;
-    let isFirstPage = true;
-
     const brandName = BRANDS.find(b => b.key === currentBrandKey)?.name || currentBrandKey;
-    const isAllMode = pdfMode === 'all';
+    const cats = getBrandCategories(currentBrandKey);
 
-    function textToImage(title, sub){
+    /* ---------- 排版工具（显式接收 doc，便于多文件复用） ---------- */
+
+    function textToImage(title, sub, contentWidth){
       const canvas = document.createElement('canvas');
       const maxW = (contentWidth - 10) * 3.78;
       const titleFont = `bold 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
@@ -1191,16 +1187,15 @@ async function generatePDF(){
       let subLines = [];
       if (sub){
         ctx.font = subFont;
-        currentLine = '';
         const subParts = sub.split('\n');
-        subParts.forEach((part, idx) => {
-            let pLine = '';
-            for (let i = 0; i < part.length; i++){
-              const testLine = pLine + part[i];
-              if (ctx.measureText(testLine).width > maxW && i > 0){ subLines.push(pLine); pLine = part[i]; }
-              else { pLine = testLine; }
-            }
-            subLines.push(pLine);
+        subParts.forEach((part) => {
+          let pLine = '';
+          for (let i = 0; i < part.length; i++){
+            const testLine = pLine + part[i];
+            if (ctx.measureText(testLine).width > maxW && i > 0){ subLines.push(pLine); pLine = part[i]; }
+            else { pLine = testLine; }
+          }
+          subLines.push(pLine);
         });
       }
       const titleLineHeight = 20, subLineHeight = 16;
@@ -1226,7 +1221,7 @@ async function generatePDF(){
       return canvas.toDataURL('image/png');
     }
 
-    async function addImageToPDF(dataUrl, x, y, maxW, maxH){
+    async function addImageToPDF(doc, dataUrl, x, y, maxW, maxH){
       return new Promise((resolve) => {
         const img = new Image();
         img.onload = () => {
@@ -1242,8 +1237,12 @@ async function generatePDF(){
       });
     }
 
-    async function drawHeader(title, sub){
-      const headerImgData = textToImage(title, sub);
+    async function drawHeader(doc, title, sub){
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const margin = 15;
+      const contentWidth = pageWidth - margin * 2;
+      const headerImgData = textToImage(title, sub, contentWidth);
       const headerImg = new Image();
       await new Promise(res => { headerImg.onload = res; headerImg.src = headerImgData; });
       const headerRatio = headerImg.height / headerImg.width;
@@ -1255,22 +1254,22 @@ async function generatePDF(){
       const imageAreaHeight = pageHeight - 15 - (15 + headerHeight);
       doc.rect(margin, 15 + headerHeight, contentWidth, imageAreaHeight, 'FD');
       doc.addImage(headerImgData, 'PNG', margin, 15, contentWidth, headerHeight);
-      return { headerHeight, imageAreaHeight };
+      return { headerHeight, imageAreaHeight, margin, contentWidth };
     }
 
-    async function drawSinglePage(title, sub, imgDataUrl){
-      if (!isFirstPage) doc.addPage();
-      isFirstPage = false;
-      const { headerHeight, imageAreaHeight } = await drawHeader(title, sub);
+    async function drawSinglePage(doc, state, title, sub, imgDataUrl){
+      if (!state.isFirstPage) doc.addPage();
+      state.isFirstPage = false;
+      const { headerHeight, imageAreaHeight, margin, contentWidth } = await drawHeader(doc, title, sub);
       if (imgDataUrl){
-        await addImageToPDF(imgDataUrl, margin + 2, 15 + headerHeight + 2, contentWidth - 4, imageAreaHeight - 4);
+        await addImageToPDF(doc, imgDataUrl, margin + 2, 15 + headerHeight + 2, contentWidth - 4, imageAreaHeight - 4);
       }
     }
 
-    async function drawFourGridPage(title, sub, dataArr){
-      if (!isFirstPage) doc.addPage();
-      isFirstPage = false;
-      const { headerHeight, imageAreaHeight } = await drawHeader(title, sub);
+    async function drawFourGridPage(doc, state, title, sub, dataArr){
+      if (!state.isFirstPage) doc.addPage();
+      state.isFirstPage = false;
+      const { headerHeight, imageAreaHeight, margin, contentWidth } = await drawHeader(doc, title, sub);
       const innerMargin = 10;
       const gridW = contentWidth - innerMargin * 2;
       const gridH = imageAreaHeight - innerMargin * 2;
@@ -1278,11 +1277,11 @@ async function generatePDF(){
       const cellH = gridH / 2;
       const baseX = margin + innerMargin;
       const baseY = 15 + headerHeight + innerMargin;
-      
+
       doc.setDrawColor(200, 200, 200);
       doc.line(baseX + cellW, baseY, baseX + cellW, baseY + gridH);
       doc.line(baseX, baseY + cellH, baseX + gridW, baseY + cellH);
-      
+
       const positions = [
         { x: baseX, y: baseY },
         { x: baseX + cellW, y: baseY },
@@ -1292,19 +1291,18 @@ async function generatePDF(){
       for (let i = 0; i < 4; i++){
         if (!dataArr[i]) continue;
         const pos = positions[i];
-        await addImageToPDF(dataArr[i].dataUrl, pos.x + 2, pos.y + 2, cellW - 4, cellH - 4);
+        await addImageToPDF(doc, dataArr[i].dataUrl, pos.x + 2, pos.y + 2, cellW - 4, cellH - 4);
       }
     }
 
-    const cats = getBrandCategories(currentBrandKey);
-    for (const cat of cats) {
-      const catName = cat.name;
+    /* ---------- 渲染一个阶段到指定 doc（两种模式共用，pair/group 均合并） ---------- */
+    async function renderCategoryToDoc(doc, state, cat){
       const items = (DATA[currentBrandKey] && DATA[currentBrandKey][cat.key]) || [];
       const catStore = store[currentBrandKey]?.[cat.key] || {};
 
       const processedGroups = new Set();
       const processedPairs = new Set();
-      
+
       const groups = {};
       items.forEach(item => {
         if (item.group && catStore[item.id]) {
@@ -1321,60 +1319,83 @@ async function generatePDF(){
         const sub = item.sub || '';
 
         if (item.pair) {
-          if (isAllMode) {
-            if (!processedPairs.has(item.pair)) {
-              const pairItems = items.filter(i => i.pair === item.pair);
-              const dataArr = [];
-              pairItems.forEach(pi => {
-                if (catStore[pi.id]) dataArr.push(catStore[pi.id]);
-              });
-              
-              if (dataArr.length === 2) {
-                const cleanTitle = item.title.replace(/-\d+$/, '');
-                await drawFourGridPage(cleanTitle, sub, dataArr); // 改为四宫格布局（占左上、右上）
-              } else if (dataArr.length === 1) {
-                const cleanTitle = item.title.replace(/-\d+$/, '');
-                await drawSinglePage(cleanTitle, sub, dataArr[0].dataUrl);
-              }
-              processedPairs.add(item.pair);
+          if (!processedPairs.has(item.pair)) {
+            const pairItems = items.filter(i => i.pair === item.pair);
+            const dataArr = [];
+            pairItems.forEach(pi => { if (catStore[pi.id]) dataArr.push(catStore[pi.id]); });
+            if (dataArr.length === 2) {
+              const cleanTitle = item.title.replace(/-\d+$/, '');
+              await drawFourGridPage(doc, state, cleanTitle, sub, dataArr);
+            } else if (dataArr.length === 1) {
+              const cleanTitle = item.title.replace(/-\d+$/, '');
+              await drawSinglePage(doc, state, cleanTitle, sub, dataArr[0].dataUrl);
             }
-          } else {
-            await drawSinglePage(fullTitle, sub, data.dataUrl);
+            processedPairs.add(item.pair);
           }
-        } 
+        }
         else if (item.group && groups[item.group]) {
-          if (isAllMode) {
-            if (!processedGroups.has(item.group)) {
-              const groupArr = groups[item.group];
-              if (groupArr.length > 0) {
-                const firstItem = groupArr[0].item;
-                const dataArr = groupArr.map(x => x.data);
-                const cleanTitle = firstItem.title.replace(/ \d+\/\d+$/, '').replace(/-\d+$/, '');
-
-                // 核心改动：按实际张数分流
-                if (dataArr.length === 1) {
-                  // 只传了 1 张 → 整页显示
-                  await drawSinglePage(cleanTitle, firstItem.sub, dataArr[0].dataUrl);
-                } else {
-                  // 2~4 张 → 四宫格（自动排布，缺位留空）
-                  await drawFourGridPage(cleanTitle, firstItem.sub, dataArr);
-                }
-                processedGroups.add(item.group);
+          if (!processedGroups.has(item.group)) {
+            const groupArr = groups[item.group];
+            if (groupArr.length > 0) {
+              const firstItem = groupArr[0].item;
+              const dataArr = groupArr.map(x => x.data);
+              const cleanTitle = firstItem.title.replace(/ \d+\/\d+$/, '').replace(/-\d+$/, '');
+              if (dataArr.length === 1) {
+                await drawSinglePage(doc, state, cleanTitle, firstItem.sub, dataArr[0].dataUrl);
+              } else {
+                await drawFourGridPage(doc, state, cleanTitle, firstItem.sub, dataArr);
               }
+              processedGroups.add(item.group);
             }
-          } else {
-            await drawSinglePage(fullTitle, sub, data.dataUrl);
           }
-        } 
+        }
         else {
-          await drawSinglePage(fullTitle, sub, data.dataUrl);
+          await drawSinglePage(doc, state, fullTitle, sub, data.dataUrl);
         }
       }
     }
 
-    const fileName = `${orderNo}-${brandName}-安装报告.pdf`;
-    doc.save(fileName);
-    showToast('PDF 已生成并下载');
+    /* ---------- 分支 1：全部模式 → 单 doc 汇总 ---------- */
+    if (isAllMode) {
+      const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+      const state = { isFirstPage: true };
+
+      for (const cat of cats) {
+        await renderCategoryToDoc(doc, state, cat);
+      }
+
+      if (state.isFirstPage){
+        showToast('没有可输出的照片');
+        return;
+      }
+      doc.save(`${orderNo}-${brandName}-安装报告.pdf`);
+      showToast('PDF 已生成并下载');
+      return;
+    }
+
+    /* ---------- 分支 2：逐页模式 → 每阶段一 PDF，空阶段跳过 ---------- */
+    let fileCount = 0;
+    for (const cat of cats) {
+      const catStore = store[currentBrandKey]?.[cat.key] || {};
+      if (Object.keys(catStore).length === 0) continue; // 空阶段跳过
+
+      const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+      const state = { isFirstPage: true };
+
+      await renderCategoryToDoc(doc, state, cat);
+
+      if (state.isFirstPage) continue; // 兜底：有图必出页
+
+      const safeCatName = cat.name.replace(/[\\/:*?"<>|]/g, '_');
+      doc.save(`${orderNo}-${brandName}-${safeCatName}.pdf`);
+      fileCount++;
+    }
+
+    if (fileCount === 0){
+      showToast('没有可输出的照片');
+    } else {
+      showToast(`已按阶段生成 ${fileCount} 个 PDF 文件`);
+    }
   } catch(err){
     console.error(err);
     showToast('生成失败：' + (err.message || '未知错误'));
@@ -1398,11 +1419,18 @@ async function generateZIP(){
     const brand = BRANDS.find(b => b.key === currentBrandKey);
     let totalCount = 0;
 
+    const safeOrderNo = orderNo.replace(/[\\/:*?"<>|]/g, '_');
+    const safeBrandName = brand.name.replace(/[\\/:*?"<>|]/g, '_');
+    const rootFolder = zip.folder(`${safeOrderNo}-${safeBrandName}`); // 顶层：订单号-品牌
+
     const cats = getBrandCategories(currentBrandKey);
     for (const cat of cats) {
       const items = (DATA[currentBrandKey] && DATA[currentBrandKey][cat.key]) || [];
       const catStore = store[currentBrandKey]?.[cat.key] || {};
-      const catFolder = zip.folder(cat.name);
+      if (Object.keys(catStore).length === 0) continue; // 空阶段不建文件夹
+
+      const safeCatName = cat.name.replace(/[\\/:*?"<>|]/g, '_');
+      const catFolder = rootFolder.folder(safeCatName);
       let index = 1;
 
       for (const item of items) {
@@ -1421,7 +1449,7 @@ async function generateZIP(){
       return;
     }
 
-    saveAs(await zip.generateAsync({ type:'blob' }), `${orderNo}-${brand.name}-全部照片.zip`);
+    saveAs(await zip.generateAsync({ type:'blob' }), `${safeOrderNo}-${safeBrandName}-全部照片.zip`);
     showToast(`打包完成，共 ${totalCount} 张照片`);
   } catch(err){
     console.error(err);

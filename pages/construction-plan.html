@@ -312,13 +312,13 @@ display: none !important;
 <h2>工程内容</h2>
 <div class="grid2x4">
 <div class="field"><label>充电桩功率</label><input id="power" value="7KW"></div>
-<div class="field"><label>充电电流</label><input id="current" value="最大可达32A"></div>
+<div class="field"><label>充电电流</label><input id="current" value="32A"></div>
 <div class="field"><label>供电方式</label><input id="voltage" value="AC220V交流电"></div>
 <div class="field"><label>电缆规格</label><input id="cable" value="ZC-YJV 3*6mm²"></div>
-<div class="field"><label>穿线管</label><input id="pipe" value="PVC #32 阻燃"></div>
-<div class="field"><label>配电箱</label><input id="box" value="PZ30"></div>
+<div class="field"><label>穿线管</label><input id="pipe" value="PVC φ25 阻燃"></div>
+<div class="field"><label>配电箱</label><input id="box" value="PZ30 HT5WAY"></div>
 <div class="field"><label>漏电保护器</label><input id="breaker" value="2P 40A（正泰/德力西）"></div>
-<div class="field"><label>漏电动作电流</label><input id="leakage" value="不大于40mA"></div>
+<div class="field"><label>漏电动作电流</label><input id="leakage" value="40mA"></div>
 </div>
 <h2>材料表</h2>
 <table class="mat-table" id="matTable">
@@ -347,6 +347,13 @@ display: none !important;
 const esc = s => (s || '').replace(/[&<>\\\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\\\"':'&quot;'}[c]));
 const val = id => (document.getElementById(id)?.value || '').trim();
 const waitFrame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+/* 读取电脑本地日期（YYYY-MM-DD），避免 toISOString 的 UTC 偏移 */
+function localDateStr() {
+  const d = new Date();
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
 
 function scrollToSlot(slotId) {
   selectedSlotId = slotId;
@@ -379,9 +386,9 @@ function showToast(msg) {
 const defaultMaterials = [
   { name: '充电桩', model: '', spec: '7kw', note: '壁挂式' },
   { name: '电缆', model: 'ZC-YJV', spec: '3*6mm²', note: '' },
-  { name: '穿线管', model: 'PVC', spec: '#32', note: '阻燃' },
-  { name: '配电箱', model: 'PZ30', spec: '', note: '' },
-  { name: '漏电保护器', model: '2P40A', spec: '', note: '正泰/德力西' }
+  { name: '穿线管', model: 'PVC', spec: 'φ25', note: '阻燃' },
+  { name: '配电箱', model: 'PZ30', spec: 'HT5WAY', note: '防水' },
+  { name: '漏电保护器', model: 'C40', spec: '2P 40A', note: '正泰/德力西' }
 ];
 function renderMatTable(list) {
   const tbody = document.querySelector('#matTable tbody');
@@ -557,7 +564,7 @@ function renderFlowchartSVG() {
   <text class=\"lbl\" x=\"452\" y=\"220\" text-anchor=\"middle\">异常</text>
   <rect class=\"box\" x=\"500\" y=\"208\" width=\"90\" height=\"42\"/>
   <text class=\"txt\" x=\"545\" y=\"229\">修复</text>
-  <path class=\"line\" d=\"M 545 250 L 545 324 L 312 324\"/>
+  <path class=\"line\" d=\"M 545 250 L 545 345 L 390 345\"/>
   <line class=\"line\" x1=\"310\" y1=\"274\" x2=\"310\" y2=\"324\"/>
   <text class=\"lbl\" x=\"322\" y=\"300\">正常</text>
   <rect class=\"box\" x=\"230\" y=\"324\" width=\"160\" height=\"42\"/>
@@ -570,7 +577,7 @@ function renderFlowchartSVG() {
   <text class=\"lbl\" x=\"458\" y=\"449\" text-anchor=\"middle\">否</text>
   <rect class=\"box\" x=\"500\" y=\"437\" width=\"100\" height=\"42\"/>
   <text class=\"txt\" x=\"550\" y=\"458\">修复或更换</text>
-  <path class=\"line\" d=\"M 550 479 L 550 598 L 312 598\"/>
+  <path class=\"line\" d=\"M 550 479 L 550 577 L 410 577\"/>
   <line class=\"line\" x1=\"310\" y1=\"510\" x2=\"310\" y2=\"556\"/>
   <text class=\"lbl\" x=\"322\" y=\"535\">是</text>
   <rect class=\"box\" x=\"210\" y=\"556\" width=\"200\" height=\"42\"/>
@@ -581,7 +588,7 @@ function renderFlowchartSVG() {
 function renderPreview() {
 const addr = val('addr') || '（待填写）';
 const company = val('company');
-const date = val('date') || new Date().toISOString().slice(0, 10);
+const date = val('date') || localDateStr();
 const mats = getMaterials();
 const matRows = mats.map((m, i) => `
 <tr><td>${i+1}</td><td>${esc(m.name)}</td><td>${esc(m.model)}</td> <td>${esc(m.spec)}</td><td>${esc(m.note)}</td></tr>`).join('');
@@ -598,7 +605,7 @@ pages.push(`
 pages.push(`
 <div class=\"paper\"> ${header()} <h4>2.1.1 铺设电缆</h4> <p>出于保护电缆线的原则，在查勘现场后单独PVC敷设，电缆线架的走向（详见示意图示）。</p> <h4>2.1.2 空气开关、电缆和充电桩安装要求</h4> <p>根据汽车充电桩电气要求：现配备以下材料：电缆 ${esc(val('cable'))}，空气开关漏电保护器规格 ${esc(val('breaker'))} 一套；充电桩技术要求：充电电流${esc(val('current'))}，支持${esc(val('voltage'))}，充电桩额定功率${esc(val('power'))}。电缆管线铺设完毕后由专业人员在配电柜中安装空气开关。</p> <table> <thead><tr><th>序号</th><th>名称</th><th>型号</th><th>规格</th><th>备注</th></tr></thead> <tbody>${matRows}</tbody> </table> <h4>2.1.3 检查线路情况</h4> <p>安装完毕后由相关人员排查管道铺设是否稳固、电缆的铺设中是否有绕圈等不规范铺设方式及电缆皮是否有破损。如有问题由相关人员进行调整直至符合相关规定、设计。</p> <h4>2.1.4 电器上电及调试设备、电器是否正常</h4> <p>空气开关、及充电桩安装及检查线路完毕后有专业人员进入配电箱进行合闸通电。通电后由相关人员进行充电桩的运作测试及正常稳定性等相关调试。如有问题则由相关专业人员进行排查就修复工作。</p> <h4>2.1.5 施工完毕进行相关后续程序</h4> <p>充电桩安装及调试完毕后，现场进行撤场清理工作。由公司负责人联系有关领导进行验收工作。</p> <div class=\"page-no\">第 3 页，共 9 页</div> </div>`);
 pages.push(`
-<div class=\"paper\"> ${header()} <h3>2.2 现场示意图</h3> <h4>2.2.1、充电桩安装位置示意图</h4> <div class=\"img-area\">${imgSlot('pos', '充电桩安装位置示意图')}</div> <div class=\"page-no\">第 4 页，共 9 页</div> </div>`);
+<div class=\"paper\"> ${header()} <h3>2.2 现场示意图</h3><div class=\"addr\">安装地址：${esc(addr)}</div>  <h4>2.2.1、充电桩安装位置示意图</h4> <div class=\"img-area\">${imgSlot('pos', '充电桩安装位置示意图')}</div> <div class=\"page-no\">第 4 页，共 9 页</div> </div>`);
 pages.push(`
 <div class=\"paper\"> ${header()} <h4>2.2.2、走线示意图</h4> <div class=\"img-area\"> ${grid4(['route1','route2','route3','route4'], ['走线图1','走线图2','走线图3','走线图4'])} </div> <p class=\"red-note\">充电桩独立设置40A漏电保护空开，作为设备短路及漏电时的安全保护，漏电开关漏电动作电流不大于${esc(val('leakage'))}，避免影响上端电源的正常使用。设备本身具有过流、过压、欠压等保护措施，安装路径如上图所示。</p> <div class=\"page-no\">第 5 页，共 9 页</div> </div>`);
 pages.push(`
@@ -677,7 +684,7 @@ async function exportPDF() {
 
 (function init() {
   renderMatTable(defaultMaterials);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDateStr();
   document.getElementById('date').value = today;
   renderPreview();
 })();

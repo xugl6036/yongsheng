@@ -4,168 +4,101 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>平台系统工单提取 · 标准化输出群名称&群公告&制表</title>
+  <link rel="icon" type="image/png" href="../favicon.png">
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
 
     html, body {
-      width: 100%;
-      height: 100%;
+      width: 100%; height: 100%;
       font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       background: #f5f7fa;
     }
 
     .app {
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-      width: 100%;
-      overflow: hidden;
+      display: flex; flex-direction: column;
+      height: 100vh; width: 100%; overflow: hidden;
     }
 
-    /* 标签栏容器 */
     .tabs-bar {
-      display: flex;
-      flex-wrap: nowrap;
-      align-items: center;
-      gap: 24px; /* 标签之间的间距 */
-      padding: 0 24px;
+      display: flex; flex-wrap: nowrap; align-items: center;
+      gap: 24px; padding: 0 24px;
       background-color: #ffffff;
       border-bottom: 1px solid #e9edf2;
       flex-shrink: 0;
-      height: 56px; /* 稍微加高一点，给粗线留出空间 */
-      position: relative; /* 为底部的滑动线提供定位基准 */
-      overflow-x: auto;
-      overflow-y: hidden;
+      height: 56px;
+      position: relative;
+      overflow-x: auto; overflow-y: hidden;
       white-space: nowrap;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
+      scrollbar-width: none; -ms-overflow-style: none;
     }
+    .tabs-bar::-webkit-scrollbar { display: none; }
 
-    .tabs-bar::-webkit-scrollbar {
-      display: none;
-    }
-
-    /* 标签按钮样式 */
     .tab-item {
-      display: inline-block;
-      padding: 0;
-      font-size: 15px;
-      font-weight: 500;
-      color: #1f2a3a;
-      background: transparent;
-      border: none;
-      cursor: pointer;
-      line-height: 56px; /* 与容器高度一致，垂直居中 */
-      height: 100%;
-      white-space: nowrap;
-      user-select: none;
+      display: inline-block; padding: 0;
+      font-size: 15px; font-weight: 500; color: #1f2a3a;
+      background: transparent; border: none; cursor: pointer;
+      line-height: 56px; height: 100%;
+      white-space: nowrap; user-select: none;
       transition: color 0.2s ease;
-      /* 移除之前的 border 下划线 */
     }
+    .tab-item.active { color: #10b981; }
+    .tab-item:hover:not(.active) { color: #10b981; }
 
-    /* 选中状态：字体变绿 */
-    .tab-item.active {
-      color: #10b981; 
-    }
-
-    /* 悬停状态：字体变绿，但不显示下划线 */
-    .tab-item:hover:not(.active) {
-      color: #10b981;
-    }
-
-    /* ========= 滑动下划线核心 CSS ========= */
     .sliding-underline {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      height: 4px;               /* 下划线加粗，原为 2px，现改为 4px */
-      background-color: #10b981; /* 绿色 */
-      border-radius: 2px;        /* 稍微圆角一点更好看 */
-      /* 设置滑动动画：宽度和位置改变时平滑过渡 */
-      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      /* 使用 transform 提升性能，初始宽度和位置由JS计算 */
+      position: absolute; bottom: 0; left: 0;
+      height: 4px; background-color: #10b981;
+      border-radius: 2px;
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                  width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       width: 0;
       will-change: transform, width;
-      pointer-events: none; /* 防止遮挡标签点击 */
+      pointer-events: none;
     }
+    /* 首次定位时临时禁用过渡，避免从左侧滑入 */
+    .sliding-underline.no-transition { transition: none !important; }
 
-    /* 右侧独立窗口按钮 */
     .open-window-btn {
-      margin-left: auto;          /* 推到最右侧 */
-      flex-shrink: 0;
-      background: transparent;
-      border: 1px solid #d1d9e6;
-      color: #4a5a6e;
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      padding: 0;
-      line-height: 1;
+      margin-left: auto; flex-shrink: 0;
+      background: transparent; border: 1px solid #d1d9e6; color: #4a5a6e;
+      width: 34px; height: 34px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all 0.2s ease;
+      padding: 0; line-height: 1;
     }
-
     .open-window-btn:hover {
-      background: #10b981;
-      border-color: #10b981;
-      color: #ffffff;
+      background: #10b981; border-color: #10b981; color: #ffffff;
       transform: translateY(-1px);
       box-shadow: 0 4px 10px rgba(16, 185, 129, 0.25);
     }
+    .open-window-btn:active { transform: translateY(0) scale(0.95); }
+    .open-window-btn svg { width: 17px; height: 17px; display: block; }
 
-    .open-window-btn:active {
-      transform: translateY(0) scale(0.95);
-    }
-
-    .open-window-btn svg {
-      width: 17px;
-      height: 17px;
-      display: block;
-    }
-
-    /* 内嵌网页容器 */
     .iframe-container {
-      flex: 1;
-      width: 100%;
+      flex: 1; width: 100%;
       background-color: #ffffff;
-      overflow: hidden;
-      position: relative;
+      overflow: hidden; position: relative;
     }
-
     .iframe-container iframe {
-      display: block;
-      width: 100%;
-      height: 100%;
-      border: none;
-      background: #fafafa;
+      display: block; width: 100%; height: 100%;
+      border: none; background: #fafafa;
     }
   </style>
 </head>
 <body>
   <div class="app">
-    <!-- 标签栏，新增滑动下划线元素 -->
     <nav class="tabs-bar" role="tablist" aria-label="导航标签">
-      <!-- 滑动绿线 -->
       <div class="sliding-underline" id="slidingLine"></div>
 
-      <button class="tab-item active" data-tab="junsheng" role="tab" aria-selected="true">均胜售后</button>
-      <button class="tab-item" data-tab="yanwei-geely" role="tab" aria-selected="false">妍伟吉利</button>
+      <!-- 修复：第一个标签默认 active -->
+      <button class="tab-item active" data-tab="yanwei-geely" role="tab" aria-selected="true">妍伟吉利</button>
       <button class="tab-item" data-tab="yanwei-changan" role="tab" aria-selected="false">妍伟长安</button>
       <button class="tab-item" data-tab="xiaopeng" role="tab" aria-selected="false">小鹏雷神h5</button>
-      <button class="tab-item" data-tab="kaimaisi" role="tab" aria-selected="false">开迈斯</button>
       <button class="tab-item" data-tab="daomeijia" role="tab" aria-selected="false">到每家</button>
       <button class="tab-item" data-tab="jdl" role="tab" aria-selected="false">京东服务+</button>
 
-      <!-- 独立窗口按钮，位于最右侧 -->
       <button class="open-window-btn" id="openWindowBtn" title="独立窗口打开" aria-label="独立窗口打开">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="2" y="3" width="14" height="14" rx="2"></rect>
           <path d="M8 21h12a2 2 0 0 0 2-2V9"></path>
           <path d="M14 7l7-7"></path>
@@ -175,10 +108,11 @@
     </nav>
 
     <div class="iframe-container">
-      <iframe 
-        id="contentFrame" 
+      <!-- 修复：初始改为 about:blank，避免显示无关页面 -->
+      <iframe
+        id="contentFrame"
         title="内嵌网页内容"
-        src="https://example.com" 
+        src="about:blank"
         loading="lazy"
         sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-modals"
         referrerpolicy="no-referrer"
@@ -188,12 +122,11 @@
 
   <script>
     (function() {
+      // 修复：清理无对应按钮的死配置
       const TAB_URL_MAP = {
-        'junsheng': '../pages/transform-jssh.html',
         'yanwei-geely': '../pages/transform-ywjl.html',
         'yanwei-changan': '../pages/transform-ywca.html',
         'xiaopeng': '../pages/transform-xp.html',
-        'kaimaisi': '../pages/transform-kms.html',
         'daomeijia': '../pages/transform-dmj.html',
         'jdl': '../pages/transform-jd.html'
       };
@@ -204,27 +137,30 @@
       const tabsBar = document.querySelector('.tabs-bar');
       const openWindowBtn = document.getElementById('openWindowBtn');
 
-      // 更新滑动下划线位置的核心函数
-      function updateUnderline(activeButton) {
+      // 修复：去掉重复的 scrollLeft 计算
+      function updateUnderline(activeButton, disableTransition) {
         if (!activeButton) return;
 
-        // 获取按钮相对于标签栏的位置和宽度
+        if (disableTransition) {
+          underline.classList.add('no-transition');
+        }
+
         const buttonRect = activeButton.getBoundingClientRect();
         const barRect = tabsBar.getBoundingClientRect();
-        
-        // 计算相对于 tabs-bar 的偏移量 (因为 tabs-bar 可能有水平滚动)
-        const scrollLeft = tabsBar.scrollLeft;
-        const leftOffset = buttonRect.left - barRect.left + scrollLeft;
+        // getBoundingClientRect 已包含滚动偏移，无需再加 scrollLeft
+        const leftOffset = buttonRect.left - barRect.left;
         const buttonWidth = buttonRect.width;
 
-        // 使用 transform 进行平移，并设置宽度
-        // 注意：line 的初始位置是 left:0，所以 translateX 即可。
-        // 减去了下划线自身高度/2的微调，或者直接对齐文字两端，可按需调整。
         underline.style.width = `${buttonWidth}px`;
         underline.style.transform = `translateX(${leftOffset}px)`;
+
+        if (disableTransition) {
+          // 强制回流后恢复过渡
+          void underline.offsetWidth;
+          underline.classList.remove('no-transition');
+        }
       }
 
-      // 切换标签激活状态
       function setActiveTab(activeButton) {
         tabButtons.forEach(btn => {
           btn.classList.remove('active');
@@ -232,36 +168,25 @@
         });
         activeButton.classList.add('active');
         activeButton.setAttribute('aria-selected', 'true');
-        
-        // 移动下划线
         updateUnderline(activeButton);
       }
 
-      // 加载对应网页
       function loadTabContent(tabKey) {
         const url = TAB_URL_MAP[tabKey];
-        if (url) {
-          iframe.src = url;
-        } else {
-          iframe.src = 'about:blank';
-        }
+        iframe.src = url || 'about:blank';
       }
 
-      // 标签点击事件
       function handleTabClick(event) {
         const button = event.currentTarget;
-        const tabKey = button.dataset.tab;
-        
         setActiveTab(button);
-        loadTabContent(tabKey);
+        loadTabContent(button.dataset.tab);
       }
 
-      // 独立窗口打开
       function openInNewWindow() {
-        window.open(window.location.href, '_blank', 'width=1440,height=900,menubar=no,toolbar=no,location=no,status=no');
+        window.open(window.location.href, '_blank',
+          'width=1440,height=900,menubar=no,toolbar=no,location=no,status=no');
       }
 
-      // 绑定事件
       tabButtons.forEach(button => {
         button.addEventListener('click', handleTabClick);
       });
@@ -271,43 +196,33 @@
       }
 
       // ========= 初始化 =========
-      // 1. 确保初始 iframe 加载正确
+      // 修复：不依赖 DOMContentLoaded，脚本在 body 末尾执行时 DOM 已就绪
       const initialActive = document.querySelector('.tab-item.active');
       if (initialActive) {
-        const initialTabKey = initialActive.dataset.tab;
-        if (TAB_URL_MAP[initialTabKey]) {
-          iframe.src = TAB_URL_MAP[initialTabKey];
-        }
+        loadTabContent(initialActive.dataset.tab);
+        // 用 rAF 等布局完成后再定位下划线，并禁用首次过渡
+        requestAnimationFrame(() => {
+          updateUnderline(initialActive, true);
+        });
       }
 
-      // 2. 初始化下划线位置 (等待 DOM 渲染完成后，否则获取不到准确宽度)
-      // 使用 requestAnimationFrame 确保布局完成
-      window.addEventListener('DOMContentLoaded', () => {
-        requestAnimationFrame(() => {
-          if (initialActive) {
-            // 这里为了初始不出现动画（从0滑过去），可以临时去掉 transition，或者直接调用。
-            // 为了体验更好，加一点小延迟让过渡自然，但因为是初始，我们直接定位。
-            updateUnderline(initialActive);
-          }
-        });
-      });
-
-      // 3. 窗口大小改变时，重新计算下划线位置
       window.addEventListener('resize', () => {
         const currentActive = document.querySelector('.tab-item.active');
-        if (currentActive) {
-          updateUnderline(currentActive);
-        }
+        if (currentActive) updateUnderline(currentActive);
       });
 
-      // 4. 标签栏水平滚动时，也需要重新计算（如果标签多导致滚动，保证下划线跟随）
       tabsBar.addEventListener('scroll', () => {
         const currentActive = document.querySelector('.tab-item.active');
-        if (currentActive) {
-          updateUnderline(currentActive);
-        }
+        if (currentActive) updateUnderline(currentActive);
       });
 
+      // 修复：字体加载完成后重新计算（可选增强）
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          const currentActive = document.querySelector('.tab-item.active');
+          if (currentActive) updateUnderline(currentActive);
+        });
+      }
     })();
   </script>
 </body>

@@ -493,7 +493,7 @@
         if (isNearExpiry) {
           remarkParts.push('临期工单注意完工时效');
         }
-        if (jiliNo.startsWith('HW20270101') && carVIN && carVIN !== '无') {
+       if (jiliNo && jiliNo >= 'HW20270101' && carVIN && carVIN !== '无') {
           remarkParts.push('核验权益，桩码证件必须现场合照');
         } else if (deliveryMethod === '快递到家') {
           remarkParts.push('桩在客户手上，无需核验权益');

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>平台工单数据转换工具</title>
+  <title>妍伟吉利-平台工单数据转换工具</title>
   <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
     * {
@@ -15,7 +15,7 @@
 
     html, body { 
       height: 100%; 
-      overflow: hidden; /* 防止整个页面滚动 */
+      overflow: hidden;
     }
 
     body {
@@ -33,7 +33,7 @@
     }
 
     .shell {
-      width: 100%;          /* 占满全宽 */
+      width: 100%;
       max-width: 100%;
       display: flex;
       flex-direction: column;
@@ -75,9 +75,8 @@
       flex-shrink: 0;
     }
 
-    /* 关键调整：群公告 4/5，群名 1/5 */
-    .output-card:nth-child(1) { flex: 4; }   /* 群公告 */
-    .output-card:nth-child(2) { flex: 1; }   /* 群名 */
+    .output-card:nth-child(1) { flex: 4; }
+    .output-card:nth-child(2) { flex: 1; }
 
     .card-header {
       display: flex;
@@ -150,7 +149,6 @@
       min-height: 0;
     }
 
-    /* 群名专用：单行显示，禁止上下滚动 */
     .group-name-area {
       flex: 1;
       width: 100%;
@@ -206,20 +204,19 @@
       text-transform: uppercase;
     }
 
-    /* 响应式设计：窄屏上下排列，并允许页面滚动 */
     @media (max-width: 900px) {
       html, body {
-        overflow: auto; /* 恢复页面滚动 */
+        overflow: auto;
       }
       body {
         padding: 12px;
       }
       .app {
         flex-direction: column;
-        flex: none; /* 解除高度限制 */
+        flex: none;
       }
       .left {
-        height: 300px; /* 给数据源一个固定高度，避免无限拉长 */
+        height: 300px;
         flex: none;
       }
       .right {
@@ -230,9 +227,8 @@
         flex: none;
         min-height: 150px;
       }
-      /* 窄屏下保持4:1比例，但用固定高度表现 */
-      .output-card:nth-child(1) { flex: none; height: 320px; }  /* 群公告 4/5 比例感 */
-      .output-card:nth-child(2) { flex: none; height: 90px; }   /* 群名 1/5 比例感 */
+      .output-card:nth-child(1) { flex: none; height: 320px; }
+      .output-card:nth-child(2) { flex: none; height: 90px; }
     }
   </style>
 </head>
@@ -344,7 +340,7 @@
           
           if (skipSection) continue;
 
-          const validKeys = ['工单编号','工单类型','可用品牌','可用仓库','推进状态','多级审核','状态类型','状态','未安装原因','购车人姓名','团队','购车人电话','客户地址','处理人','协同人','工单来源','创建人','创建时间','桩名称','套包类型','桩图','吉利工单编号','车架号','安装联系人姓名','安装联系人手机号','分配服务商时间','用户申请工单时间','安装状态','详细车位','车辆品牌','车型名称','交车终端时间','车辆类型','内购单物料码','桩配送方式','用户备注','运营备注','是否可忽略证件照材料','第一次驳回时间','第二次驳回时间','驳回原因','拒绝原因','用户取消申请的时间','首联完成时间','权益到期时间','关闭来源','浩瀚评价分数','浩瀚评价内容','客户催单次数','最新催单时间','完成时间','归档时间','更新时间'];
+          const validKeys = ['工单编号','工单类型','可用品牌','可用仓库','推进状态','多级审核','状态类型','状态','未安装原因','购车人姓名','团队','购车人电话','客户地址','处理人','协同人','工单来源','创建人','创建时间','桩名称','套包类型','桩图','吉利工单编号','车架号','安装联系人姓名','安装联系人手机号','分配服务商时间','用户申请工单时间','安装状态','详细车位','车辆品牌','车型名称','购车时间','交车终端时间','车辆类型','内购单物料码','桩配送方式','用户备注','运营备注','是否可忽略证件照材料','第一次驳回时间','第二次驳回时间','驳回原因','拒绝原因','用户取消申请的时间','首联完成时间','权益到期时间','关闭来源','浩瀚评价分数','浩瀚评价内容','客户催单次数','最新催单时间','完成时间','归档时间','更新时间'];
           
           if (validKeys.includes(line) && i + 1 < lines.length) {
             const val = lines[i + 1];
@@ -387,6 +383,7 @@
         let jiliNo = data['吉利工单编号'] || '';
         let applyTime = data['用户申请工单时间'] || '';
         let deliveryTime = data['交车终端时间'] || '';
+        let buyTime = data['购车时间'] || '';
         let rightEndTime = data['权益到期时间'] || '';
         let deliveryMethod = data['桩配送方式'] || '';
         let installContact = data['安装联系人姓名'] || '';
@@ -425,7 +422,6 @@
         // ---- 规则 2：车型名称、购车时间、权益到期、车辆类型 ----
         let finalModel = '';
         
-        // 带桩上门时，车辆类型为“无”依然显示“无”，不替换为“商城订单”
         let finalCarType = carType;
         if (carVIN === '无' && carType === '无' && deliveryMethod !== '带桩上门') {
           finalCarType = '商城订单';
@@ -437,17 +433,29 @@
           finalModel = carModel; 
         }
 
-        let finalBuyTime = deliveryTime === '无' || !deliveryTime ? applyTime : deliveryTime;
-        let finalRightTime = rightEndTime === '-' || rightEndTime === '无' || !rightEndTime;
-        if (finalRightTime && finalBuyTime) {
+        // 购车时间优先级：购车时间 -> 交车终端时间 -> 用户申请工单时间
+        let finalBuyTime = (buyTime && buyTime !== '无') ? buyTime
+                         : (deliveryTime && deliveryTime !== '无') ? deliveryTime
+                         : applyTime;
+
+        let finalRightTime = '';
+        if (rightEndTime && rightEndTime !== '-' && rightEndTime !== '无') {
+          finalRightTime = rightEndTime.split(' ')[0];
+        } else if (finalBuyTime) {
           let d = new Date(finalBuyTime);
           d.setDate(d.getDate() - 1);
           d.setFullYear(d.getFullYear() + 1);
           finalRightTime = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-        } else {
-          finalRightTime = finalRightTime ? '' : finalRightTime;
-          if (rightEndTime && rightEndTime !== '-' && rightEndTime !== '无') {
-             finalRightTime = rightEndTime.split(' ')[0];
+        }
+
+        // ---- 临期工单判断 ----
+        let isNearExpiry = false;
+        if (applyTime && rightEndTime && rightEndTime !== '-' && rightEndTime !== '无') {
+          const applyDate = new Date(applyTime);
+          const rightDate = new Date(rightEndTime);
+          if (!isNaN(applyDate) && !isNaN(rightDate)) {
+            const diffDays = (rightDate - applyDate) / (1000 * 60 * 60 * 24);
+            if (diffDays < 30) isNearExpiry = true;
           }
         }
 
@@ -458,7 +466,6 @@
         annLines.push('安装联系人：' + installContact + installPhone);
         annLines.push('客户地址：' + province + city + district + detail);
         
-        // 详细车位追加
         if (parkingSpace !== '无' && parkingSpace !== '') {
           annLines.push('详细车位：' + parkingSpace);
         }
@@ -466,7 +473,6 @@
         annLines.push('吉利单号：' + jiliNo);
         if (carVIN !== '无' && carVIN !== '') annLines.push('车架号：' + carVIN);
         
-        // 购车人及电话追加
         if (data['购车人姓名'] && data['购车人姓名'] !== '无') {
           let buyerStr = '购车人：' + data['购车人姓名'];
           if (customerPhone !== '无' && customerPhone !== '') {
@@ -482,10 +488,20 @@
 
         if (userRemark && userRemark !== '无') annLines.push('用户备注：' + userRemark);
         
-        if (deliveryMethod === '快递到家') {
-          annLines.push('运营备注：桩在客户手上，无需核验权益');
+        // 运营备注规则：临期文案置顶，其他按优先级追加
+        let remarkParts = [];
+        if (isNearExpiry) {
+          remarkParts.push('临期工单注意完工时效');
+        }
+        if (jiliNo.startsWith('HW20270101') && carVIN && carVIN !== '无') {
+          remarkParts.push('核验权益，桩码证件必须现场合照');
+        } else if (deliveryMethod === '快递到家') {
+          remarkParts.push('桩在客户手上，无需核验权益');
         } else if (opRemark && opRemark !== '无') {
-          annLines.push('运营备注：' + opRemark);
+          remarkParts.push(opRemark);
+        }
+        if (remarkParts.length > 0) {
+          annLines.push('运营备注：' + remarkParts.join('；'));
         }
         
         let announcement = annLines.join('\n');
@@ -498,7 +514,8 @@
            d = String(dObj.getDate()).padStart(2, '0');
         }
         let dateStr = m ? `${m}/${d}` : '';
-        let groupName = `${dateStr}妍伟·${finalModel}${district}${customerName}安装服务群`;
+        let prefix = isNearExpiry ? '临期工单-' : '';
+        let groupName = `${prefix}${dateStr}妍伟·${finalModel}${district}${customerName}安装服务群`;
 
         return { announcement, groupName };
       }

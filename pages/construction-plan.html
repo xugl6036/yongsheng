@@ -2,6 +2,9 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>电动汽车充电设施安装方案 · 快速编制工具</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -9,123 +12,125 @@
 * { box-sizing: border-box; }
 body { margin: 0; font-family: "Microsoft YaHei", "SimSun", sans-serif; background: #eef1f5; color: #222; }
 .toolbar {
-position: sticky; top: 0; z-index: 30;
-display: flex; gap: 10px; align-items: center;
-padding: 10px 16px; background: #1f4e79; color: #fff;
-box-shadow: 0 2px 6px rgba(0,0,0,.2);
-user-select: none; -webkit-user-select: none;
+  position: sticky; top: 0; z-index: 30;
+  display: flex; gap: 10px; align-items: center;
+  padding: 10px 16px; background: #1f4e79; color: #fff;
+  box-shadow: 0 2px 6px rgba(0,0,0,.2);
+  user-select: none; -webkit-user-select: none;
 }
 .toolbar h1 { font-size: 16px; margin: 0 auto 0 0; font-weight: 500; }
-.toolbar button {
-padding: 6px 14px; border: none; border-radius: 4px;
-background: #fff; color: #1f4e79; cursor: pointer; font-size: 13px;
-user-select: none; -webkit-user-select: none;
-}
-.toolbar button:hover { background: #dbe7f3; }
-.toolbar button.primary { background: #ffb300; color: #222; }
 .layout { display: flex; gap: 16px; padding: 16px; align-items: flex-start; }
 .form-panel {
-width: 340px; flex: none; background: #fff; border-radius: 8px; padding: 14px;
-position: sticky; top: 64px;
-max-height: calc(100vh - 80px); overflow-y: auto;
-overscroll-behavior-y: contain;
-box-shadow: 0 1px 4px rgba(0,0,0,.1);
-user-select: none; -webkit-user-select: none;
+  width: 340px; flex: none; background: #fff; border-radius: 8px; padding: 14px;
+  position: sticky; top: 64px;
+  max-height: calc(100vh - 80px); overflow-y: auto;
+  overscroll-behavior-y: contain;
+  box-shadow: 0 1px 4px rgba(0,0,0,.1);
+  user-select: none; -webkit-user-select: none;
+  display: flex; flex-direction: column;
 }
-.form-panel input, .form-panel textarea {
-user-select: text; -webkit-user-select: text;
+.form-panel input, .form-panel textarea, .form-panel select {
+  user-select: text; -webkit-user-select: text;
 }
 .form-panel h2 {
-font-size: 14px; margin: 14px 0 8px; padding-left: 8px;
-border-left: 3px solid #1f4e79; color: #1f4e79;
+  font-size: 14px; margin: 14px 0 8px; padding-left: 8px;
+  border-left: 3px solid #1f4e79; color: #1f4e79;
 }
 .form-panel h2:first-child { margin-top: 0; }
 .field { margin-bottom: 8px; }
 .field label { display: block; font-size: 12px; color: #555; margin-bottom: 3px; }
-.field input, .field textarea {
-width: 100%; padding: 6px 8px; border: 1px solid #ccd4dd;
-border-radius: 4px; font-size: 13px; font-family: inherit;
+.field input, .field textarea, .field select {
+  width: 100%; padding: 6px 8px; border: 1px solid #ccd4dd;
+  border-radius: 4px; font-size: 13px; font-family: inherit; background: #fff;
 }
 .field textarea { min-height: 60px; resize: vertical; }
 .row2 { display: flex; gap: 8px; }
 .row2 .field { flex: 1; }
-.grid2x4 {
-display: grid;
-grid-template-columns: 1fr 1fr;
-gap: 8px;
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
 }
 .photo-status {
-background: #f7f9fc;
-padding: 10px;
-border-radius: 6px;
-margin: 10px 0;
-font-size: 13px;
+  background: #f7f9fc;
+  padding: 10px;
+  border-radius: 6px;
+  margin: 10px 0;
+  font-size: 13px;
 }
 .photo-status-item {
-display: flex; align-items: center; gap: 6px;
-padding: 3px 0;
+  display: flex; align-items: center; gap: 6px;
+  padding: 3px 0;
 }
 .dot {
-width: 12px; height: 12px; border-radius: 50%;
-background: #aaa; flex: none;
+  width: 12px; height: 12px; border-radius: 50%;
+  background: #aaa; flex: none;
 }
 .dot.ok { background: #28a745; }
-.mat-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-.mat-table th, .mat-table td { border: 1px solid #d5dce4; padding: 3px; }
-.mat-table input { width: 100%; border: none; font-size: 12px; padding: 2px; }
-.mat-table th { background: #f2f6fa; }
-.del-btn { color: #c00; cursor: pointer; border: none; background: none; }
+.mat-table { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
+.mat-table th, .mat-table td { border: 1px solid #d5dce4; padding: 3px; vertical-align: middle; }
+.mat-table th { background: #f2f6fa; font-weight: 600; }
+.mat-table td.name-cell { text-align: center; white-space: nowrap; }
+.mat-table input, .mat-table select {
+  width: 100%; border: none; font-size: 12px; padding: 2px;
+  font-family: inherit; background: transparent; outline: none;
+  min-width: 0;
+}
+.mat-table select { cursor: pointer; }
+.mat-table input:focus, .mat-table select:focus {
+  background: #eef6ff;
+}
 .preview-panel {
-flex: 1; display: flex; flex-direction: column; align-items: center;
-min-width: 0;
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  min-width: 0;
 }
 .paper {
-width: 210mm; height: 297mm; background: #fff; margin-bottom: 18px;
-padding: 20mm 18mm 16mm; box-shadow: 0 2px 10px rgba(0,0,0,.15);
-font-size: 14px; line-height: 1.75; position: relative; overflow: hidden;
-page-break-after: always; break-after: page;
-display: flex; flex-direction: column;
+  width: 210mm; height: 297mm; background: #fff; margin-bottom: 18px;
+  padding: 20mm 18mm 16mm; box-shadow: 0 2px 10px rgba(0,0,0,.15);
+  font-size: 14px; line-height: 1.75; position: relative; overflow: hidden;
+  page-break-after: always; break-after: page;
+  display: flex; flex-direction: column;
 }
 .paper:last-child { page-break-after: auto; break-after: auto; }
 .paper .doc-header {
-font-size: 11px; color: #444; border-bottom: 1px solid #bbb;
-padding-bottom: 4px; margin-bottom: 8px; flex: none;
+  font-size: 11px; color: #444; border-bottom: 1px solid #bbb;
+  padding-bottom: 4px; margin-bottom: 8px; flex: none;
 }
 .paper .page-no {
-position: absolute; bottom: 8mm; left: 0; right: 0;
-text-align: center; font-size: 11px; color: #888;
+  position: absolute; bottom: 8mm; left: 0; right: 0;
+  text-align: center; font-size: 11px; color: #888;
 }
 .paper.cover {
-text-align: center;
-padding: 48mm 18mm 22mm;
+  text-align: center;
+  padding: 48mm 18mm 22mm;
 }
 .paper.cover .cover-title {
-font-size: 34px;
-font-weight: 500;
-letter-spacing: 3px;
-line-height: 1.4;
-margin: 0;
+  font-size: 34px;
+  font-weight: 500;
+  letter-spacing: 3px;
+  line-height: 1.4;
+  margin: 0;
 }
 .paper.cover .addr {
-font-size: 16px;
-margin-top: 68mm;
+  font-size: 16px;
+  margin-top: 68mm;
 }
 .paper.cover .cover-footer {
-margin-top: auto;
-font-size: 20px;
-line-height: 2;
-text-align: center;
+  margin-top: auto;
+  font-size: 20px;
+  line-height: 2;
+  text-align: center;
 }
 .toc h2 { text-align: center; font-size: 20px; margin-bottom: 20px; }
 .toc ul { list-style: none; padding: 0; }
 .toc li {
-border-bottom: 1px dotted #999; padding: 6px 0;
-display: flex; justify-content: space-between; font-size: 14px;
+  border-bottom: 1px dotted #999; padding: 6px 0;
+  display: flex; justify-content: space-between; font-size: 14px;
 }
 .toc li.lv2 { padding-left: 2em; font-size: 13px; }
 .paper h3 {
-font-size: 17px; margin: 10px 0 8px; border-bottom: 1px solid #999;
-padding-bottom: 4px;
+  font-size: 17px; margin: 10px 0 8px; border-bottom: 1px solid #999;
+  padding-bottom: 4px;
 }
 .paper h3.red { color: #e60000; border-bottom: none; font-size: 20px; }
 .paper h4 { font-size: 14px; margin: 12px 0 6px; font-weight: bold; }
@@ -138,51 +143,51 @@ padding-bottom: 4px;
 .paper .sub-list li { margin: 2px 0; padding-left: 2.2em; text-indent: -2.2em; }
 .paper .bold-label { font-weight: bold; text-indent: 0; margin-top: 8px; }
 .paper table {
-width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 13px;
+  width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 13px;
 }
 .paper table th, .paper table td {
-border: 1px solid #333; padding: 5px 6px; text-align: center;
+  border: 1px solid #333; padding: 5px 6px; text-align: center;
 }
 .paper .red-note {
-color: #e60000; font-weight: bold; text-indent: 2em; font-size: 13px;
-margin-top: 10px;
+  color: #e60000; font-weight: bold; text-indent: 2em; font-size: 13px;
+  margin-top: 10px;
 }
 .flow-wrap {
-flex: 1; display: flex; align-items: center; justify-content: center;
-min-height: 0;
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  min-height: 0;
 }
 .flow-wrap svg {
-width: 100%; max-height: 190mm; height: auto; display: block;
+  width: 100%; max-height: 190mm; height: auto; display: block;
 }
 .img-area {
-flex: 1; display: flex; flex-direction: column;
-min-height: 0; margin-top: 6px;
+  flex: 1; display: flex; flex-direction: column;
+  min-height: 0; margin-top: 6px;
 }
 .img-slot {
-width: 100%; height: 100%; min-height: 0;
-border: 1px dashed #999; background: #fafafa;
-display: flex; align-items: center; justify-content: center;
-cursor: pointer; position: relative; overflow: hidden;
-text-align: center; color: #888; font-size: 13px; padding: 6px;
+  width: 100%; height: 100%; min-height: 0;
+  border: 1px dashed #999; background: #fafafa;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; position: relative; overflow: hidden;
+  text-align: center; color: #888; font-size: 13px; padding: 6px;
 }
 .img-slot:hover { background: #f0f6ff; border-color: #1f4e79; }
 .img-slot.selected { background: #e6f2ff; border-color: #007bff; }
 .img-slot img {
-width: 100%; height: 100%; object-fit: contain; display: block;
+  width: 100%; height: 100%; object-fit: contain; display: block;
 }
 .img-slot .remove-img {
-position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,.55);
-color: #fff; border: none; border-radius: 50%; width: 20px; height: 20px;
-cursor: pointer; display: none; z-index: 2;
+  position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,.55);
+  color: #fff; border: none; border-radius: 50%; width: 20px; height: 20px;
+  cursor: pointer; display: none; z-index: 2;
 }
 .img-slot.has-img .remove-img { display: block; }
 .img-slot.has-img { border-style: solid; border-color: #ccc; }
 .grid4 {
-flex: 1; display: grid;
-grid-template-columns: 1fr 1fr;
-grid-template-rows: 1fr 1fr;
-gap: 0; border: 1px dashed #999;
-min-height: 0;
+  flex: 1; display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 0; border: 1px dashed #999;
+  min-height: 0;
 }
 .grid4 .img-slot { border: 1px dashed #999; height: 100%; }
 .grid4 .img-slot:nth-child(1) { border-left: none; border-top: none; }
@@ -190,59 +195,59 @@ min-height: 0;
 .grid4 .img-slot:nth-child(3) { border-left: none; border-bottom: none; }
 .grid4 .img-slot:nth-child(4) { border-right: none; border-bottom: none; }
 .signature {
-margin-top: 50px; text-align: center; font-weight: bold;
-font-size: 15px; line-height: 2.2;
+  margin-top: 50px; text-align: center; font-weight: bold;
+  font-size: 15px; line-height: 2.2;
 }
 .modal-mask {
-position: fixed; inset: 0; background: rgba(0,0,0,.45);
-z-index: 999; display: none; align-items: center; justify-content: center;
-user-select: none; -webkit-user-select: none;
+  position: fixed; inset: 0; background: rgba(0,0,0,.45);
+  z-index: 999; display: none; align-items: center; justify-content: center;
+  user-select: none; -webkit-user-select: none;
 }
 .modal-mask.show { display: flex; }
 .modal-box {
-width: 420px; max-width: 90vw; background: #fff; border-radius: 8px;
-box-shadow: 0 8px 30px rgba(0,0,0,.25); overflow: hidden;
+  width: 420px; max-width: 90vw; background: #fff; border-radius: 8px;
+  box-shadow: 0 8px 30px rgba(0,0,0,.25); overflow: hidden;
 }
 .modal-header {
-padding: 12px 16px; background: #1f4e79; color: #fff; font-size: 15px;
-display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 16px; background: #1f4e79; color: #fff; font-size: 15px;
+  display: flex; justify-content: space-between; align-items: center;
 }
 .modal-header .modal-close {
-cursor: pointer; font-size: 18px; line-height: 1; border: none;
-background: none; color: #fff;
+  cursor: pointer; font-size: 18px; line-height: 1; border: none;
+  background: none; color: #fff;
 }
 .modal-body {
-padding: 16px; font-size: 13px; line-height: 1.7; color: #333;
-max-height: 60vh; overflow-y: auto;
+  padding: 16px; font-size: 13px; line-height: 1.7; color: #333;
+  max-height: 60vh; overflow-y: auto;
 }
 .modal-body ul { margin: 6px 0 0; padding-left: 20px; color: #c00; }
 .modal-body li { margin: 4px 0; }
 .modal-footer {
-padding: 10px 16px; text-align: right; border-top: 1px solid #eee;
+  padding: 10px 16px; text-align: right; border-top: 1px solid #eee;
 }
 .modal-footer button {
-padding: 6px 16px; border: none; border-radius: 4px; cursor: pointer;
-font-size: 13px; margin-left: 8px;
+  padding: 6px 16px; border: none; border-radius: 4px; cursor: pointer;
+  font-size: 13px; margin-left: 8px;
 }
 .modal-footer .btn-cancel { background: #e9edf2; color: #333; }
 .modal-footer .btn-ok { background: #1f4e79; color: #fff; }
 .toast {
-position: fixed; left: 50%; top: 72px; transform: translateX(-50%);
-background: rgba(31,78,121,.95); color: #fff; padding: 8px 18px;
-border-radius: 4px; font-size: 13px; z-index: 1000; display: none;
-user-select: none; -webkit-user-select: none;
+  position: fixed; left: 50%; top: 72px; transform: translateX(-50%);
+  background: rgba(31,78,121,.95); color: #fff; padding: 8px 18px;
+  border-radius: 4px; font-size: 13px; z-index: 1000; display: none;
+  user-select: none; -webkit-user-select: none;
 }
 .toast.show { display: block; }
 
 /* 导出时隐藏占位提示 */
 .pdf-exporting .img-slot:not(.has-img) {
-visibility: hidden !important;
-border-color: transparent !important;
-background: transparent !important;
+  visibility: hidden !important;
+  border-color: transparent !important;
+  background: transparent !important;
 }
 .pdf-exporting .img-slot:not(.has-img) span,
 .pdf-exporting .img-slot:not(.has-img) small {
-display: none !important;
+  display: none !important;
 }
 .pdf-exporting .img-slot.has-img { border-color: transparent !important; }
 .pdf-exporting .img-slot .remove-img { display: none !important; }
@@ -288,7 +293,6 @@ display: none !important;
   flex: none;
 }
 .hint-btn:hover, .hint-btn:focus { background: #ffb300; color: #222; outline: none; }
-/* 顶层浮窗：由 JS 动态定位，脱离 form-panel 的 overflow 裁剪 */
 .hint-pop {
   display: none;
   position: fixed;
@@ -303,87 +307,198 @@ display: none !important;
 }
 .hint-pop.show { display: block; }
 .hint-pop span { display: block; }
+
+/* 导出按钮底部全宽 */
+.export-btn-bottom {
+  width: 100%;
+  margin-top: 16px;
+  padding: 10px 0;
+  background: #ffb300;
+  color: #222;
+  border: none;
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+  user-select: none;
+}
+.export-btn-bottom:hover {
+  background: #e6a200;
+}
 </style>
 </head>
 <body>
 <div class="toolbar">
-<h1>电动汽车充电设施安装方案 · 快速编制工具</h1>
-<button class="primary" onclick="renderPreview()">生成预览</button>
-<button class="primary" onclick="exportPDF()">导出 PDF</button>
+  <h1>电动汽车充电设施安装方案 · 快速编制工具</h1>
 </div>
 <div class="layout">
-<div class="form-panel">
-<h2>项目基本信息</h2>
-<div class="field"><label>客户姓名</label><input id="customer" placeholder="用于导出PDF文件命名"></div>
-<div class="field"><label>安装地址</label><input id="addr" placeholder="如：XX省XX市XX区XX小区XX车位"></div>
-<div class="row2">
-<div class="field"><label>编制单位</label><input id="company" value="宁波均胜群英智能技术有限公司"></div>
-<div class="field"><label>编制日期</label><input id="date" type="date"></div>
+  <form class="form-panel" autocomplete="off">
+    <h2>项目基本信息</h2>
+    <div class="field"><label>客户姓名</label><input id="customer" autocomplete="off" placeholder="用于导出PDF文件命名"></div>
+    <div class="field"><label>安装地址</label><input id="addr" autocomplete="off" placeholder="如：XX省XX市XX区XX小区XX车位"></div>
+    <div class="row2">
+      <div class="field"><label>编制单位</label><input id="company" autocomplete="off" value="宁波均胜群英智能技术有限公司"></div>
+      <div class="field"><label>编制日期</label><input id="date" type="date"></div>
+    </div>
+
+    <h2 style="display:flex;align-items:center;gap:6px;">
+      照片上传状态
+      <span class="hint-btn" id="hintBtn" tabindex="0">?</span>
+    </h2>
+    <div class="hint-pop" id="hintPop">
+      <span>点击下方类目跳转到对应上传界面</span>
+      <span>尽可能使用3:4竖图，以保证界面统一性</span>
+      <span>右侧预览中带虚线框的即为图片占位框</span>
+      <span>————</span>
+      <span>可以直接拖拽图片放入上传；</span>
+      <span>单击选中、粘贴图片；</span>
+      <span>双击唤起选择本地照片。</span>
+    </div>
+    <div class="photo-status" id="photoStatusBox">
+      <div class="photo-status-item" style="cursor:pointer;" onclick="scrollToSlot('pos')">
+        <span class="dot" id="dotPos"></span>安装位置示意（必传，车位全貌）
+      </div>
+      <div class="photo-status-item" style="cursor:pointer;" onclick="scrollToSlot('route1')">
+        <span class="dot" id="dotRoute"></span>走线图 <span id="routeCount">[0/4]</span>（必传，最少1张）
+      </div>
+      <div class="photo-status-item" style="cursor:pointer;" onclick="scrollToSlot('example1')">
+        <span class="dot" id="dotExample"></span>安装实例照片（必传，完工照片）
+      </div>
+    </div>
+
+    <h2>工程内容</h2>
+    <div class="grid3">
+      <div class="field"><label>供电方式</label><input id="voltage" autocomplete="off" value="AC220V交流电"></div>
+      <div class="field"><label>充电电流</label><input id="current" autocomplete="off" value="32A"></div>
+      <div class="field"><label>漏电动作电流</label><input id="leakage" autocomplete="off" value="40mA"></div>
+    </div>
+
+    <h2>材料表</h2>
+    <table class="mat-table" id="matTable">
+      <thead>
+        <tr>
+          <th style="width:22%;">名称</th>
+          <th style="width:24%;">型号</th>
+          <th style="width:26%;">规格</th>
+          <th style="width:28%;">备注</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- 充电桩 -->
+        <tr>
+          <td class="name-cell">充电桩</td>
+          <td><input data-row="charger" data-k="model" autocomplete="off" placeholder="必填"></td>
+          <td><input data-row="charger" data-k="spec" value="7KW" readonly></td>
+          <td>
+            <select data-row="charger" data-k="note">
+              <option value="壁挂式" selected>壁挂式</option>
+              <option value="立柱式">立柱式</option>
+              <option value="吊装">吊装</option>
+            </select>
+          </td>
+        </tr>
+        <!-- 电缆 -->
+        <tr>
+          <td class="name-cell">电缆</td>
+          <td><input data-row="cable" data-k="model" value="ZC-YJV" readonly></td>
+          <td>
+            <select data-row="cable" data-k="spec">
+              <option value="3*6mm²" selected>3*6mm²</option>
+              <option value="3*10mm²">3*10mm²</option>
+            </select>
+          </td>
+          <td><input data-row="cable" data-k="note" autocomplete="off" placeholder="线缆品牌"></td>
+        </tr>
+        <!-- 穿线管 -->
+        <tr>
+          <td class="name-cell">穿线管</td>
+          <td>
+            <select data-row="pipe" data-k="model">
+              <option value="PVC" selected>PVC</option>
+              <option value="镀锌管">镀锌管</option>
+              <option value="桥架">桥架</option>
+            </select>
+          </td>
+          <td>
+            <select data-row="pipe" data-k="spec">
+              <option value="φ25mm" selected>φ25mm</option>
+              <option value="φ32mm">φ32mm</option>
+              <option value="50*50">50*50</option>
+            </select>
+          </td>
+          <td><input data-row="pipe" data-k="note" autocomplete="off" value="阻燃"></td>
+        </tr>
+        <!-- 配电箱 -->
+        <tr>
+          <td class="name-cell">配电箱</td>
+          <td>
+            <select data-row="box" data-k="model">
+              <option value="PZ30" selected>PZ30</option>
+            </select>
+          </td>
+          <td>
+            <select data-row="box" data-k="spec">
+              <option value="HT5WAY" selected>HT5WAY</option>
+              <option value="HT6WAY">HT6WAY</option>
+              <option value="HT8WAY">HT8WAY</option>
+            </select>
+          </td>
+          <td>
+            <select data-row="box" data-k="note">
+              <option value="防水" selected>防水</option>
+            </select>
+          </td>
+        </tr>
+        <!-- 漏电保护器 -->
+        <tr>
+          <td class="name-cell">漏电保护器</td>
+          <td>
+            <select data-row="breaker" data-k="model">
+              <option value="C40" selected>C40</option>
+              <option value="C25">C25</option>
+            </select>
+          </td>
+          <td>
+            <select data-row="breaker" data-k="spec">
+              <option value="2P 40A" selected>2P 40A</option>
+              <option value="2P 25A">2P 25A</option>
+            </select>
+          </td>
+          <td>
+            <input data-row="breaker" data-k="note" autocomplete="off" value="正泰/德力西" placeholder="品牌">
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- 导出按钮移至左侧面板底部，宽度与面板等宽 -->
+    <button type="button" class="export-btn-bottom" onclick="exportPDF()">生成方案并导出PDF文件</button>
+  </form>
+
+  <div class="preview-panel" id="preview"></div>
 </div>
-<h2 style="display:flex;align-items:center;gap:6px;">
-  照片上传状态
-  <span class="hint-btn" id="hintBtn" tabindex="0">?</span>
-</h2>
-<div class="hint-pop" id="hintPop">
-  <span>点击下方类目跳转到对应上传界面</span>
-  <span>尽可能使用3:4竖图，以保证界面统一性</span>
-  <span>右侧预览中带虚线框的即为图片占位框</span>
-  <span>————</span>
-  <span>可以直接拖拽图片放入上传；</span>
-  <span>单击选中、粘贴图片；</span>
-  <span>双击唤起选择本地照片。</span>
-</div>
-<div class="photo-status" id="photoStatusBox">
-<div class="photo-status-item" style="cursor:pointer;" onclick="scrollToSlot('pos')">
-<span class="dot" id="dotPos"></span>安装位置示意（必传）
-</div>
-<div class="photo-status-item" style="cursor:pointer;" onclick="scrollToSlot('route1')">
-<span class="dot" id="dotRoute"></span>走线示意图 <span id="routeCount">[0/4]</span>（必传，最少1张）
-</div>
-<div class="photo-status-item" style="cursor:pointer;" onclick="scrollToSlot('example1')">
-<span class="dot" id="dotExample"></span>安装实例照片（必传）
-</div>
-</div>
-<h2>工程内容</h2>
-<div class="grid2x4">
-<div class="field"><label>充电桩功率</label><input id="power" value="7KW"></div>
-<div class="field"><label>充电电流</label><input id="current" value="32A"></div>
-<div class="field"><label>供电方式</label><input id="voltage" value="AC220V交流电"></div>
-<div class="field"><label>电缆规格</label><input id="cable" value="ZC-YJV 3*6mm²"></div>
-<div class="field"><label>穿线管</label><input id="pipe" value="PVC φ25 阻燃"></div>
-<div class="field"><label>配电箱</label><input id="box" value="PZ30 HT5WAY"></div>
-<div class="field"><label>漏电保护器</label><input id="breaker" value="2P 40A（正泰/德力西）"></div>
-<div class="field"><label>漏电动作电流</label><input id="leakage" value="40mA"></div>
-</div>
-<h2>材料表</h2>
-<table class="mat-table" id="matTable">
-<thead><tr><th>名称</th><th>型号</th><th>规格</th><th>备注</th><th></th></tr></thead>
-<tbody></tbody>
-</table>
-<button onclick="addMaterial()" style="margin-top:6px;padding:4px 10px;cursor:pointer;">+ 添加材料</button>
-</div>
-<div class="preview-panel" id="preview"></div>
-</div>
+
 <div class="modal-mask" id="modalMask">
-<div class="modal-box">
-<div class="modal-header">
-<span id="modalTitle">提示</span>
-<button class="modal-close" onclick="closeModal()">×</button>
-</div>
-<div class="modal-body" id="modalBody"></div>
-<div class="modal-footer">
-<button class="btn-cancel" onclick="closeModal()">取消</button>
-<button class="btn-ok" id="modalOkBtn">确定</button>
-</div>
-</div>
+  <div class="modal-box">
+    <div class="modal-header">
+      <span id="modalTitle">提示</span>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">取消</button>
+      <button class="btn-ok" id="modalOkBtn">确定</button>
+    </div>
+  </div>
 </div>
 <div class="toast" id="toast"></div>
+
 <script>
 const esc = s => (s || '').replace(/[&<>\\\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\\\"':'&quot;'}[c]));
 const val = id => (document.getElementById(id)?.value || '').trim();
 const waitFrame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-/* 读取电脑本地日期（YYYY-MM-DD），避免 toISOString 的 UTC 偏移 */
 function localDateStr() {
   const d = new Date();
   const p = n => String(n).padStart(2, '0');
@@ -392,13 +507,13 @@ function localDateStr() {
 
 function scrollToSlot(slotId) {
   selectedSlotId = slotId;
-  renderPreview();
   requestAnimationFrame(() => {
-    const el = document.querySelector(`[data-slot=\"${slotId}\"]`);
+    const el = document.querySelector(`[data-slot="${slotId}"]`);
     if (!el) return;
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
 }
+
 function showModal({ title = '提示', html = '', okText = '确定', showCancel = true, onOk = null }) {
   document.getElementById('modalTitle').textContent = title;
   document.getElementById('modalBody').innerHTML = html;
@@ -410,6 +525,7 @@ function showModal({ title = '提示', html = '', okText = '确定', showCancel 
 }
 function closeModal() { document.getElementById('modalMask').classList.remove('show'); }
 document.getElementById('modalMask').addEventListener('click', e => { if (e.target.id === 'modalMask') closeModal(); });
+
 let toastTimer = null;
 function showToast(msg) {
   const t = document.getElementById('toast');
@@ -432,10 +548,8 @@ function showToast(msg) {
     const vw = window.innerWidth, vh = window.innerHeight;
     let left = r.left;
     let top = r.bottom + 8;
-    // 水平不溢出右边界
     if (left + popW > vw - 8) left = vw - popW - 8;
     if (left < 8) left = 8;
-    // 垂直不溢出下边界，不够则向上展开
     if (top + popH > vh - 8) top = r.top - popH - 8;
     if (top < 8) top = 8;
     pop.style.left = left + 'px';
@@ -448,49 +562,39 @@ function showToast(msg) {
   btn.addEventListener('mouseleave', hide);
   btn.addEventListener('focus', show);
   btn.addEventListener('blur', hide);
-  // 滚动/缩放时若显示中则重定位
   window.addEventListener('scroll', () => { if (pop.classList.contains('show')) positionPop(); }, true);
   window.addEventListener('resize', () => { if (pop.classList.contains('show')) positionPop(); });
 })();
 
-const defaultMaterials = [
-  { name: '充电桩', model: '', spec: '7kw', note: '壁挂式' },
-  { name: '电缆', model: 'ZC-YJV', spec: '3*6mm²', note: '' },
-  { name: '穿线管', model: 'PVC', spec: 'φ25', note: '阻燃' },
-  { name: '配电箱', model: 'PZ30', spec: 'HT5WAY', note: '防水' },
-  { name: '漏电保护器', model: 'C40', spec: '2P 40A', note: '正泰/德力西' }
-];
-function renderMatTable(list) {
-  const tbody = document.querySelector('#matTable tbody');
-  tbody.innerHTML = '';
-  list.forEach(m => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-    <td><input value=\"${esc(m.name)}\" data-k=\"name\"></td>
-    <td><input value=\"${esc(m.model)}\" data-k=\"model\"></td>
-    <td><input value=\"${esc(m.spec)}\" data-k=\"spec\"></td>
-    <td><input value=\"${esc(m.note)}\" data-k=\"note\"></td>
-    <td><button class=\"del-btn\" onclick=\"this.closest('tr').remove()\">×</button></td>`;
-    tbody.appendChild(tr);
+/* 读取材料表固定字段 */
+function getMaterialRow(rowKey) {
+  const o = {};
+  document.querySelectorAll(`#matTable [data-row="${rowKey}"]`).forEach(el => {
+    o[el.dataset.k] = (el.value || '').trim();
   });
-}
-function addMaterial() {
-  const tr = document.createElement('tr');
-  tr.innerHTML = `
-  <td><input data-k=\"name\"></td><td><input data-k=\"model\"></td>
-  <td><input data-k=\"spec\"></td><td><input data-k=\"note\"></td>
-  <td><button class=\"del-btn\" onclick=\"this.closest('tr').remove()\">×</button></td>`;
-  document.querySelector('#matTable tbody').appendChild(tr);
+  return o;
 }
 function getMaterials() {
-  return [...document.querySelectorAll('#matTable tbody tr')].map(tr => {
-    const o = {};
-    tr.querySelectorAll('input').forEach(inp => o[inp.dataset.k] = inp.value.trim());
-    return o;
-  }).filter(m => m.name);
+  return ['charger', 'cable', 'pipe', 'box', 'breaker'].map(key => {
+    const r = getMaterialRow(key);
+    return {
+      name: {
+        charger: '充电桩',
+        cable: '电缆',
+        pipe: '穿线管',
+        box: '配电箱',
+        breaker: '漏电保护器'
+      }[key],
+      model: r.model || '',
+      spec: r.spec || '',
+      note: r.note || ''
+    };
+  });
 }
+
 let images = {};
 let selectedSlotId = null;
+
 function updatePhotoStatus() {
   const hasPos = !!images['pos'];
   const routeIds = ['route1','route2','route3','route4'];
@@ -501,18 +605,19 @@ function updatePhotoStatus() {
   document.getElementById('routeCount').textContent = `[${routeCount}/4]`;
   document.getElementById('dotExample').classList.toggle('ok', hasExample);
 }
+
 function imgSlot(id, tip) {
   const has = images[id] ? 'has-img' : '';
   const sel = selectedSlotId === id ? 'selected' : '';
-  const inner = images[id] ? `<img src=\"${images[id]}\" alt=\"\">` : `<span>直接拖拽至此、点击选中粘贴、双击本地上传<br><small>${esc(tip)}</small></span>`;
+  const inner = images[id] ? `<img src="${images[id]}" alt="">` : `<span>直接拖拽至此、点击选中粘贴、双击本地上传<br><small>${esc(tip)}</small></span>`;
   return `
-  <div class=\"img-slot ${has} ${sel}\" data-slot=\"${id}\" onclick=\"selectSlot('${id}')\" ondblclick=\"triggerUpload('${id}')\" ondragover=\"event.preventDefault()\" ondrop=\"handleDrop(event, '${id}')\">
+  <div class="img-slot ${has} ${sel}" data-slot="${id}" onclick="selectSlot('${id}')" ondblclick="triggerUpload('${id}')" ondragover="event.preventDefault()" ondrop="handleDrop(event, '${id}')">
     ${inner}
-    <button class=\"remove-img\" onclick=\"event.stopPropagation();removeImg('${id}')\">×</button>
+    <button class="remove-img" onclick="event.stopPropagation();removeImg('${id}')">×</button>
   </div>`;
 }
 function grid4(ids, tips) {
-  return `<div class=\"grid4\"> ${ids.map((id, i) => imgSlot(id, tips[i])).join('')} </div>`;
+  return `<div class="grid4"> ${ids.map((id, i) => imgSlot(id, tips[i])).join('')} </div>`;
 }
 function selectSlot(id) { selectedSlotId = id; renderPreview(); }
 function triggerUpload(id) {
@@ -557,6 +662,7 @@ document.addEventListener('paste', e => {
   const file = item.getAsFile();
   compressImage(file, 1400, 0.82).then(base64 => { images[selectedSlotId] = base64; renderPreview(); });
 });
+
 const preInstallList = [
   '充电桩安装位置应优先与用户确定具体的悬挂位置，同时为客户考虑充电的便捷性和安全性。',
   '充电桩的安装过程要全程保证线路的断路安全，应要求电工对线路进行试电，防止人员触电。',
@@ -605,104 +711,277 @@ const civilList = [
   '施工期间，施工人员不可打闹嬉戏、大声喧哗等。',
   '工程结束需清理好现场的卫生。'
 ];
-const renderNumList = (arr, start = 1) => `<ul class=\"num-list\">${arr.map((s, i) => `<li>${start + i}) ${esc(s)}</li>`).join('')}</ul>`;
+const renderNumList = (arr, start = 1) => `<ul class="num-list">${arr.map((s, i) => `<li>${start + i}) ${esc(s)}</li>`).join('')}</ul>`;
+
 function renderFlowchartSVG() {
   return `
-  <div class=\"flow-wrap\">
-  <svg viewBox=\"0 0 620 760\" xmlns=\"http://www.w3.org/2000/svg\">
+  <div class="flow-wrap">
+  <svg viewBox="0 0 620 760" xmlns="http://www.w3.org/2000/svg">
   <defs>
-  <marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\">
-  <path d=\"M 0 1 L 10 5 L 0 9 z\" fill=\"#111\"/>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+  <path d="M 0 1 L 10 5 L 0 9 z" fill="#111"/>
   </marker>
   <style>
   .box { fill:#fff; stroke:#111; stroke-width:1.5; }
   .dia { fill:#fff; stroke:#111; stroke-width:1.5; }
-  .txt { font-size:13px; fill:#111; text-anchor:middle; dominant-baseline:middle; font-family:\"SimSun\",\"Microsoft YaHei\",sans-serif; }
-  .lbl { font-size:12px; fill:#111; font-family:\"SimSun\",\"Microsoft YaHei\",sans-serif; }
+  .txt { font-size:13px; fill:#111; text-anchor:middle; dominant-baseline:middle; font-family:"SimSun","Microsoft YaHei",sans-serif; }
+  .lbl { font-size:12px; fill:#111; font-family:"SimSun","Microsoft YaHei",sans-serif; }
   .line { stroke:#111; stroke-width:1.5; fill:none; marker-end:url(#arrow); }
   </style>
   </defs>
-  <rect class=\"box\" x=\"230\" y=\"20\" width=\"160\" height=\"42\"/>
-  <text class=\"txt\" x=\"310\" y=\"41\">铺设电缆</text>
-  <line class=\"line\" x1=\"310\" y1=\"62\" x2=\"310\" y2=\"102\"/>
-  <rect class=\"box\" x=\"210\" y=\"102\" width=\"200\" height=\"42\"/>
-  <text class=\"txt\" x=\"310\" y=\"123\">空气开关、充电桩安装</text>
-  <line class=\"line\" x1=\"310\" y1=\"144\" x2=\"310\" y2=\"184\"/>
-  <polygon class=\"dia\" points=\"310,184 410,229 310,274 210,229\"/>
-  <text class=\"txt\" x=\"310\" y=\"229\">检查线路情况</text>
-  <line class=\"line\" x1=\"410\" y1=\"229\" x2=\"498\" y2=\"229\"/>
-  <text class=\"lbl\" x=\"452\" y=\"220\" text-anchor=\"middle\">异常</text>
-  <rect class=\"box\" x=\"500\" y=\"208\" width=\"90\" height=\"42\"/>
-  <text class=\"txt\" x=\"545\" y=\"229\">修复</text>
-  <path class=\"line\" d=\"M 545 250 L 545 345 L 390 345\"/>
-  <line class=\"line\" x1=\"310\" y1=\"274\" x2=\"310\" y2=\"324\"/>
-  <text class=\"lbl\" x=\"322\" y=\"300\">正常</text>
-  <rect class=\"box\" x=\"230\" y=\"324\" width=\"160\" height=\"42\"/>
-  <text class=\"txt\" x=\"310\" y=\"345\">电器上电</text>
-  <line class=\"line\" x1=\"310\" y1=\"366\" x2=\"310\" y2=\"406\"/>
-  <polygon class=\"dia\" points=\"310,406 420,458 310,510 200,458\"/>
-  <text class=\"txt\" x=\"310\" y=\"448\">调试设备、电器</text>
-  <text class=\"txt\" x=\"310\" y=\"468\">是否正常</text>
-  <line class=\"line\" x1=\"420\" y1=\"458\" x2=\"498\" y2=\"458\"/>
-  <text class=\"lbl\" x=\"458\" y=\"449\" text-anchor=\"middle\">否</text>
-  <rect class=\"box\" x=\"500\" y=\"437\" width=\"100\" height=\"42\"/>
-  <text class=\"txt\" x=\"550\" y=\"458\">修复或更换</text>
-  <path class=\"line\" d=\"M 550 479 L 550 577 L 410 577\"/>
-  <line class=\"line\" x1=\"310\" y1=\"510\" x2=\"310\" y2=\"556\"/>
-  <text class=\"lbl\" x=\"322\" y=\"535\">是</text>
-  <rect class=\"box\" x=\"210\" y=\"556\" width=\"200\" height=\"42\"/>
-  <text class=\"txt\" x=\"310\" y=\"577\">各项记录、验收报告提交</text>
+  <rect class="box" x="230" y="20" width="160" height="42"/>
+  <text class="txt" x="310" y="41">铺设电缆</text>
+  <line class="line" x1="310" y1="62" x2="310" y2="102"/>
+  <rect class="box" x="210" y="102" width="200" height="42"/>
+  <text class="txt" x="310" y="123">空气开关、充电桩安装</text>
+  <line class="line" x1="310" y1="144" x2="310" y2="184"/>
+  <polygon class="dia" points="310,184 410,229 310,274 210,229"/>
+  <text class="txt" x="310" y="229">检查线路情况</text>
+  <line class="line" x1="410" y1="229" x2="498" y2="229"/>
+  <text class="lbl" x="452" y="220" text-anchor="middle">异常</text>
+  <rect class="box" x="500" y="208" width="90" height="42"/>
+  <text class="txt" x="545" y="229">修复</text>
+  <path class="line" d="M 545 250 L 545 345 L 390 345"/>
+  <line class="line" x1="310" y1="274" x2="310" y2="324"/>
+  <text class="lbl" x="322" y="300">正常</text>
+  <rect class="box" x="230" y="324" width="160" height="42"/>
+  <text class="txt" x="310" y="345">电器上电</text>
+  <line class="line" x1="310" y1="366" x2="310" y2="406"/>
+  <polygon class="dia" points="310,406 420,458 310,510 200,458"/>
+  <text class="txt" x="310" y="448">调试设备、电器</text>
+  <text class="txt" x="310" y="468">是否正常</text>
+  <line class="line" x1="420" y1="458" x2="498" y2="458"/>
+  <text class="lbl" x="458" y="449" text-anchor="middle">否</text>
+  <rect class="box" x="500" y="437" width="100" height="42"/>
+  <text class="txt" x="550" y="458">修复或更换</text>
+  <path class="line" d="M 550 479 L 550 577 L 410 577"/>
+  <line class="line" x1="310" y1="510" x2="310" y2="556"/>
+  <text class="lbl" x="322" y="535">是</text>
+  <rect class="box" x="210" y="556" width="200" height="42"/>
+  <text class="txt" x="310" y="577">各项记录、验收报告提交</text>
   </svg>
   </div>`;
 }
+
+/* 核心渲染预览 - 实时读取左侧所有字段 */
 function renderPreview() {
-const addr = val('addr') || '（待填写）';
-const company = val('company');
-const date = val('date') || localDateStr();
-const mats = getMaterials();
-const matRows = mats.map((m, i) => `
-<tr><td>${i+1}</td><td>${esc(m.name)}</td><td>${esc(m.model)}</td> <td>${esc(m.spec)}</td><td>${esc(m.note)}</td></tr>`).join('');
-const header = () => `<div class=\"doc-header\">电动汽车充电桩施工方案</div>`;
-const pages = [];
-pages.push(`
-<div class=\"paper cover\"> <h1 class=\"cover-title\">电动汽车充电设施安装方案</h1> <div class=\"addr\">安装地址：${esc(addr)}</div> <div class=\"cover-footer\"> <div>${esc(company)}</div> <div>编制日期：${esc(date)}</div> </div> </div>`);
-pages.push(`
-<div class=\"paper toc\"> ${header()} <h2>目 录</h2> <ul> <li><span>1. 编制依据、原则</span><span>1</span></li> <li class=\"lv2\"><span>1.1 编制依据</span><span>1</span></li> <li class=\"lv2\"><span>1.2 编制原则</span><span>1</span></li> <li><span>2. 工程概况</span><span>2</span></li> <li class=\"lv2\"><span>2.1 工程内容</span><span>2</span></li> <li class=\"lv2\"><span>2.2 现场示意图</span><span>4</span></li> <li><span>3. 安装实例图片</span><span>6</span></li> <li><span>4. 施工主要技术措施</span><span>7</span></li> <li class=\"lv2\"><span>4.1 技术准备</span><span>7</span></li> <li><span>5. 安装工程质量保证措施</span><span>7</span></li> <li class=\"lv2\"><span>5.1 技术质量保证措施</span><span>7</span></li> <li class=\"lv2\"><span>5.2 技术管理</span><span>8</span></li> <li><span>6. 文明施工要求</span><span>9</span></li> </ul> <div class=\"page-no\">第 2 页，共 9 页</div> </div>`);
-pages.push(`
-<div class=\"paper\"> ${header()} <h3>1. 编制依据、原则</h3> <h4>1.1 编制依据</h4> <p>中华人民共和国颁布的现行安装工程施工的有关规范、规程及验收标准，所执行规范主要目录如下：</p> <ul> <li>《电气装置安装工程电气设备交接试验标准》GB50150-2006</li> <li>《电气装置安装工程电缆线路施工及验收规范》GB50168-2006</li> <li>《电气装置安装工程接地装置施工及验收规范》GB50169-2006</li> <li>《电气装置安装工程低压电器施工及验收规范》GB50254-96</li> <li>《电气工程施工质量验收规范》GB50303-2002</li> <li>《建筑施工安全检查标准》JGJ59-99</li> </ul> <h4>1.2 编制原则</h4> <p>本施工组织设计方案在编制过程中，我方对停车场图纸和相关文件进行充分的研究和分析，针对本安装工程的特殊性，编制详尽的施工组织设计和项目质量计划，以作为指导现场施工的依据，从机械设备、材料供应以及劳动力等多方面及时配备，确保各项目标的实现。</p> <p>我方将充分利用各种有利条件，以敬业、求实的工作作风，创一流的管理水平、一流的工程质量、一流的工程进度，优质、高速、安全地完成该工程的建设任务，向业主、向社会交一个满意的答卷。</p> <div class=\"page-no\">第 1 页，共 9 页</div> </div>`);
-pages.push(`
-<div class=\"paper\"> ${header()} <h3>2. 工程概况</h3> <h4>2.1 工程内容</h4> <p>总体施工流程：</p> <p>总体流程分为：铺设电缆，空开开关漏电保护器及充电桩安装，线路检查，上电，调试。具体流程及工程内容如下：</p> ${renderFlowchartSVG()} <div class=\"page-no\">第 2 页，共 9 页</div> </div>`);
-pages.push(`
-<div class=\"paper\"> ${header()} <h4>2.1.1 铺设电缆</h4> <p>出于保护电缆线的原则，在查勘现场后单独PVC敷设，电缆线架的走向（详见示意图示）。</p> <h4>2.1.2 空气开关、电缆和充电桩安装要求</h4> <p>根据汽车充电桩电气要求：现配备以下材料：电缆 ${esc(val('cable'))}，空气开关漏电保护器规格 ${esc(val('breaker'))} 一套；充电桩技术要求：充电电流${esc(val('current'))}，支持${esc(val('voltage'))}，充电桩额定功率${esc(val('power'))}。电缆管线铺设完毕后由专业人员在配电柜中安装空气开关。</p> <table> <thead><tr><th>序号</th><th>名称</th><th>型号</th><th>规格</th><th>备注</th></tr></thead> <tbody>${matRows}</tbody> </table> <h4>2.1.3 检查线路情况</h4> <p>安装完毕后由相关人员排查管道铺设是否稳固、电缆的铺设中是否有绕圈等不规范铺设方式及电缆皮是否有破损。如有问题由相关人员进行调整直至符合相关规定、设计。</p> <h4>2.1.4 电器上电及调试设备、电器是否正常</h4> <p>空气开关、及充电桩安装及检查线路完毕后有专业人员进入配电箱进行合闸通电。通电后由相关人员进行充电桩的运作测试及正常稳定性等相关调试。如有问题则由相关专业人员进行排查就修复工作。</p> <h4>2.1.5 施工完毕进行相关后续程序</h4> <p>充电桩安装及调试完毕后，现场进行撤场清理工作。由公司负责人联系有关领导进行验收工作。</p> <div class=\"page-no\">第 3 页，共 9 页</div> </div>`);
-pages.push(`
-<div class=\"paper\"> ${header()} <h3>2.2 现场示意图</h3><div class=\"addr\">安装地址：${esc(addr)}</div>  <h4>2.2.1、充电桩安装位置示意图</h4> <div class=\"img-area\">${imgSlot('pos', '充电桩安装位置示意图')}</div> <div class=\"page-no\">第 4 页，共 9 页</div> </div>`);
-pages.push(`
-<div class=\"paper\"> ${header()} <h4>2.2.2、走线示意图</h4> <div class=\"img-area\"> ${grid4(['route1','route2','route3','route4'], ['走线图1','走线图2','走线图3','走线图4'])} </div> <p class=\"red-note\">充电桩独立设置40A漏电保护空开，作为设备短路及漏电时的安全保护，漏电开关漏电动作电流不大于${esc(val('leakage'))}，避免影响上端电源的正常使用。设备本身具有过流、过压、欠压等保护措施，安装路径如上图所示。</p> <div class=\"page-no\">第 5 页，共 9 页</div> </div>`);
-pages.push(`
-<div class=\"paper\"> ${header()} <h3 class=\"red\">3. 安装实例图片</h3> <div class=\"img-area\">${imgSlot('example1', '安装实例图片')}</div> <div class=\"page-no\">第 6 页，共 9 页</div> </div>`);
-pages.push(`
-<div class=\"paper\"> ${header()} <h3>4. 施工主要技术措施</h3> <p>充电设施安装工程的主要分项由电缆管道的安装，电缆敷设，电气调试等。</p> <h4>4.1 技术准备</h4> <ul> <li>图纸绘制完成后，立即发给项目负责人，由技术质量部负责组织图纸会审及技术交底。在会审时把发现的问题集中起来并做好记录，在技术交底时一并提出并办理洽商。及时研究制定施工方法和技术措施。</li> <li>施工员、技术、安全等人员要认真学习有关规程、规范及验收标准。掌握施工方法，了解工程的质量标准。施工中严格按图施工。技术员及施工员要提前做好施工方法、技术节约措施、安全、文明、消防等措施。</li> </ul> <h4>4.1.1 电缆敷设及电缆头的制作：</h4> <ul> <li>本接收站的电缆敷设方式主要为穿管敷设。</li> <li>电缆敷设前必须测量电缆绝缘电阻，低压电缆用500V兆欧表测量。</li> <li>电缆敷设前应检查路径应畅通，并清理杂物。</li> <li>严禁野蛮拖拽，损伤电缆。</li> <li>在电缆、电线始、终端预留足够余量。</li> <li>电缆、电线严禁有绞拧、铠装压扁、护层断裂等缺陷。</li> </ul> <h3>5. 安装工程质量保证措施</h3> <h4>5.1 技术质量保证措施</h4> <h4>5.1.1 施工准备过程的质量控制：</h4> <p class=\"bold-label\">安装前：</p> ${renderNumList(preInstallList)} <div class=\"page-no\">第 7 页，共 9 页</div> </div>`);
-pages.push(`
-<div class=\"paper\"> ${header()} <p class=\"bold-label\">安装后：</p> ${renderNumList([ '安装后，应对充电桩进行测试（如无测试车辆，应联络交付部门预约下次测试），测试内容包括：', '检查整个线路的安装情况，做到：' ])} <ul class=\"sub-list\"> <li>a) 通电 15 分钟测试，并拍摄车内仪表盘信息（达到额定功率后的电压及电流情况）</li> </ul> <ul class=\"sub-list\"> ${postInstallList.map((s, i) => `<li>${'abcdef'[i]}) ${esc(s)}</li>`).join('')} </ul> <p class=\"bold-label\">检查工作：</p> ${renderNumList(['充电桩安装过程应全程采用照片进行记录：'])} <ul class=\"sub-list\"> ${photoCheckList.map((s, i) => `<li>${'abcd'[i]}) ${esc(s)}</li>`).join('')} </ul> <h4>5.2 技术管理</h4> <p>技术管理进行规范化施工，要求现场管理、技术、安全人员在施工前进行技术交底，施工中进行技术指导，并随时帮助施工人员解决技术难题。</p> <h4>5.2.1 质量管理措施</h4> ${renderNumList(qualityList)} <h4>5.2.2 安全消防技术措施</h4> ${renderNumList(fireList.slice(0, 2))} <div class=\"page-no\">第 8 页，共 9 页</div> </div>`);
-pages.push(`
-<div class=\"paper\"> ${header()} ${renderNumList(fireList.slice(2), 3)}
-<h4>5.2.3 安全生产目标及保证措施</h4>
-${renderNumList(safeTargetList)}
-<h3>6. 文明施工要求</h3>
-${renderNumList(civilList)}
-<div class=\"last-page-signature\">
-  <div>${esc(company)}</div>
-  <div>编制日期：${esc(date)}</div>
-</div>
-<div class=\"page-no\">第 9 页，共 9 页</div>
-</div>`);
+  const addr = val('addr') || '（待填写）';
+  const company = val('company');
+  const date = val('date') || localDateStr();
+
+  const charger = getMaterialRow('charger');
+  const cable = getMaterialRow('cable');
+  const pipe = getMaterialRow('pipe');
+  const breaker = getMaterialRow('breaker');
+  const mats = getMaterials();
+
+  const matRows = mats.map((m, i) => `
+    <tr>
+      <td>${i+1}</td>
+      <td>${esc(m.name)}</td>
+      <td>${esc(m.model)}</td>
+      <td>${esc(m.spec)}</td>
+      <td>${esc(m.note)}</td>
+    </tr>`).join('');
+
+  const cableText = `${cable.model || 'ZC-YJV'} ${cable.spec || '3*6mm²'}${cable.note ? `（${cable.note}）` : ''}`;
+  const breakerText = `${breaker.spec || '2P 40A'}${breaker.note ? `（${breaker.note}）` : ''}`;
+  const chargerPower = (charger.spec || '7KW').toUpperCase();
+  const pipeModel = pipe.model || 'PVC';
+
+  const header = () => `<div class="doc-header">电动汽车充电桩施工方案</div>`;
+  const pages = [];
+
+  pages.push(`
+  <div class="paper cover">
+    <h1 class="cover-title">电动汽车充电设施安装方案</h1>
+    <div class="addr">安装地址：${esc(addr)}</div>
+    <div class="cover-footer">
+      <div>${esc(company)}</div>
+      <div>编制日期：${esc(date)}</div>
+    </div>
+  </div>`);
+
+  pages.push(`
+  <div class="paper toc">
+    ${header()}
+    <h2>目 录</h2>
+    <ul>
+      <li><span>1. 编制依据、原则</span><span>1</span></li>
+      <li class="lv2"><span>1.1 编制依据</span><span>1</span></li>
+      <li class="lv2"><span>1.2 编制原则</span><span>1</span></li>
+      <li><span>2. 工程概况</span><span>2</span></li>
+      <li class="lv2"><span>2.1 工程内容</span><span>2</span></li>
+      <li class="lv2"><span>2.2 现场示意图</span><span>4</span></li>
+      <li><span>3. 安装实例图片</span><span>6</span></li>
+      <li><span>4. 施工主要技术措施</span><span>7</span></li>
+      <li class="lv2"><span>4.1 技术准备</span><span>7</span></li>
+      <li><span>5. 安装工程质量保证措施</span><span>7</span></li>
+      <li class="lv2"><span>5.1 技术质量保证措施</span><span>7</span></li>
+      <li class="lv2"><span>5.2 技术管理</span><span>8</span></li>
+      <li><span>6. 文明施工要求</span><span>9</span></li>
+    </ul>
+    <div class="page-no">第 2 页，共 9 页</div>
+  </div>`);
+
+  pages.push(`
+  <div class="paper">
+    ${header()}
+    <h3>1. 编制依据、原则</h3>
+    <h4>1.1 编制依据</h4>
+    <p>中华人民共和国颁布的现行安装工程施工的有关规范、规程及验收标准，所执行规范主要目录如下：</p>
+    <ul>
+      <li>《电气装置安装工程电气设备交接试验标准》GB50150-2006</li>
+      <li>《电气装置安装工程电缆线路施工及验收规范》GB50168-2006</li>
+      <li>《电气装置安装工程接地装置施工及验收规范》GB50169-2006</li>
+      <li>《电气装置安装工程低压电器施工及验收规范》GB50254-96</li>
+      <li>《电气工程施工质量验收规范》GB50303-2002</li>
+      <li>《建筑施工安全检查标准》JGJ59-99</li>
+    </ul>
+    <h4>1.2 编制原则</h4>
+    <p>本施工组织设计方案在编制过程中，我方对停车场图纸和相关文件进行充分的研究和分析，针对本安装工程的特殊性，编制详尽的施工组织设计和项目质量计划，以作为指导现场施工的依据，从机械设备、材料供应以及劳动力等多方面及时配备，确保各项目标的实现。</p>
+    <p>我方将充分利用各种有利条件，以敬业、求实的工作作风，创一流的管理水平、一流的工程质量、一流的工程进度，优质、高速、安全地完成该工程的建设任务，向业主、向社会交一个满意的答卷。</p>
+    <div class="page-no">第 1 页，共 9 页</div>
+  </div>`);
+
+  pages.push(`
+  <div class="paper">
+    ${header()}
+    <h3>2. 工程概况</h3>
+    <h4>2.1 工程内容</h4>
+    <p>总体施工流程：</p>
+    <p>总体流程分为：铺设电缆，空开开关漏电保护器及充电桩安装，线路检查，上电，调试。具体流程及工程内容如下：</p>
+    ${renderFlowchartSVG()}
+    <div class="page-no">第 2 页，共 9 页</div>
+  </div>`);
+
+  pages.push(`
+  <div class="paper">
+    ${header()}
+    <h4>2.1.1 铺设电缆</h4>
+    <p>出于保护电缆线的原则，在查勘现场后单独${esc(pipeModel)}敷设，电缆线架的走向（详见示意图示）。</p>
+
+    <h4>2.1.2 空气开关、电缆和充电桩安装要求</h4>
+    <p>根据汽车充电桩电气要求：现配备以下材料：电缆 ${esc(cableText)}，空气开关漏电保护器规格 ${esc(breakerText)} 一套；充电桩技术要求：充电电流${esc(val('current'))}，支持${esc(val('voltage'))}，充电桩额定功率${esc(chargerPower)}。电缆管线铺设完毕后由专业人员在配电柜中安装空气开关。</p>
+
+    <table>
+      <thead>
+        <tr><th>序号</th><th>名称</th><th>型号</th><th>规格</th><th>备注</th></tr>
+      </thead>
+      <tbody>${matRows}</tbody>
+    </table>
+
+    <h4>2.1.3 检查线路情况</h4>
+    <p>安装完毕后由相关人员排查管道铺设是否稳固、电缆的铺设中是否有绕圈等不规范铺设方式及电缆皮是否有破损。如有问题由相关人员进行调整直至符合相关规定、设计。</p>
+
+    <h4>2.1.4 电器上电及调试设备、电器是否正常</h4>
+    <p>空气开关、及充电桩安装及检查线路完毕后有专业人员进入配电箱进行合闸通电。通电后由相关人员进行充电桩的运作测试及正常稳定性等相关调试。如有问题则由相关专业人员进行排查就修复工作。</p>
+
+    <h4>2.1.5 施工完毕进行相关后续程序</h4>
+    <p>充电桩安装及调试完毕后，现场进行撤场清理工作。由公司负责人联系有关领导进行验收工作。</p>
+
+    <div class="page-no">第 3 页，共 9 页</div>
+  </div>`);
+
+  pages.push(`
+  <div class="paper">
+    ${header()}
+    <h3>2.2 现场示意图</h3>
+    <div class="addr">安装地址：${esc(addr)}</div>
+    <h4>2.2.1、充电桩安装位置示意图</h4>
+    <div class="img-area">${imgSlot('pos', '充电桩安装位置示意图')}</div>
+    <div class="page-no">第 4 页，共 9 页</div>
+  </div>`);
+
+  pages.push(`
+  <div class="paper">
+    ${header()}
+    <h4>2.2.2、走线示意图</h4>
+    <div class="img-area">${grid4(['route1','route2','route3','route4'], ['走线图1','走线图2','走线图3','走线图4'])}</div>
+    <p class="red-note">充电桩独立设置${esc(breaker.spec || '2P 40A')}漏电保护空开，作为设备短路及漏电时的安全保护，漏电开关漏电动作电流不大于${esc(val('leakage'))}，避免影响上端电源的正常使用。设备本身具有过流、过压、欠压等保护措施，安装路径如上图所示。</p>
+    <div class="page-no">第 5 页，共 9 页</div>
+  </div>`);
+
+  pages.push(`
+  <div class="paper">
+    ${header()}
+    <h3 class="red">3. 安装实例图片</h3>
+    <div class="img-area">${imgSlot('example1', '安装实例图片')}</div>
+    <div class="page-no">第 6 页，共 9 页</div>
+  </div>`);
+
+  pages.push(`
+  <div class="paper">
+    ${header()}
+    <h3>4. 施工主要技术措施</h3>
+    <p>充电设施安装工程的主要分项由电缆管道的安装，电缆敷设，电气调试等。</p>
+    <h4>4.1 技术准备</h4>
+    <ul>
+      <li>图纸绘制完成后，立即发给项目负责人，由技术质量部负责组织图纸会审及技术交底。在会审时把发现的问题集中起来并做好记录，在技术交底时一并提出并办理洽商。及时研究制定施工方法和技术措施。</li>
+      <li>施工员、技术、安全等人员要认真学习有关规程、规范及验收标准。掌握施工方法，了解工程的质量标准。施工中严格按图施工。技术员及施工员要提前做好施工方法、技术节约措施、安全、文明、消防等措施。</li>
+    </ul>
+    <h4>4.1.1 电缆敷设及电缆头的制作：</h4>
+    <ul>
+      <li>本接收站的电缆敷设方式主要为穿管敷设。</li>
+      <li>电缆敷设前必须测量电缆绝缘电阻，低压电缆用500V兆欧表测量。</li>
+      <li>电缆敷设前应检查路径应畅通，并清理杂物。</li>
+      <li>严禁野蛮拖拽，损伤电缆。</li>
+      <li>在电缆、电线始、终端预留足够余量。</li>
+      <li>电缆、电线严禁有绞拧、铠装压扁、护层断裂等缺陷。</li>
+    </ul>
+
+    <h3>5. 安装工程质量保证措施</h3>
+    <h4>5.1 技术质量保证措施</h4>
+    <h4>5.1.1 施工准备过程的质量控制：</h4>
+    <p class="bold-label">安装前：</p>
+    ${renderNumList(preInstallList)}
+    <div class="page-no">第 7 页，共 9 页</div>
+  </div>`);
+
+  pages.push(`
+  <div class="paper">
+    ${header()}
+    <p class="bold-label">安装后：</p>
+    ${renderNumList([ '安装后，应对充电桩进行测试（如无测试车辆，应联络交付部门预约下次测试），测试内容包括：', '检查整个线路的安装情况，做到：' ])}
+    <ul class="sub-list">
+      <li>a) 通电 15 分钟测试，并拍摄车内仪表盘信息（达到额定功率后的电压及电流情况）</li>
+    </ul>
+    <ul class="sub-list">
+      ${postInstallList.map((s, i) => `<li>${'abcdef'[i]}) ${esc(s)}</li>`).join('')}
+    </ul>
+    <p class="bold-label">检查工作：</p>
+    ${renderNumList(['充电桩安装过程应全程采用照片进行记录：'])}
+    <ul class="sub-list">
+      ${photoCheckList.map((s, i) => `<li>${'abcd'[i]}) ${esc(s)}</li>`).join('')}
+    </ul>
+
+    <h4>5.2 技术管理</h4>
+    <p>技术管理进行规范化施工，要求现场管理、技术、安全人员在施工前进行技术交底，施工中进行技术指导，并随时帮助施工人员解决技术难题。</p>
+    <h4>5.2.1 质量管理措施</h4>
+    ${renderNumList(qualityList)}
+    <h4>5.2.2 安全消防技术措施</h4>
+    ${renderNumList(fireList.slice(0, 2))}
+    <div class="page-no">第 8 页，共 9 页</div>
+  </div>`);
+
+  pages.push(`
+  <div class="paper">
+    ${header()}
+    ${renderNumList(fireList.slice(2), 3)}
+    <h4>5.2.3 安全生产目标及保证措施</h4>
+    ${renderNumList(safeTargetList)}
+    <h3>6. 文明施工要求</h3>
+    ${renderNumList(civilList)}
+    <div class="last-page-signature">
+      <div>${esc(company)}</div>
+      <div>编制日期：${esc(date)}</div>
+    </div>
+    <div class="page-no">第 9 页，共 9 页</div>
+  </div>`);
 
   const preview = document.getElementById('preview');
   preview.innerHTML = pages.join('');
   updatePhotoStatus();
-
-  const missing = validateBeforeExport();
-  if (missing.length) showToast(`还有 ${missing.length} 项必填未完成`);
 }
 
 /* ---------- 导出前必填校验（硬拦截） ---------- */
@@ -710,14 +989,16 @@ function validateBeforeExport() {
   const missing = [];
   if (!val('customer')) missing.push('客户姓名（用于 PDF 文件命名）');
   if (!val('addr')) missing.push('安装地址');
-  if (!images['pos']) missing.push('安装位置示意图（必传）');
+  const charger = getMaterialRow('charger');
+  if (!charger.model) missing.push('材料表：充电桩型号');
+  if (!images['pos']) missing.push('安装位置示意（必传，车位全貌）');
   const routeCount = ['route1','route2','route3','route4'].filter(id => !!images[id]).length;
   if (routeCount < 1) missing.push('走线示意图（必传，至少 1 张）');
-  if (!images['example1']) missing.push('安装实例照片（必传）');
+  if (!images['example1']) missing.push('安装实例照片（必传，完工照片）');
   return missing;
 }
 
-/* ---------- 核心修复：逐页导出 PDF ---------- */
+/* ---------- 逐页导出 PDF ---------- */
 async function exportPDF() {
   const missing = validateBeforeExport();
   if (missing.length) {
@@ -777,8 +1058,18 @@ async function exportPDF() {
   }
 }
 
-(function init() {
-  renderMatTable(defaultMaterials);
+/* 实时监听左侧所有输入变化，自动更新右侧预览 */
+(function initLivePreview() {
+  const formPanel = document.querySelector('.form-panel');
+  formPanel.addEventListener('input', (e) => {
+    if (e.target.tagName === 'BUTTON') return;
+    renderPreview();
+  });
+  formPanel.addEventListener('change', (e) => {
+    if (e.target.tagName === 'BUTTON') return;
+    renderPreview();
+  });
+
   const today = localDateStr();
   document.getElementById('date').value = today;
   renderPreview();

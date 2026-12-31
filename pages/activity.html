@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>无边框全屏轮播视频</title>
+    <style>
+        /* 全局重置：消除所有边距、边框、滚动条，确保无边框全屏 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;          /* 隐藏滚动条，防止出现边框 */
+            background-color: #000;    /* 黑色背景，视频加载前或间隙时显示 */
+            border: none;              /* 确保无边框 */
+        }
+
+        /* 轮播容器：占据整个视口，无边框，绝对定位确保全屏 */
+        .video-carousel {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            border: none;
+        }
+
+        /* 每个视频的包裹层：绝对定位，铺满容器，隐藏未激活的视频 */
+        .video-slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            visibility: hidden;        /* 隐藏但保留在DOM中用于播放控制 */
+            transition: opacity 0.8s ease-in-out, visibility 0.8s ease-in-out;
+            border: none;
+            background-color: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 激活的视频幻灯片：可见 */
+        .video-slide.active {
+            opacity: 1;
+            visibility: visible;
+            z-index: 10;
+        }
+
+        /* 视频元素本身：覆盖整个幻灯片，无边框，保持比例居中（或拉伸，取决于偏好） */
+        .video-slide video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;         /* 保持比例并填充整个区域，裁剪多余部分，实现无黑边全屏 */
+            border: none;
+            outline: none;             /* 去除焦点边框 */
+            display: block;            /* 消除行内元素间隙 */
+            background-color: #000;
+        }
+
+        /* 为了兼容极小概率的浏览器默认样式，再次确保无边框 */
+        video::-webkit-media-controls {
+            display: none;             /* 可选：隐藏视频自带的控制条，因为我们用自定义点击控制 */
+        }
+
+        /* 可选的点击播放/暂停指示器（非常低调，不影响无边框视觉） */
+        .click-hint {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            color: rgba(255, 255, 255, 0.3);
+            font-size: 14px;
+            font-family: system-ui, sans-serif;
+            z-index: 100;
+            pointer-events: none;      /* 让点击穿透到视频 */
+            user-select: none;
+            background: transparent;
+            text-shadow: 0 0 4px rgba(0, 0, 0, 0.5);
+            opacity: 0.6;
+            transition: opacity 0.3s;
+        }
+
+        /* 无边框：没有任何装饰性边框、圆角、阴影 */
+        /* 为了视觉上完全无边，整个页面没有任何margin/padding/border */
+    </style>
+</head>
+<body>
+    <!-- 轮播容器，无任何外边距，全屏 -->
+    <div class="video-carousel" id="carousel">
+        <!-- 
+            视频文件放置于 ../videos 目录下，请确保文件名与下面 src 一致。
+            支持 mp4、webm 等常见格式，此处使用 mp4 作为示例。
+            您可以自由添加更多视频，只需复制 video-slide 结构并修改 src 和 data-index。
+            轮播逻辑会自动处理新增的视频数量。
+        -->
+        <div class="video-slide active" data-index="0">
+            <video src="../videos/video1.mp4" muted loop playsinline preload="auto"></video>
+        </div>
+        <div class="video-slide" data-index="1">
+            <video src="../videos/video2.mp4" muted loop playsinline preload="auto"></video>
+        </div>
+        <div class="video-slide" data-index="2">
+            <video src="../videos/video3.mp4" muted loop playsinline preload="auto"></video>
+        </div>
+        <!-- 如需更多视频，按如下格式添加即可：
+        <div class="video-slide" data-index="3">
+            <video src="../videos/video4.mp4" muted loop playsinline preload="auto"></video>
+        </div>
+        <div class="video-slide" data-index="4">
+            <video src="../videos/video5.mp4" muted loop playsinline preload="auto"></video>
+        </div>
+        -->
+    </div>
+
+    <!-- 极简提示：点击视频可切换静音/取消静音（可选功能，不影响轮播） -->
+    <div class="click-hint" id="clickHint">点击画面切换声音</div>
+
+    <script>
+        (function() {
+            // ---------- 配置 ----------
+            const CAROUSEL_INTERVAL = 5000; // 轮播间隔，单位毫秒（5秒）
+            const MUTED_DEFAULT = true;     // 是否默认静音（浏览器自动播放策略要求静音才能自动播放）
+
+            // ---------- 获取元素 ----------
+            const carousel = document.getElementById('carousel');
+            const slides = Array.from(document.querySelectorAll('.video-slide'));
+            const videos = slides.map(slide => slide.querySelector('video'));
+            const hintEl = document.getElementById('clickHint');
+
+            // 如果没有视频幻灯片，直接返回
+            if (slides.length === 0) {
+                console.warn('未找到视频幻灯片，请检查 ../videos 目录下的视频文件是否存在。');
+                return;
+            }
+
+            // 确保每个视频都是静音、循环、内联播放，并设置 playsinline 以兼容移动端
+            videos.forEach(video => {
+                video.muted = MUTED_DEFAULT;
+                video.loop = true;
+                video.playsInline = true;
+                // 移除视频自带的 controls 属性，完全由逻辑控制
+                video.removeAttribute('controls');
+                // 确保视频无边框
+                video.style.border = 'none';
+                video.style.outline = 'none';
+            });
+
+            // 当前激活的索引
+            let currentIndex = 0;
+            // 轮播定时器
+            let timer = null;
+            // 是否正在切换中（防止并发问题）
+            let isTransitioning = false;
+
+            // ---------- 辅助函数 ----------
+            // 更新 active 类：显示指定索引的幻灯片
+            function setActiveSlide(index) {
+                // 边界处理
+                if (index < 0) index = slides.length - 1;
+                if (index >= slides.length) index = 0;
+
+                // 如果索引未变，且不是强制刷新，可跳过（但为了安全，还是执行）
+                if (index === currentIndex && slides[index].classList.contains('active')) {
+                    // 已经是激活状态，但可能由于某些原因需要重新激活，此处不跳过，确保同步
+                }
+
+                // 移除所有 active 类
+                slides.forEach(slide => slide.classList.remove('active'));
+
+                // 激活当前索引的幻灯片
+                slides[index].classList.add('active');
+
+                // 暂停所有视频，然后播放当前视频（确保性能，避免多个视频同时播放）
+                videos.forEach((video, i) => {
+                    if (i === index) {
+                        // 当前视频：重置播放位置？为了轮播顺畅，从头播放（因为每个视频是独立的，循环播放，重置不重置都可）
+                        // 但为了每次切换都从头开始，设置 currentTime = 0（可选），这里选择重置以增强轮播感
+                        // 注意：如果视频尚未加载完成，重置可能导致错误，用 try-catch 或条件判断
+                        try {
+                            // 仅当视频已就绪或元数据已加载时重置，避免抛出异常
+                            if (video.readyState >= 1) { // HAVE_METADATA 或更高
+                                video.currentTime = 0;
+                            }
+                        } catch (e) {
+                            // 忽略未加载完成时的错误
+                        }
+                        // 播放当前视频，如果因为自动播放策略失败，捕获异常
+                        const playPromise = video.play();
+                        if (playPromise !== undefined) {
+                            playPromise.catch(error => {
+                                // 自动播放被阻止，这通常是因为视频未静音或浏览器策略
+                                // 由于我们默认静音，一般不会阻止；如果用户取消静音，则可能被阻止
+                                console.warn('自动播放失败:', error);
+                                // 不强制处理，因为可能是用户主动取消静音后切换导致
+                            });
+                        }
+                    } else {
+                        // 非当前视频：暂停，避免后台播放消耗资源
+                        video.pause();
+                    }
+                });
+
+                // 更新当前索引
+                currentIndex = index;
+            }
+
+            // 切换到下一个视频
+            function nextSlide() {
+                if (isTransitioning) return;
+                isTransitioning = true;
+
+                const nextIndex = (currentIndex + 1) % slides.length;
+                setActiveSlide(nextIndex);
+
+                // 过渡完成后重置标志（过渡时间与CSS中的transition一致：0.8s）
+                setTimeout(() => {
+                    isTransitioning = false;
+                }, 800); // 稍微大于CSS过渡时间，确保视觉完成
+            }
+
+            // 启动轮播定时器
+            function startCarousel() {
+                if (timer) clearInterval(timer);
+                timer = setInterval(() => {
+                    nextSlide();
+                }, CAROUSEL_INTERVAL);
+            }
+
+            // 停止轮播定时器
+            function stopCarousel() {
+                if (timer) {
+                    clearInterval(timer);
+                    timer = null;
+                }
+            }
+
+            // 重新开始轮播（重置定时器）
+            function restartCarousel() {
+                stopCarousel();
+                startCarousel();
+            }
+
+            // ---------- 初始化 ----------
+            function init() {
+                // 1. 确保只有第一个幻灯片是 active（如果HTML里已经标记了 active，但可能有多个，这里强制修正）
+                // 但为了灵活性，以 data-index 最小的为初始，或者以第一个 active 为准
+                // 简单处理：清除所有 active，然后激活第一个
+                slides.forEach(slide => slide.classList.remove('active'));
+                if (slides.length > 0) {
+                    // 激活第一个
+                    slides[0].classList.add('active');
+                    currentIndex = 0;
+                }
+
+                // 2. 暂停所有视频，然后播放第一个视频
+                videos.forEach((video, i) => {
+                    video.pause();
+                    if (i === 0) {
+                        // 尝试播放第一个视频，静音状态下应能自动播放
+                        const playPromise = video.play();
+                        if (playPromise !== undefined) {
+                            playPromise.catch(err => {
+                                console.warn('初始视频自动播放失败:', err);
+                            });
+                        }
+                    }
+                });
+
+                // 3. 启动轮播定时器
+                startCarousel();
+
+                // 4. 可选：点击画面切换静音状态（增强交互，但不影响轮播）
+                // 使用 carousel 容器监听点击事件，实现静音切换
+                carousel.addEventListener('click', function(e) {
+                    // 获取当前激活的视频
+                    const activeSlide = slides[currentIndex];
+                    if (!activeSlide) return;
+                    const video = activeSlide.querySelector('video');
+                    if (!video) return;
+
+                    // 切换静音状态
+                    video.muted = !video.muted;
+
+                    // 如果取消静音，尝试播放（某些浏览器可能由于策略暂停了视频）
+                    if (!video.muted) {
+                        // 尝试播放，如果失败则重新静音以保持播放
+                        const playPromise = video.play();
+                        if (playPromise !== undefined) {
+                            playPromise.catch(() => {
+                                // 如果取消静音导致播放失败，重新静音以保证播放不中断
+                                video.muted = true;
+                                video.play().catch(() => {});
+                            });
+                        }
+                    }
+
+                    // 更新提示文字（可选）
+                    if (hintEl) {
+                        hintEl.textContent = video.muted ? '点击画面开启声音' : '点击画面静音';
+                        // 3秒后恢复为通用提示
+                        setTimeout(() => {
+                            if (hintEl) hintEl.textContent = '点击画面切换声音';
+                        }, 2000);
+                    }
+                });
+
+                // 5. 处理页面可见性变化：当页面隐藏时，暂停轮播和视频以节省资源；可见时恢复
+                document.addEventListener('visibilitychange', function() {
+                    if (document.hidden) {
+                        // 页面隐藏：停止轮播，暂停当前视频
+                        stopCarousel();
+                        const activeVideo = videos[currentIndex];
+                        if (activeVideo) activeVideo.pause();
+                    } else {
+                        // 页面可见：重新开始轮播，播放当前视频
+                        // 但要注意：如果之前用户取消了静音，可能播放被阻止，所以这里先确保静音或者尝试播放
+                        const activeVideo = videos[currentIndex];
+                        if (activeVideo) {
+                            // 如果视频是暂停状态，尝试播放
+                            if (activeVideo.paused) {
+                                // 保持静音以保证自动播放成功
+                                // 但尊重用户之前的选择？为了稳妥，如果静音状态是用户取消的，可能被阻止，所以
+                                // 我们简单尝试播放，若失败则强制静音并播放
+                                const wasMuted = activeVideo.muted;
+                                if (!wasMuted) {
+                                    activeVideo.muted = true; // 先静音以便自动播放
+                                }
+                                activeVideo.play().catch(() => {
+                                    // 如果播放失败，再次尝试（可能因为策略）
+                                    activeVideo.muted = true;
+                                    activeVideo.play().catch(() => {});
+                                });
+                                // 不恢复静音状态，因为自动播放需要静音；用户可点击取消静音
+                            }
+                        }
+                        // 重新开始轮播
+                        startCarousel();
+                    }
+                });
+
+                // 6. 窗口大小变化时无需特殊处理，因为CSS使用100vw/100vh，视频 object-fit: cover 自动适应
+
+                // 7. 处理视频错误（例如文件不存在），控制台输出警告，但不影响其他视频轮播
+                videos.forEach((video, idx) => {
+                    video.addEventListener('error', function(e) {
+                        console.warn(`视频 ${idx + 1} (${video.src}) 加载失败或路径错误，请检查 ../videos 目录下是否存在该文件。`);
+                    });
+                });
+            }
+
+            // 启动一切
+            init();
+
+            // 可选：如果用户希望手动控制轮播，可以暴露一些函数到全局（方便调试），此处不必须
+            // 这里不暴露，保持简洁
+
+            // 清理定时器（理论上不需要，因为页面关闭自动清理，但作为良好习惯）
+            window.addEventListener('beforeunload', function() {
+                stopCarousel();
+            });
+
+        })();
+    </script>
+</body>
+</html>

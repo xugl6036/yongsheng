@@ -20,14 +20,16 @@ body { margin: 0; font-family: "Microsoft YaHei", "SimSun", sans-serif; backgrou
 }
 .toolbar h1 { font-size: 16px; margin: 0 auto 0 0; font-weight: 500; }
 .layout { display: flex; gap: 16px; padding: 16px; align-items: flex-start; }
+
+/* 左侧面板：定死在视口，不定义高度，不出现内部上下滚动条 */
 .form-panel {
   width: 340px; flex: none; background: #fff; border-radius: 8px; padding: 14px;
-  position: sticky; top: 64px;
-  max-height: calc(100vh - 80px); overflow-y: auto;
-  overscroll-behavior-y: contain;
+  position: sticky;
+  top: 64px;
   box-shadow: 0 1px 4px rgba(0,0,0,.1);
   user-select: none; -webkit-user-select: none;
   display: flex; flex-direction: column;
+  overflow: visible;
 }
 .form-panel input, .form-panel textarea, .form-panel select {
   user-select: text; -webkit-user-select: text;
@@ -239,6 +241,60 @@ body { margin: 0; font-family: "Microsoft YaHei", "SimSun", sans-serif; backgrou
 }
 .toast.show { display: block; }
 
+/* 可编辑组合框（单框下拉+手输，下拉紧贴箭头下方） */
+.combo-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+.combo-wrap input {
+  width: 100%;
+  padding-right: 28px !important;
+  cursor: text;
+}
+.combo-arrow {
+  position: absolute;
+  right: 1px;
+  top: 1px;
+  bottom: 1px;
+  width: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #555;
+  font-size: 10px;
+  user-select: none;
+  background: transparent;
+}
+.combo-arrow:hover { color: #1f4e79; }
+.combo-menu {
+  display: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 2px);
+  background: #fff;
+  border: 1px solid #ccd4dd;
+  border-radius: 4px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.15);
+  z-index: 100;
+  max-height: 160px;
+  overflow-y: auto;
+}
+.combo-menu.show { display: block; }
+.combo-menu-item {
+  padding: 7px 10px;
+  font-size: 13px;
+  color: #222;
+  cursor: pointer;
+  line-height: 1.4;
+  border-bottom: 1px solid #f2f4f7;
+}
+.combo-menu-item:last-child { border-bottom: none; }
+.combo-menu-item:hover { background: #eef6ff; color: #1f4e79; }
+
 /* 导出时隐藏占位提示 */
 .pdf-exporting .img-slot:not(.has-img) {
   visibility: hidden !important;
@@ -333,14 +389,26 @@ body { margin: 0; font-family: "Microsoft YaHei", "SimSun", sans-serif; backgrou
   <h1>电动汽车充电设施安装方案 · 快速编制工具</h1>
 </div>
 <div class="layout">
-  <form class="form-panel" autocomplete="off">
+  <form class="form-panel" id="formPanel" autocomplete="off">
 <h2>项目基本信息</h2>
 <div class="row2">
   <div class="field"><label>客户姓名</label><input id="customer" autocomplete="off" placeholder="用于导出PDF文件命名"></div>
   <div class="field"><label>编制日期</label><input id="date" type="date"></div>
 </div>
 <div class="field"><label>安装地址</label><input id="addr" autocomplete="off" placeholder="如：XX省XX市XX区XX小区XX车位"></div>
-<div class="field"><label>编制单位</label><input id="company" autocomplete="off" value="宁波均胜群英智能技术有限公司"></div>
+<div class="field">
+  <label>编制单位</label>
+  <div class="combo-wrap" id="companyCombo">
+    <input id="company" autocomplete="off" value="宁波均胜群英智能技术有限公司" placeholder="下拉选择或直接删除手动输入">
+    <span class="combo-arrow" id="companyArrow" title="展开选项">▼</span>
+    <!-- 下拉菜单放在 combo-wrap 内部，确保紧贴输入框/箭头下方 -->
+    <div class="combo-menu" id="companyMenu">
+      <div class="combo-menu-item" data-val="宁波均胜群英智能技术有限公司">宁波均胜群英智能技术有限公司</div>
+      <div class="combo-menu-item" data-val="上海妍伟科技有限公司">上海妍伟科技有限公司</div>
+      <div class="combo-menu-item" data-val="湖北澍逸建筑工程有限公司">湖北澍逸建筑工程有限公司</div>
+    </div>
+  </div>
+</div>
 
     <h2 style="display:flex;align-items:center;gap:6px;">
       照片上传状态
@@ -564,6 +632,64 @@ function showToast(msg) {
   btn.addEventListener('blur', hide);
   window.addEventListener('scroll', () => { if (pop.classList.contains('show')) positionPop(); }, true);
   window.addEventListener('resize', () => { if (pop.classList.contains('show')) positionPop(); });
+})();
+
+/* 左侧栏悬停禁用鼠标滚轮 */
+(function initDisableWheelOnForm() {
+  const formPanel = document.getElementById('formPanel');
+  if (!formPanel) return;
+  formPanel.addEventListener('wheel', (e) => {
+    // 阻止默认滚动及冒泡，使鼠标在左侧栏悬停时滚轮无效
+    e.preventDefault();
+    e.stopPropagation();
+  }, { passive: false });
+})();
+
+/* 可编辑下拉组合框逻辑 */
+(function initCompanyCombo() {
+  const input = document.getElementById('company');
+  const arrow = document.getElementById('companyArrow');
+  const menu = document.getElementById('companyMenu');
+  const wrap = document.getElementById('companyCombo');
+
+  function toggleMenu(show) {
+    const willShow = typeof show === 'boolean' ? show : !menu.classList.contains('show');
+    menu.classList.toggle('show', willShow);
+  }
+
+  arrow.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleMenu();
+    input.focus();
+  });
+
+  menu.querySelectorAll('.combo-menu-item').forEach(item => {
+    item.addEventListener('click', (e) => {
+      e.stopPropagation();
+      input.value = item.dataset.val;
+      toggleMenu(false);
+      renderPreview();
+    });
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!wrap.contains(e.target)) {
+      toggleMenu(false);
+    }
+  });
+
+  input.addEventListener('input', () => {
+    renderPreview();
+  });
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (!menu.classList.contains('show')) toggleMenu(true);
+    } else if (e.key === 'Escape') {
+      toggleMenu(false);
+    }
+  });
 })();
 
 /* 读取材料表固定字段 */

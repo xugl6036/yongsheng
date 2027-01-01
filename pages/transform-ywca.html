@@ -362,6 +362,43 @@
         return data;
       }
 
+      // 地址解析：返回 { province, city, district, detail }
+      function parseAddress(addressRaw) {
+        let province = '', city = '', district = '', detail = '';
+        const addrParts = (addressRaw || '').split(/\s+/).filter(s => s);
+        if (addrParts.length >= 4) {
+          province = addrParts[0];
+          city = addrParts[1];
+          district = addrParts[2];
+          detail = addrParts.slice(3).join(' ');
+        } else {
+          const match = (addressRaw || '').match(/^(.*?[省市自治区])(.*?[市州盟])(.*?[区县市旗])(.*)$/);
+          if (match) {
+            province = match[1];
+            city = match[2];
+            district = match[3];
+            detail = match[4];
+          } else {
+            province = addrParts[0] || '';
+            city = addrParts[1] || '';
+            district = addrParts[2] || '';
+            detail = addrParts.slice(3).join(' ') || addrParts[3] || '';
+          }
+        }
+        // 去重：剥离 detail 中重复出现的省/市/区（支持带 - 或空格分隔）
+        detail = detail.replace(/^[-\s]+/, '');
+        [province, city, district].forEach(seg => {
+          if (!seg) return;
+          const esc = seg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const re = new RegExp('^[-\\s]*' + esc + '[-\\s]*');
+          while (re.test(detail)) {
+            detail = detail.replace(re, '');
+          }
+        });
+        detail = detail.replace(/^[-\s]+/, '');
+        return { province, city, district, detail };
+      }
+
       // 转换：长安规则
       function transformData(data) {
         if (!data || !data['工单编号']) return { announcement: '', groupName: '' };
@@ -386,39 +423,21 @@
         const carVIN = data['车架号'] || '';
         const brand = data['品牌'] || '';
         const carModel = data['车辆型号'] || '';
+        const carSeries = data['车系'] || '';
         const applyTime = data['用户下单时间'] || '';
         const rightEndTime = data['权益到期时间'] || '';
         const productName = data['商品名称'] || '';
         const createRemark = data['工单创建备注'] || '';
 
-        // ---- 地址拆分 ----
-        let province = '', city = '', district = '', detail = '';
-        const addrParts = addressRaw.split(/\s+/).filter(s => s);
-        if (addrParts.length >= 4) {
-          province = addrParts[0];
-          city = addrParts[1];
-          district = addrParts[2];
-          detail = addrParts.slice(3).join('');
-        } else {
-          const match = addressRaw.match(/^(.*?[省市自治区])(.*?[市州盟])(.*?[区县市旗])(.*)$/);
-          if (match) {
-            province = match[1];
-            city = match[2];
-            district = match[3];
-            detail = match[4];
-          } else {
-            province = addrParts[0] || '';
-            city = addrParts[1] || '';
-            district = addrParts[2] || '';
-            detail = addrParts[3] || '';
-          }
-        }
-        if (detail && province && detail.startsWith(province)) detail = detail.substring(province.length);
-        if (detail && city && detail.startsWith(city)) detail = detail.substring(city.length);
-        if (detail && district && detail.startsWith(district)) detail = detail.substring(district.length);
+        // ---- 地址解析 + 去重 ----
+        const addr = parseAddress(addressRaw);
+        const fullAddress = addr.province + addr.city + addr.district + addr.detail;
 
-        // ---- 车型：优先车辆型号，为「无」时用品牌 ----
-        const finalModel = (carModel && carModel !== '无') ? carModel : brand;
+        // ---- 车型：品牌 + 车系 + 车辆型号（各段过滤「无」/空）----
+        const modelParts = [brand, carSeries, carModel]
+          .map(s => (s || '').trim())
+          .filter(s => s && s !== '无' && s !== '-');
+        const finalModel = modelParts.join(' ');
 
         // ---- 权益到期：为「无」时不推算不显示 ----
         const hasRightEnd = rightEndTime && rightEndTime !== '无' && rightEndTime !== '-';
@@ -429,7 +448,7 @@
         annLines.push('妍伟运营平台');
         annLines.push('工单编号：' + workOrderNo);
         annLines.push('安装联系人：' + installContact + installPhone);
-        annLines.push('客户地址：' + province + city + district + detail);
+        annLines.push('客户地址：' + fullAddress);
         annLines.push('车企单号：' + carCompanyNo);
         if (carVIN && carVIN !== '无') annLines.push('车架号：' + carVIN);
 
@@ -450,7 +469,7 @@
           }
         }
 
-        // 车型名称
+        // 车型名称：品牌 + 车系 + 车辆型号
         annLines.push('车型名称：' + finalModel);
 
         // 桩名称：取商品名称
@@ -469,6 +488,7 @@
         const announcement = annLines.join('\n');
 
         // ---- 组装：群名 ----
+        // 日期 m/d
         let m = '', d = '';
         if (applyTime && applyTime !== '无') {
           const dObj = new Date(applyTime.replace(/-/g, '/'));
@@ -478,7 +498,13 @@
           }
         }
         const dateStr = m ? `${m}/${d}` : '';
-        const groupName = `${dateStr}妍伟·${finalModel}${district}${ownerName}安装服务群`;
+
+        // 群名中的车主：车主姓名 > 5 字时用安装联系人姓名
+        const ownerDisplay = (ownerName && ownerName !== '无' && ownerName.length <= 5)
+          ? ownerName
+          : (installContact && installContact !== '无' ? installContact : ownerName);
+
+        const groupName = `${dateStr}妍伟·${brand}${addr.district}${ownerDisplay}安装服务群`;
 
         return { announcement, groupName };
       }
